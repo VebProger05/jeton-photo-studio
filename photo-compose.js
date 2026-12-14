@@ -153,5 +153,6 @@ window.JetonPhotoCompose = (() => {
     throw failure;
   }
 
-  return { build };
+  return { build, propose };
 })();
+

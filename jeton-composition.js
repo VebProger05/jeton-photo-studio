@@ -27,14 +27,14 @@ window.JetonComposition = (() => {
       Math.abs(candidate[0].length - candidate[1].length) ? best : candidate);
   }
 
-  function placePicture(rings, w, h, theme) {
+  function placePicture(rings, w, h, theme, layout) {
     const box = bounds(rings);
     const maxW = w * (theme === 'petersburg' ? .804 : .66);
     const maxH = h * .305;
-    const scale = Math.min(maxW / box.w, maxH / box.h);
+    const scale = Math.min(maxW / box.w, maxH / box.h) * (layout ? .81 + .18 * layout.fill : 1);
     return JetonGeometry.stencil(rings.map(ring => ring.map(([x, y]) => [
       w / 2 + (x - box.x - box.w / 2) * scale,
-      h * .460 - (y - box.y - box.h / 2) * scale,
+      h * (.460+(layout ? (layout.shiftY-.5)*.032 : 0)) - (y - box.y - box.h / 2) * scale,
     ]))).filter(ring => Math.abs(area(ring)) > .13);
   }
 
@@ -46,7 +46,7 @@ window.JetonComposition = (() => {
     });
   }
 
-  function compose({ form, theme, phrase, base, template, glyphs, pixels }) {
+  function compose({ form, theme, phrase, base, template, glyphs, pixels, layout=null }) {
     if (!themes[theme] || !shapeNames[form]) throw Error('Выберите форму и изображение.');
     const inscription = phrase.normalize('NFC').trim().replace(/\s+/gu, ' ');
     if (!inscription) throw Error('Введите надпись.');
@@ -61,6 +61,20 @@ window.JetonComposition = (() => {
       { text:upper, baseline: lower ? .213 : .155, cap: 4.15, width: .82, rise: -.34 },
       { text:lower, baseline: .109, cap: 4.6, width: .81, rise: -.35 },
     ];
+    if(layout){
+      if(layout.swap){
+        const [u,l]=[slots[2].text,slots[3].text];
+        slots[2].text=slots[0].text;slots[3].text=slots[1].text;
+        slots[0].text=u;slots[1].text=l;
+        if(!l)slots[0].baseline=.71;
+        slots[2].baseline=.213;
+      }
+      for(const [j,row] of slots.entries()){
+        row.rise+=(j<2?1:-1)*(.35+1.35*layout.turn)*(layout.swap?-1:1);
+        row.cap*=.88+.20*layout.rhythm;
+        row.width*=.93+.07*layout.fill;
+      }
+    }
     const letters = slots.flatMap(row => JetonGeometry.layoutLine(row.text, glyphs, {
       y: row.baseline * h, center: w / 2, curveRadius: w * .46, rise: row.rise * w / 33,
       cap: row.cap * w / 33, width: row.width * w, tracking: row.tracking ?? (compact ? .89 : 1.12),
@@ -70,7 +84,7 @@ window.JetonComposition = (() => {
     for (const threshold of [128, 112, 145]) {
       try {
         const rings = JetonGeometry.tracePixels(pixels.gray, pixels.width, pixels.height, threshold);
-        const motif = placePicture(rings, w, h, theme);
+        const motif = placePicture(rings, w, h, theme, layout);
         if (!motif.length) throw Error('Рисунок получился слишком мелким.');
         const adjustments = [[1,0],[.955,0],[.93,0],[1,.13],[1,.20],[1,.28],[1,.36]];
         for (const [scale, inset] of adjustments) {
@@ -91,3 +105,4 @@ window.JetonComposition = (() => {
 
   return { themes, shapeNames, compose };
 })();
+

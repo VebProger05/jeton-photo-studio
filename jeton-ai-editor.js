@@ -4,8 +4,9 @@ window.JetonAI = (() => {
   const form = $('composeForm'), toggle = $('composeToggle'), run = $('composeRun');
   const corel = $('corel'), mp4 = $('mp4'), state = $('composeStatus');
   const fields = [$('composeShape'), $('composeTheme'), $('composePhrase')];
+  let count=0;
   let base, assets, enabled = false, request, recording = false, converting = false;
-  let capabilities = { generation: false, cdr: false };
+
 
   function show(message, error = false) {
     state.hidden = !message;
@@ -14,11 +15,10 @@ window.JetonAI = (() => {
   }
 
   function availability() {
-    run.textContent = capabilities.generation ? 'Сгенерировать с ИИ' : 'Собрать демо-макет';
-    $('composeAvailability').textContent = capabilities.generation ? 'Для каждого запуска ИИ создаёт новый рисунок.'
-      : 'В демо доступны подготовленные ИИ-изображения.';
-    corel.textContent = capabilities.cdr ? 'CDR' : 'Corel SVG';
-    corel.title = capabilities.cdr ? 'Скачать файл CorelDRAW (.cdr)' : 'Скачать вектор SVG для импорта в CorelDRAW';
+    run.textContent = 'Создать макет';
+    $('composeAvailability').textContent = 'Сначала соберём макет по образцу. Повторный запуск меняет расположение текста и рисунка с помощью ИИ.';
+    corel.textContent = 'SVG';
+    corel.title = 'Векторный SVG 1:1 для CorelDRAW';
   }
 
   function exportState(ready) {
@@ -39,7 +39,7 @@ window.JetonAI = (() => {
 
   function switchMode(open) {
     if (!base || enabled === open) return;
-    if (open) JetonEditor.close();
+    count=0;if (open) JetonEditor.close();
     enabled = open;
     loadVersion++;
     discard();
@@ -63,10 +63,7 @@ window.JetonAI = (() => {
   }
 
   async function getImage(selection, signal) {
-    const response = capabilities.generation ? await fetch('api/generate', {
-      method:'POST', headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify(selection), signal,
-    }) : await jetonAsset('assets/' + JetonComposition.themes[selection.theme].file);
+    const response = await jetonAsset('assets/' + JetonComposition.themes[selection.theme].file, {signal});
     if (!response.ok) {
       const error = await response.json().catch(() => null);
       throw Error(error?.error || 'Рисунок не удалось загрузить. Повторите попытку.');
@@ -78,7 +75,7 @@ window.JetonAI = (() => {
     assets ??= Promise.all([loadCatalogDxf(base.blank), jetonAsset('assets/stencil-glyphs.json').then(response => {
       if (!response.ok) throw Error('Не удалось загрузить шрифт.');
       return response.json();
-    })]).catch(error => { assets = null; throw error; });
+    }),jetonAsset('models/layout.json').then(r=>r.json())]).catch(error => { assets = null; throw error; });
     return assets;
   }
 
@@ -92,17 +89,28 @@ window.JetonAI = (() => {
     request = new AbortController();
     const current = request;
     run.disabled = true;
-    show(capabilities.generation ? 'ИИ создаёт рисунок…' : 'Собираем макет…');
+    show('Собираем макет…');
     $('message').textContent = 'Подготавливаем контуры и 3D-просмотр…';
     try {
-      const [[template, glyphs], pixels] = await Promise.all([getAssets(), getImage(selection, current.signal)]);
+      const [[template, glyphs, model], pixels] = await Promise.all([getAssets(), getImage(selection, current.signal)]);
       if (current !== request || !enabled) return;
-      active = JetonComposition.compose({ ...selection, base, template, glyphs, pixels });
+      const input={...selection,base,template,glyphs,pixels};
+      if(count){
+        const compact=selection.form==='d090';
+        const plate={name:selection.theme==='flower'?'Полевой цветок':'Санкт-Петербург',silhouette:{ratio:pixels.width/pixels.height}};
+        const layout=JetonPhotoCompose.propose([plate],selection.phrase,compact?24:33,compact?43:58,model);
+        try{ active=JetonComposition.compose({...input,layout:{...layout,swap:count%2===1}}) }
+        catch{ active=JetonComposition.compose({...input,layout:{...layout,swap:false}}) }
+      }else active=JetonComposition.compose(input);
+      count++;
+      if(count>1)active.filename+='_v'+count;
+      run.textContent='Ещё вариант с ИИ';
       $('designName').textContent = active.design.name;
       $('tagName').textContent = format(active.geometry.w) + ' × ' + format(active.geometry.h) + ' мм';
       renderViews();
       exportState(true);
-      show('Макет готов. Мин. просвет ' + format(active.gap) + ' мм.');
+      if(matchMedia('(max-width:700px)').matches)$('product').scrollIntoView({block:'start'});
+      show('Вариант '+count+'. Мин. просвет ' + format(active.gap) + ' мм.');
     } catch (error) {
       if (current !== request || !enabled) return;
       $('message').textContent = 'Проверьте параметры макета.';
@@ -114,75 +122,21 @@ window.JetonAI = (() => {
 
   toggle.onclick = () => switchMode(!enabled);
   form.onsubmit = generate;
-  form.oninput = () => {
+  form.oninput = () => {count=0;availability();
     if (!active && !request) return;
     discard();
     $('message').textContent = 'Соберите макет с новыми параметрами.';
     show('');
   };
 
-  corel.onclick = async () => {
-    if (window.JetonPhoto.isActive()) return window.JetonPhoto.svg();
-    if (!enabled || !active || converting) return;
-    const data = active;
-    if (!capabilities.cdr) {
-      downloadFile(new Blob([jetonVectorSvg(data.geometry)], { type:'image/svg+xml' }), data.filename + '.svg');
-      return;
-    }
-    const { w, h, profiles } = data.geometry;
-    converting = true;
-    corel.disabled = true;
-    show('CorelDRAW сохраняет CDR…');
-    try {
-      const response = await fetch('api/corel', {
-        method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ w, h, profiles: profiles.map(({ ring, sourceLayer }) => ({ ring, sourceLayer })) }),
-      });
-      if (!response.ok) throw Error((await response.json()).error || 'Не удалось получить CDR.');
-      downloadFile(await response.blob(), data.filename + '.cdr');
-      if (enabled && data === active) show('CDR готов.');
-    } catch (error) {
-      if (enabled && data === active) show(error.message || 'Не удалось получить CDR.', true);
-    } finally {
-      converting = false;
-      corel.disabled = !enabled || !active;
-    }
-  };
-
-  async function movie() {
-    if (!enabled || !active || recording) return;
-    const mime = JetonExport.movieMime();
-    if (!mime) { show('Для записи MP4 откройте конструктор в актуальном Chrome или Edge.', true); return; }
-    const data = active;
-    recording = true;
-    mp4.disabled = true;
-    show('Записываем поворот жетона. Оставьте вкладку открытой.');
-    try {
-      const blob = await JetonExport.movie(data, mime);
-      downloadFile(blob, data.filename + '.mp4');
-      if (enabled && data === active) show('MP4 готов.');
-    } catch {
-      if (enabled && data === active) show('Запись MP4 недоступна на этом устройстве.', true);
-    } finally {
-      recording = false;
-      if (enabled) mp4.disabled = !active;
-    }
-  }
-
   function setup(catalog) {
     base = catalog.find(tag => tag.id === 'd090');
     toggle.hidden = !base;
     if (!base) return;
     if (window.JetonOffline || new URLSearchParams(location.search).get('ai') === '1') switchMode(true);
-    if (location.protocol === 'https:' || location.protocol === 'http:') {
-      fetch('api/capabilities', { headers:{ Accept:'application/json' } }).then(async response => {
-        if (!response.ok) return;
-        const status = await response.json();
-        capabilities = { generation: status.generation === true, cdr: status.cdr === true };
-        availability();
-      }).catch(() => {});
-    }
+    availability();
   }
 
-  return { setup, isActive: () => enabled, movie, close: () => switchMode(false) };
+  return { setup, reset:()=>{count=0;availability()}, isActive: () => enabled, close: () => switchMode(false) };
 })();
+

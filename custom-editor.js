@@ -155,35 +155,6 @@ window.JetonEditor = (() => {
     if (active && enabled) downloadFile(JetonExport.illustrator(active), filename() + '.ai');
   };
 
-  $('mp4').onclick = async () => {
-    if (window.JetonPhoto.isActive()) return window.JetonPhoto.movie();
-    if (window.JetonAI.isActive()) return window.JetonAI.movie();
-    if (!active || !enabled || recording) return;
-    const mime = JetonExport.movieMime();
-    if (!mime) {
-      showState('Браузер не записывает MP4. Откройте конструктор в актуальном Chrome или Edge.', true);
-      return;
-    }
-    const data = active, name = filename(), version = change;
-    const button = $('mp4');
-    recording = true;
-    button.disabled = true;
-    button.textContent = 'Запись…';
-    showState('Записываем поворот жетона. Оставьте вкладку открытой.');
-    try {
-      const video = await JetonExport.movie(data, mime);
-      downloadFile(video, name + '.mp4');
-      if (enabled && version === change) showState('Видео MP4 готово.');
-    } catch (error) {
-      if (enabled && version === change) showState('Запись MP4 недоступна на этом устройстве.', true);
-      console.warn('MP4 export', error);
-    } finally {
-      recording = false;
-      button.textContent = 'MP4';
-      button.disabled = !active || !enabled;
-    }
-  };
-
   function setup(catalog) {
     baseTag = catalog.find(tag => tag.id === 'd090');
     toggle.hidden = !baseTag;

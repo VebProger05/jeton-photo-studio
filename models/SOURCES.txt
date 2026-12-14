@@ -1,0 +1,63 @@
+Portrait model resources
+
+The face detector and landmark estimators are from Google MediaPipe Face
+Landmarker, float16 task bundle, version 1 (3 May 2023).
+https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+The detector and landmark graphs were converted to ONNX with NCHW inputs
+and float32 weights for execution by the included ONNX Runtime Web. The
+blendshape model is excluded. No model was trained on uploaded portraits.
+
+The reference points and triangle topology in face-mesh.json were converted
+from the canonical MediaPipe Face Geometry model. Points were rounded and
+texture coordinates omitted. Copyright Google LLC / MediaPipe Authors.
+https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj
+Apache License, Version 2.0. See MediaPipe-LICENSE.txt.
+
+Additional libraries in vendor/solid
+Manifold 3.3.2, Apache-2.0 (LICENSE)
+https://github.com/elalish/manifold
+fflate 0.8.2, MIT (fflate-LICENSE.txt)
+https://github.com/101arrowz/fflate
+
+The sample portraits are synthetic. Product pictures are rendered
+from the actual model and vector layout. A keyring is shown for illustration.
+
+Optional browser inference (directory ai)
+* Whisper tiny, multilingual, by OpenAI. MIT, see ai/Whisper-LICENSE.txt.
+  https://huggingface.co/Xenova/whisper-tiny
+  The q8 merged decoder is stored as decoder.part0.bin through decoder.part2.bin in byte order.
+* Depth Anything V2 Small, Apache-2.0. See ai/Apache-2.0.txt.
+  https://huggingface.co/depth-anything/Depth-Anything-V2-Small
+  https://huggingface.co/onnx-community/depth-anything-v2-small
+  The q8 graph is split into depth.part0.bin through depth.part2.bin. Output is relative depth only.
+* Transformers.js 3.8.1 by Hugging Face, Apache-2.0, ai/Apache-2.0.txt.
+  https://github.com/huggingface/transformers.js
+  ONNX Runtime Web (speech-runtime.part0.bin and speech-runtime.part1.bin), MIT. See vendor/vision/ONNXRuntime-LICENSE.txt.
+* ruBERT-tiny by cointegrated, MIT.
+  https://huggingface.co/cointegrated/rubert-tiny
+  https://huggingface.co/onnx-community/rubert-tiny-ONNX
+  Quantized encoder only. Vocabulary projection removed, final hidden states
+  exposed. A separate local logistic classifier was trained on handcrafted
+  Russian phrases about the studio collection. It does not learn from visitors.
+
+MIT License (ruBERT-tiny)
+Copyright (c) cointegrated (David Dale) and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -56,7 +56,12 @@ window.JetonPhoto = (() => {
         URL.revokeObjectURL(item.src);
         redrawItems(); discard();
       };
-      row.append(thumbnail, label, remove);
+      label.id='photoLabel'+index;
+      const mic=document.createElement('button');mic.type='button';mic.className='photoMic';mic.dataset.voice=label.id;
+      mic.innerHTML='<svg class="icon"><use href="#i-mic"/></svg>';
+      mic.setAttribute('aria-label','Надиктовать подпись к фото '+(index+1));
+      row.append(thumbnail,label,mic,remove);
+      queueMicrotask(()=>{if(mic.isConnected)Brief.voice(mic)});
       return row;
     });
     list.replaceChildren(...nodes);
@@ -86,6 +91,7 @@ window.JetonPhoto = (() => {
   };
 
   example.onclick = async () => {
+    if(items.length && !confirm('Заменить текущие фотографии и надпись тестовым примером?'))return;
     filling = true;
     controls();
     try {
@@ -150,6 +156,7 @@ window.JetonPhoto = (() => {
       renderViews();
       exports(true);
       show('Готово. Мин. просвет между контурами ' + format(active.gap) + ' мм.');
+      if(matchMedia('(max-width:700px)').matches)$('product').scrollIntoView({block:'start'});
     } catch (error) {
       if (activeMode && revision === change) show(error.message || 'Не удалось сгенерировать макет.', true);
     } finally { processing = false; controls(); }
@@ -181,26 +188,6 @@ window.JetonPhoto = (() => {
 
   toggle.onclick = () => switchMode(!activeMode);
 
-  function svg() {
-    if (active) downloadFile(new Blob([jetonVectorSvg(active.geometry)], {type:'image/svg+xml'}), active.filename + '.svg');
-  }
-
-  async function movie() {
-    if (!active || recording) return;
-    const data = active;
-    recording = true;
-    mp4Button.disabled = true;
-    show('Кодируем вращение в MP4…');
-    try {
-      const video = await JetonSoftware3D.movie(data, progress => {
-        if (activeMode && active === data) show('Кодируем MP4 · ' + Math.round(progress*100) + '%');
-      });
-      downloadFile(video, data.filename + '.mp4');
-      if (activeMode && active === data) show('Ролик MP4 готов.');
-    } catch { if (activeMode && active === data) show('Запись MP4 недоступна на этом устройстве.', true); }
-    finally { recording = false; if (activeMode) mp4Button.disabled = !active; }
-  }
-
   function setup(catalog) {
     base = catalog.find(tag => tag.id === 'd090');
     toggle.hidden = !base;
@@ -208,5 +195,6 @@ window.JetonPhoto = (() => {
     if (base && !params.has('catalog') && !params.has('demo') && !params.has('ai')) switchMode(true);
   }
 
-  return { setup, isActive: () => activeMode, movie, svg };
+  return { setup, isActive: () => activeMode };
 })();
+
