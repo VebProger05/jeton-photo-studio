@@ -91,3 +91,6 @@ body{--paper:#fff;--calm:#eff4f1}
  #showcase .cover-art.warm{background:#dac3a9 url(assets/tag0.webp) center / 100% 100% no-repeat}
  #showcase .cover-art.cold{background:#bbcbd8 url(assets/polarnone.webp) center / 100% 100% no-repeat}
 }
+.vahta-promo{isolation:isolate;position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-radius:18px;overflow:hidden;margin-top:20px;padding:20px 24px;background:linear-gradient(94deg,#e9f3ff 0%,#e9f3fff5 24%,#e9f3ff28 66%,#e9f3ff70),url(vahta/art/north.webp) center 50%/cover;color:#192e44}
+.vahta-promo h3{font-size:1.48rem;margin:0 0 2px}.vahta-promo span{display:block;max-width:300px;line-height:1.35;font-size:.99rem;font-weight:550}.vahta-promo img{position:absolute;z-index:-1;top:5px;left:57%;transform:translateX(-50%);width:clamp(122px,18%,174px);transition:top .22s}.vahta-promo b{font-size:.93rem;background:#1e344a;color:white;padding:11px 15px;border-radius:10px}.vahta-promo:hover img{top:0}
+@media(max-width:760px){.vahta-promo{flex-direction:column;align-items:flex-start;padding:16px}.vahta-promo div{width:62%}.vahta-promo span{font-size:.88rem}.vahta-promo img{width:41%;left:80%;top:12px}.vahta-promo b{font-size:.82rem;padding:8px 11px}}

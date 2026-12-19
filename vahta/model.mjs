@@ -1,0 +1,91 @@
+import {decode,sampleFace,png,surface,get,backdrop} from './art.mjs';
+import {palette,inkId} from '../workwear.mjs';
+import {prepare,render} from '../figure-view.mjs';
+import {texture,stl,mf} from '../figure-files.mjs';
+import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
+import {note} from './parts.mjs';
+import {coats,hats,title} from './data.mjs';
+const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
+export function dye(h){
+ const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);
+ for(const [k,f] of [['coat',1.25],['dark',.73],['jeans',.99],['piping',1.6],['knee',.58]]){
+ palette[inkId(k)]=body.map(n=>Math.min(Math.round(n*f),255))}
+ palette[inkId('cap')]=toRgb(hats[h.hat][1]);
+ palette[inkId('hair')]=h.face===2&&!h.photo?[138,135,125]:[57,38,32];
+}
+const demo=new Map();
+export async function prepare3D(h,signal,report){
+ report('Подбираем черты лица…');
+ let photo=null,canonical=false;
+ if(h.photo)photo=decode(h.photo);
+ else {
+ try{
+ if(!demo.has(h.face))demo.set(h.face,sampleFace(h.face));
+ photo=await demo.get(h.face);
+ }catch{demo.delete(h.face);canonical=true}
+ }
+ signal.throwIfAborted();
+ report('Собираем корпус и голову…');
+ const result=await new Promise((ok,no)=>{
+ const w=new Worker(new URL('print-worker.mjs',import.meta.url),{type:'module'});
+ const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
+ const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
+ const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};
+ signal.addEventListener('abort',fail,{once:true});
+ w.onerror=()=>{done();w.terminate();no(Error('Не удалось запустить расчёт. Обновите страницу.'))};
+ w.onmessage=({data})=>{done();data.error?no(Error(data.error)):ok(data)};
+ w.postMessage({h:{name:h.name,pose:h.pose},photo});
+ });
+ return {...result,canonical};
+}
+export async function printFile(model,h,which){
+ const {height}=h;
+ if(which==='solid')return stl(model.full,height);
+ if(which==='color'){
+ dye(h);
+ return mf(model.full,height,'paint',async pixels=>{
+ const c=surface(256);c.getContext('2d').putImageData(new ImageData(pixels,256,256),0,0);
+ return new Uint8Array(await (await png(c)).arrayBuffer());
+ });
+ }
+ const entry=async m=>new Uint8Array(await stl(m,height).arrayBuffer());
+ const parts={'head.stl':await entry(model.head),'body.stl':await entry(model.body),'README_RU.txt':strToU8('\uFEFF'+note(height,model.full))};
+ return new Blob([zipSync(parts,{level:2})],{type:'application/zip'});
+}
+let codec;
+async function encoder(){
+ if(!codec)codec=new Promise((ok,no)=>{
+ const tag=document.createElement('script');tag.src=new URL('../vendor/h264-mp4-encoder.web.js',import.meta.url).href;
+ tag.onload=()=>window.HME?ok(window.HME):no(Error('Не удалось запустить запись MP4.'));
+ tag.onerror=()=>no(Error('Кодировщик не загрузился. Проверьте соединение.'));
+ document.head.appendChild(tag);
+ }).catch(e=>{codec=null;throw e});
+ return (await codec).createH264MP4Encoder();
+}
+export async function video(model,h,message,seconds,progress,signal){
+ const bg=await get(h.place),m=prepare(model.full),pixels=texture(m,'paint'),size=720;
+ const canvas=surface(size),layer=surface(444,560),ctx=canvas.getContext('2d',{willReadFrequently:true}),frames=seconds*20;
+ const c=layer.getContext('2d'),codec=await encoder();dye(h);
+ try{
+ codec.outputFilename='vahta.mp4';codec.width=codec.height=size;codec.frameRate=20;codec.quantizationParameter=20;codec.speed=8;codec.initialize();
+ const vignette=ctx.createLinearGradient(0,0,0,size);vignette.addColorStop(0,'#071c39bc');vignette.addColorStop(.35,'#29426923');vignette.addColorStop(.68,'#14294518');vignette.addColorStop(1,'#07172eed');
+ ctx.textAlign='center';
+ for(let i=0;i<frames;i++){
+ signal.throwIfAborted();
+ const t=i/(frames-1),u=Math.max(0,Math.min(1,(t-.10)/.8)),yaw=.12+2*Math.PI*u*u*(3-2*u);
+ const {out}=render(m,444,560,{yaw,pitch:.107,zoom:1,focus:false,material:'paint',pixels,fast:false});
+ c.putImageData(new ImageData(out,444,560),0,0);
+ backdrop(ctx,bg,size,size);ctx.fillStyle=vignette;ctx.fillRect(0,0,size,size);
+ ctx.save();ctx.translate(360,588);ctx.scale(1,.16);const gr=ctx.createRadialGradient(0,0,15,0,0,160);gr.addColorStop(0,'#091325ad');gr.addColorStop(1,'#09132500');ctx.fillStyle=gr;ctx.fillRect(-162,-162,324,324);ctx.restore();
+ ctx.drawImage(layer,138,63);
+ ctx.fillStyle='white';ctx.font='800 39px Manrope, sans-serif';ctx.fillText(message||'Привет с вахты!',360,65,646);
+ ctx.font='800 35px Manrope, sans-serif';ctx.fillText(h.name||'Вахтовик',360,651,640);
+ ctx.font='600 22px Manrope, sans-serif';ctx.fillText(title(h),360,687,630);
+ codec.addFrameRgba(new Uint8Array(ctx.getImageData(0,0,size,size).data.buffer));
+ if(i%3===0){progress((i+1)/frames);await new Promise(r=>setTimeout(r,5))}
+ }
+ codec.finalize();const out=codec.FS.readFile(codec.outputFilename);
+ if(out.length<200)throw Error('Видео не сохранилось. Попробуйте на компьютере.');
+ return new Blob([out],{type:'video/mp4'});
+ }finally{codec.delete()}
+}

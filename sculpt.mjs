@@ -194,6 +194,9 @@ export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left
     garment([[68.97,7.62,3.64,0,5.39],[71.08,9.88,4.59,0,5.83],[79.24,10.03,5.41,0,5.11],[85.46,10.32,6.68,0,4.55],[91.73,8.74,5.67,0,3.6]],96,1,(z,t)=>.3*cos(18*t+.24*z));
     for(const s of [-1,1]) for(let i=0;i<3;i++)oval(s*(8.71+.45*i),-1.42+1.59*i,79.8,1.8,2.13,10.47-i*.4,36,-s*5);
   }
+  if(work&&hair==='chef'){
+    mark('white');garment([[90.77,10.7,11.3,0,-.46],[91.4,11.16,11.63,0,-.68],[92.54,11.12,11.64,0,-.64],[97.11,11.48,11.93],[99.6,11.94,12.14],[101,10.51,10.92],[102,3.22,3.22]],90,1,(z,t)=>.13*cos(t*18));
+  }
   if(work&&hair==='helmet')helmet(mark,garment,oval,roundBox);
   const merged=M.union(solids);
   let body=(work?merged:merged.asOriginal()).simplify(.004);

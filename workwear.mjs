@@ -77,9 +77,10 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     board('strip',6.43,-8.77,61.28,6.02,1.12,.8);
   }
   for(const s of [-1,1]){
-    const flex=s===1&&gear!=='none';
-    const a=[s*12.01,.25,62.88],b=flex?[s*15.84,-2.49,51.48]:[s*20.8,-1.23,54.29];
-    const hand=flex?(gear==='hammer'?[14.9,-10.15,54.39]:[10.56,-10.02,49.29]):[s*13.11,-6.05,46.48];
+    const folded=gear==='cross', wave=s===-1&&gear==='hello',tray=gear==='cook';
+    const flex=folded||tray||wave||(s===1&&!['none','hello'].includes(gear));
+    const a=[s*12.01,.25,62.88],b=folded?[s*13.85,-6.1,51.4]:wave?[-21.4,-2.12,55.1]:flex?[s*15.84,-2.49,51.48]:[s*20.8,-1.23,54.29];
+    const hand=folded?[-s*9.58,-11.29,s>0?58.12:51.97]:wave?[-24.75,-6.82,65.68]:tray?[s*9.6,-10.86,48.69]:flex?(gear==='hammer'?[14.9,-10.15,54.39]:[10.56,-10.02,49.29]):[s*13.11,-6.05,46.48];
     const lerp=(p,q,t)=>p.map((x,j)=>x+(q[j]-x)*t);
     function sleeve(p,q,stops){
       const path=stops.map(([u,r])=>[lerp(p,q,u),r]);
@@ -100,6 +101,11 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     const hc=shirt?'skin':'glove';
     mark(hc);oval(...hand,3.32,3.17,3.84,28,flex?5:28*s);
     const [hx,hy,hz]=hand;
+    if(wave){
+      for(let j=0;j<4;j++)tube(hc,[hx-2+j*1.42,hy,hz+1.02],[hx-3+j*1.85,hy-.53,hz+6.24-Math.abs(1-j)*.64],1.14,.84);
+      tube(hc,[hx+1.86,hy,hz],[hx+4.66,hy-.82,hz+3.18],1.46,.97);
+      continue;
+    }
     for(let j=0;j<4;j++) {
       if(flex)oval(hx-.55,hy-1.6,hz+1.91-1.39*j,2.65,1.82,.94,20,-7);
       else oval(hx-s*1.06,hy-1.19+j*.92,hz-1.61-j*.29,2.41,.84,1.18,20,-27*s);
@@ -111,6 +117,17 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
       mark('steel');slice([[[hx-6,65.97],[hx-2.4,64.97],[hx+5.23,65.07],[hx+5.23,68.58],[hx-2.88,68.63],[hx-6,67.4]]],hy+1.82,3.65);
       board('glove',hx+5.2,hy,64.92,1.57,4.28,3.88);
       board('steel',hx,hy,64.53,3.65,4.04,4.41);
+    }
+    if(flex&&gear==='weld'){
+      board('sole',hx-1.3,-13.08,45.9,14.76,3.74,18.82,1.62);
+      board('knee',hx-1.3,-14.84,54.37,12.31,1.4,7.3,.57);
+      board('screen',hx-1.3,-15.51,55.3,10.03,1.08,5.64,.42);
+      for(const side of [-1,1])board('boot',hx-1.3+side*6.71,-11.63,47.26,2.53,4.77,16.44);
+    }
+    if(tray&&s>0){
+      board('wood',0,-12.24,49.99,23.2,10.5,1.41,1.08);
+      mark('trim');oval(0,-12.26,52.8,8,5.1,4.31);
+      for(let i=-1;i<=1;i++){mark('name');oval(i*3,-14.22,55.36,.56,2.43,.9,20,20)}
     }
     if(flex&&gear==='tablet'){
       board('boot',2.22,-11.03,44.82,16.56,2.19,11.83,.82);
