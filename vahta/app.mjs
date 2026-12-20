@@ -1,15 +1,19 @@
 import {icons,icon} from './icons.mjs';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean} from './data.mjs';
-import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs';
-import {makeViewer} from '../figure-view.mjs';
-import {explode} from './parts.mjs';
-import {dye,prepare3D,printFile,video} from './model.mjs';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean} from './data.mjs?v=north2';
+import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=north2';
+import {makeViewer} from '../figure-view.mjs?v=north2';
+import {explode} from './parts.mjs?v=north2';
+import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs';
+import {storyTile} from './story-art.mjs';
+import {photoHint} from './portrait-detail.mjs';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=north2';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
 const stage=$('stage'),scene=$('scene'),viewer=makeViewer($('model')),modal=$('modal');
 let h=initial(),undo=[],redo=[],mode=false,saved=[],res,loading=0,model,modelKey,building,rotationTimer,redrawFrame,toastTimer,session;
-const historyKey=s=>[s.pose,s.face,s.name,s.photo];
+const historyKey=s=>[s.pose,s.face,s.name,s.photo,s.detail];
 let cam;
 const clearCam=()=>{cam={zoom:1,px:0,py:0}};
 clearCam();
@@ -21,6 +25,7 @@ function notice(s='',busy=false){const e=$('loading');e.hidden=!s;e.classList.to
 function dialog(t,body,wide=false){
  session?.abort();session=new AbortController();
  $('title').textContent=t;$('inner').innerHTML=body+'<p class="hint bad" role="alert" id="warning" hidden></p>';
+ modal.classList.remove('catalogOpen');
  modal.classList.toggle('wide',wide);
  if(!modal.open)modal.showModal();modal.scrollTop=0;return session.signal;
 }
@@ -55,14 +60,14 @@ function painting(){
  const w=stage.clientWidth,H=stage.clientHeight,k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
  const W=Math.round(w*k),Y=Math.round(H*k);if(scene.width!==W||scene.height!==Y){scene.width=W;scene.height=Y}
  const top=w<750?Math.max(58,H*.085):Math.max(41,H*.055),bottom=H-$('places').offsetTop+(w<680?12:20);
- draw(scene,res,{...cam,top:top*k,bottom:bottom*k});
+ arrange(scene,res,{...cam,top:top*k,bottom:bottom*k});
 }
 function frame(){cancelAnimationFrame(redrawFrame);redrawFrame=requestAnimationFrame(painting)}
 new ResizeObserver(frame).observe(stage);
 async function picture(){
  const n=++loading;
  try{
- const data=await resources(h);if(n!==loading||mode)return;
+ const data=await preload(h);if(n!==loading||mode)return;
  res=data;notice();frame();
  }catch(e){if(n===loading&&!mode)notice(e.message)}
 }
@@ -72,10 +77,10 @@ async function make(s,signal,report){
  const m=await prepare3D(s,signal,report);signal.throwIfAborted();model=m;modelKey=historyKey(s);return m;
 }
 function geometry(m){
- const open=$('explode').checked;dye(h);
- viewer.set(open?explode(m):m.full);viewer.material(open?'stone':'paint');$('model').style.visibility='';
+ const open=$('explode').checked;dye(h);viewer.color(!open&&!$('mono').checked);
+ viewer.set(open?explode(m):m.full);viewer.material(open||$('mono').checked?'stone':'paint');$('model').style.visibility='';
  const dim=m.full.dims.map(v=>(v*h.height/m.full.maxZ).toFixed(1).replace('.',','));
- $('dimensions').textContent='Размеры модели '+dim.join(' × ')+' мм. '+(m.canonical?'Показано базовое лицо. ':'')+(open?'Голова приподнята для осмотра штифта. ':'')+'Перед печатью проверьте посадку и поддержки в слайсере.';
+ $('dimensions').textContent='Размеры модели '+dim.join(' × ')+' мм. '+(m.canonical?'Показано базовое лицо. ':m.depthFallback?'Уточнение глубины недоступно, использован основной рельеф. ':h.photo&&h.detail?'Рельеф уточнён по фото. ':'')+(open?'Голова приподнята для осмотра штифта. ':'')+'Перед печатью проверьте посадку и поддержки в слайсере.';
 }
 let pending;
 function sculpt(){
@@ -97,12 +102,14 @@ function toggle(x){
  if(x===mode)return;
  mode=x;loading++;notice();building?.abort();clearTimeout(rotationTimer);pending=null;
  pressed($('toScene'),!x);pressed($('to3d'),x);stage.classList.toggle('is3d',x);
- for(const id of ['places','scene','crew','heroName'])$(id).hidden=x;
+ for(const id of ['places','scene','crew','heroName','mascot'])$(id).hidden=x;
  for(const id of ['model','views','printing'])$(id).hidden=!x;
- if(x){viewer.preset('home');sculpt()}else picture();
+ if(x){$('controls').scrollTop=0;viewer.preset('home');sculpt()}else picture();
 }
 button('toScene',()=>toggle(false));button('to3d',()=>toggle(true));$('explode').onchange=()=>{if(modelReady(h)){viewer.preset('home');geometry(model)}};
 $('views').onclick=e=>{const t=e.target.closest('[data-view]');if(t&&modelReady(h)){if(t.dataset.view==='face'&&$('explode').checked){$('explode').checked=false;geometry(model)}viewer.preset(t.dataset.view)}};
+$('mono').onchange=()=>{if(modelReady(h))geometry(model)};
+button('quickHead',()=>output('head'));button('quickBody',()=>output('body'));
 button('expand',()=>{
  const full=stage.classList.toggle('focus'),b=$('expand');
  b.innerHTML=icon(full?'shrink':'expand');b.title=full?'Свернуть':'Развернуть сцену';b.setAttribute('aria-label',b.title);
@@ -146,35 +153,47 @@ function poseStrip(){
  if($('poses').dataset.type!==type){
  $('poses').dataset.type=type;$('poses').replaceChildren();
  for(const [key,name] of Object.entries(poses)){
- if(outfit(key)!==type)continue;
+ if(byPose[key]||outfit(key)!==type)continue;
  const e=choice('poses',key,name,type==='winter'?'pose':'poseType',key,()=>{if(h.pose!==key)set({pose:key})});
  if(type!=='winter'){e.append(name);e.disabled=true;e.style.opacity=1}
  }
  }
  select('poses',h.pose);$('currentPose').textContent=type==='winter'?poses[h.pose]:'';
- $('tints').hidden=type!=='winter';$('hats').hidden=type==='cook';
+ $('tints').hidden=type!=='winter';$('hats').hidden=type==='cook'||helmetFor(h)==='beanie';
+ 
+ $('simple').hidden=type!=='winter';$('simple').textContent=byPose[h.pose]?'Базовые позы':'К сюжетам';
+ $('poses').parentElement.hidden=!!byPose[h.pose];
 }
 function display(){
  for(const id of ['name','otherJob','job','height'])if($(id).value!==String(h[id]))$(id).value=h[id];
  $('otherJob').hidden=h.job!=='other';$('outfit').value=outfit(h.pose);
  $('mm').textContent=h.height+' мм';$('heroName').querySelector('h2').textContent=h.name.trim()||'Вахтовик';
- $('heroName').querySelector('p').textContent=title(h);stage.classList.toggle('forest',h.place==='taiga');stage.classList.toggle('light',['camp','diner','pipes'].includes(h.place));
+ $('jobLabel').textContent=title(h);$('orgLabel').textContent=companies[h.company]?.[0]||'';
+ showSelection();
+ $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
+ $('heroName').classList.toggle('longName',h.name.length>11);
+ stage.classList.toggle('forest',h.place==='taiga');stage.classList.toggle('light',['camp','diner','pipes'].includes(h.place));
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  $('heroName').classList.toggle('multi',!!h.group.length);
  select('faces',h.photo?-1:h.face);select('places',h.place);select('tints',h.tint);select('hats',h.hat);
  $('adjust').hidden=$('photoState').hidden=!h.photo;
- $('photoState').textContent=h.photo?'Портрет распознан на этом устройстве. Выберите другое лицо, чтобы убрать фото.':'';
+ $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
+
  $('upload').querySelector('span').textContent=h.photo?'Заменить фото':'Загрузить своё фото';
  poseStrip();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;if(mode)sculpt();else picture();
 }
 for(const id of ['name','otherJob'])$(id).oninput=e=>set({[id]:e.target.value},id);
-$('job').onchange=e=>{set(role(e.target.value));if(h.job==='other')$('otherJob').focus()};
-$('outfit').onchange=e=>{const k=e.target.value;set({pose:k==='winter'?'cross':k,tint:0,hat:k==='cook'?1:h.hat})};
+$('detail').onchange=e=>set({detail:e.target.checked});
+$('job').onchange=e=>{const key=e.target.value;
+ if(byPose[h.pose]&&!['chef','welder'].includes(key))set({job:key});
+ else set({...role(key),...(h.company?uniform(h.company):{})});if(h.job==='other')$('otherJob').focus()};
+$('outfit').onchange=e=>{const k=e.target.value;set({pose:k==='winter'?'cross':k,tint:h.tint,hat:k==='cook'?1:h.hat})};
 $('height').oninput=e=>set({height:Number(e.target.value)},'height');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-button('dice',()=>{clearCam();const d=role(pick(Object.keys(jobs).filter(k=>k!=='other'&&k!==h.job)));
- set({...d,place:pick(Object.keys(places)),hat:pick([0,1,2,3,4]),tint:pick([0,1,2,3,4])})});
-button('reset',()=>confirmBox('Начать заново?','Сохранённые герои останутся в библиотеке. Текущие настройки можно будет вернуть кнопкой отмены.','Сбросить',()=>{clearCam();$('explode').checked=false;set(initial())}));
+button('dice',()=>{if(byPose[h.pose])return chooseStory(pick(stories.filter(s=>s.id!==h.pose)));
+ clearCam();const d=role(pick(Object.keys(jobs).filter(k=>k!=='other'&&k!==h.job)));
+ set({...d,place:pick(Object.keys(places)),...(h.company?uniform(h.company):{})})});
+button('reset',()=>confirmBox('Начать заново?','Сохранённые герои останутся в библиотеке. Текущие настройки можно будет вернуть кнопкой отмены.','Сбросить',()=>{clearCam();$('explode').checked=$('mono').checked=false;set(initial())}));
 let storageOK=true;
 async function sync(){
  try{saved=(await library()).sort((a,b)=>b.modified-a.modified);storageOK=true}
@@ -200,13 +219,13 @@ button('save',()=>{
 function openHero(item){
  clearCam();close();
  const {modified,image,...data}=item;
- set(data);$('editorNav').click();
+ set({company:'',mascot:false,detail:false,...data});$('editorNav').click();
 }
 async function shelf(group=false){
  await sync();
  const base=group?'Бригада':'Мои герои';
  const signal=dialog(base,'<p class="hint" id="shelfHint"></p>'+
- '<div class="line"><input type="search" id="needle" placeholder="Имя или профессия" aria-label="Поиск героев"></div><div class="shelfGrid" id="cards"></div><div class="empty" id="empty" hidden>'+icon('users')+'<p></p></div><div class="foot between">'+
+ '<div class="line"><input type="search" id="needle" placeholder="Имя, профессия, сюжет или компания" aria-label="Поиск героев"></div><div class="shelfGrid" id="cards"></div><div class="empty" id="empty" hidden>'+icon('users')+'<p></p></div><div class="foot between">'+
  (group?'<button class="btn" id="solo">Убрать всех</button><button class="btn primary" id="applyGroup">В кадр</button>':'<button class="btn" id="import">'+icon('folder')+'Открыть файл</button><button class="btn primary" id="new">'+icon('plus')+'Новый герой</button>')+'</div>',true);
  const chosen=[...h.group];
  $('shelfHint').textContent=group?'Выберите до двух коллег для общей сцены. Здесь есть ваши герои и четыре примера. В 3D появится только основной персонаж.':
@@ -216,7 +235,7 @@ async function shelf(group=false){
  function renderCards(){
  if(signal.aborted)return;
  const query=$('needle').value.toLowerCase().trim(),cards=$('cards');cards.replaceChildren();
- const list=all.filter(a=>(a.name+' '+title(a)).toLowerCase().includes(query));
+ const list=all.filter(a=>(a.name+' '+title(a)+' '+poses[a.pose]+' '+(companies[a.company]?.[0]||'')).toLowerCase().includes(query));
  $('empty').hidden=!!list.length;$('empty').querySelector('p').textContent=query?'По этому запросу никого не нашли.':'Соберите героя и нажмите «Сохранить».';
  if(group){$('applyGroup').textContent='В кадр · '+(1+chosen.length);$('solo').disabled=!chosen.length}
  for(const a of list){
@@ -226,7 +245,7 @@ async function shelf(group=false){
  const b=div.firstChild,bg=b.querySelector('img');
  if(a.image)bg.src=a.image;else thumb(a).then(x=>bg.src=x).catch(()=>{});
  b.setAttribute('aria-label',a.name);if(group)pressed(b,j!==-1);
- div.querySelector('strong').textContent=a.name;div.querySelector('small').textContent=title(a);
+ div.querySelector('strong').textContent=a.name;div.querySelector('small').textContent=[companies[a.company]?.[0],byPose[a.pose]?.label||title(a)].filter(Boolean).join(' · ');
  b.onclick=()=>{
  if(!group)return openHero(a);
  if(j>=0)chosen.splice(j,1);
@@ -237,7 +256,7 @@ async function shelf(group=false){
  if(!group){
  const bar=document.createElement('div');bar.className='smallActions';
  for(const [key,label,func] of [
- ['','Взять лицо',()=>{close();set({face:a.face,photo:a.photo,name:a.name,id:'',group:h.group.filter(x=>x.id!==a.id)});tell('Портрет перенесён в текущую сцену.')}],['copy','Создать копию',()=>{openHero({...a,id:''});tell('Копия открыта. Внесите изменения и сохраните её.')}],
+ ['','Взять лицо',()=>{close();set({face:a.face,photo:a.photo,detail:!!a.detail,name:a.name,id:'',group:h.group.filter(x=>x.id!==a.id)});tell('Портрет перенесён в текущую сцену.')}],['copy','Создать копию',()=>{openHero({...a,id:''});tell('Копия открыта. Внесите изменения и сохраните её.')}],
  ['trash','Удалить',()=>confirmBox('Удалить героя?','«'+a.name+'» исчезнет из библиотеки. Отдельно сохранённые сцены и файлы останутся.','Удалить',async()=>{
  try{await library('delete',a.id);if(h.id===a.id)h={...h,id:''};await shelf()}catch{tell('Не удалось удалить героя.')}
  })]]){
@@ -275,6 +294,9 @@ function adjust(input){
  const signal=dialog('Посадка лица','<canvas id="photoPreview" width="540" height="440"></canvas><p class="hint">Перетащите лицо или используйте ползунки. Эти правки меняют иллюстрацию. Для 3D используются черты с фотографии.</p>'+
  [['zoom','Масштаб',75,135],['dx','По ширине',-45,45],['dy','По высоте',-45,45]].map(([k,n,lo,hi])=>'<label class="rangeRow"><span>'+n+'</span><input id="p'+k+'" type="range" min="'+lo+'" max="'+hi+'"><output id="o'+k+'"></output></label>').join('')+
  '<div class="foot between"><button class="btn" id="neutral">Сбросить</button><button class="btn primary" id="apply">'+icon('check')+'Применить</button></div>');
+ if(photoHint(p)){
+ const msg=document.createElement('p');msg.textContent=photoHint(p);msg.className='hint bad';$('photoPreview').after(msg);
+ }
  const preview=$('photoPreview'),ctx=preview.getContext('2d');
  async function redraw(){
  const t=++token;
@@ -319,7 +341,7 @@ async function addPhoto(file){
 
 button('brief',()=>{
  const signal=dialog('Собрать по описанию','<p>Опишите героя, одежду и обстановку. Для имени используйте кавычки.</p><label for="prompt" class="rowlabel">Что показать в кадре?</label><textarea maxlength="360" id="prompt" placeholder="Например, инженер в белой каске с планшетом у газопровода"></textarea><div id="samples" class="items"></div><p class="hint" id="briefInfo">Конструктор подбирает элементы из каталога. Для незнакомых фраз используется локальная языковая модель.</p><div class="foot"><button class="btn primary" id="applyBrief">'+icon('spark')+'Собрать сцену</button></div>');
- for(const phrase of ['«Михалыч» в тайге с медведем, машет рукой','Повар «Петрович» с хлебом в столовой','Геодезист в зелёной куртке с планшетом в посёлке','Сварщик в белой каске у газопровода']){
+ for(const phrase of ['«Михалыч» с сумкой на плече, Газпром, рядом Северок','Геодезист с нивелиром, Лукойл','У вагончика с кружкой, Роснефть','Повар «Петрович» с хлебом в столовой','Геодезист в зелёной куртке с планшетом в посёлке','Сварщик в белой каске у газопровода']){
  const b=document.createElement('button');b.textContent=phrase;b.onclick=()=>$('prompt').value=phrase;$('samples').append(b);
  }
  button('applyBrief',async()=>{
@@ -341,7 +363,7 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Форма лица приближённая. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». Она содержит фрагменты фотографий участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. В «Все 24 сюжета» найдите позу или откройте базовые варианты в «Экипировке». Медвежонок на сцене открывает меню Северка.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». Талисман печатается отдельно. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». Она содержит фрагменты фотографий участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -349,15 +371,20 @@ function download(blob,filename){
 const choices=[
  ['frame','picture','Сцена · PNG','Весь кадр без кнопок, 2160 × 1440 пикселей'],
  ['cutout','users','Герой без фона · PNG','Персонаж на прозрачном фоне'],
+ ['card','picture','Открытка с Северком · PNG','Ваш герой и талисман с личным пожеланием'],
  ['pair','cube','Голова и корпус · ZIP','Два файла STL для раздельной печати, размеры и зазоры'],
+ ['head','cube','Только голова · STL','Портрет с гнездом для крепления'],
+ ['body','cube','Только корпус · STL','Фигурка на подставке со штифтом'],
  ['solid','cube','Цельная фигурка · STL','Одноцветная модель с именной подставкой'],
  ['color','cube','Цветная фигурка · 3MF','Цвета и текстура лица для совместимых программ'],
  ['clip','movie','Видеопоздравление · MP4','Вращение 3D-фигурки с вашей надписью, без звука'],
+ ['angles','picture','Четыре ракурса · ZIP','Вид спереди, сзади и с двух сторон на белом фоне'],
  ['project','folder','Проект · .vahta','Герой и бригада для другого устройства']
 ];
 function exportsDialog(){
- dialog('Экспорт','<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота с подставкой '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p>');
+ dialog('Экспорт','<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота с подставкой '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
  for(const [k] of choices)button('out_'+k,()=>{
+ if(k==='card')return cardDialog();
  if(k==='clip'){
  dialog('Видеопоздравление','<label for="greet" class="rowlabel">Надпись над фигуркой</label><input type="text" id="greet" maxlength="58" value="Привет с вахты!"><label class="rowlabel" for="duration">Длительность</label><select id="duration"><option value="5">5 секунд</option><option value="8">8 секунд</option></select><p class="hint">Квадратное видео 720 × 720 без звука. Ролик создаётся на вашем устройстве. Оставьте вкладку открытой до завершения.</p><div class="foot"><button class="btn" id="back">Назад</button><button class="btn primary" id="record">Создать MP4</button></div>');
  button('back',exportsDialog);button('record',()=>output(k,$('greet').value.trim(),+$('duration').value));
@@ -375,17 +402,19 @@ async function output(k,msg,seconds){
  if(k==='project'){
  file=new Blob([JSON.stringify({format:'vahta-1',person:clean(s)})],{type:'application/octet-stream'});ext='.vahta';
  }else if(k==='frame'){
- const a=surface(2160,1440);draw(a,await resources(s),{top:64,bottom:94,...cam});
+ const a=surface(2160,1440);arrange(a,await preload(s),{top:64,bottom:94,...cam});
  file=await png(a);ext='-сцена.png';
  }else if(k==='cutout'){file=await png(await actor(s));ext='-герой.png'}
  else{
  const m=await make(s,signal,report);signal.throwIfAborted();
- if(k==='clip'){
+ if(m.depthFallback)tell('Уточнение глубины недоступно. Использован основной рельеф.');
+ if(k==='angles'){file=await fourViews(m.full,s,signal,report);ext='-ракурсы.zip'}
+ else if(k==='clip'){
  report('Записываем вращение фигурки…');
  file=await video(m,s,msg,seconds,f=>{if(!signal.aborted)$('bar').value=f},signal);ext='.mp4';
  }else{
  report('Проверяем замкнутость поверхности…');await new Promise(r=>setTimeout(r,40));signal.throwIfAborted();
- file=await printFile(m,s,k);ext='-'+s.height+'мм'+({pair:'-детали.zip',solid:'.stl',color:'.3mf'}[k]);
+ file=await printFile(m,s,k);ext='-'+s.height+'мм'+({head:'-голова.stl',body:'-корпус.stl',pair:'-детали.zip',solid:'.stl',color:'.3mf'}[k]);
  }
  }
  signal.throwIfAborted();
@@ -400,5 +429,140 @@ async function output(k,msg,seconds){
  $('wait').textContent='Не удалось создать файл.';$('bar').hidden=true;$('cancel').textContent='Назад';button('cancel',exportsDialog);
  warn(/[\u0400-\u04ff]/.test(e.message)?e.message:'Проверьте соединение и попробуйте ещё раз на компьютере.');
  }
+}
+
+
+// Collection navigation. Company presets do not discard a custom portrait.
+for(const [key,[name,,,spot]] of [...Object.entries(companies),['',['Без компании',0,0,'#a9bad3']]]){
+ const b=choice('companyBar',key,name,'companyBtn',null,()=>changeCompany(key));
+ b.style.setProperty('--spot',spot);b.textContent=name;
+ $('company').add(new Option(name,key));
+}
+function changeCompany(key){
+ set(uniform(key));
+ if(outfit(h.pose)!=='winter')tell('Выбрана компания. Палитра формы доступна для зимнего костюма.');
+}
+$('company').onchange=e=>changeCompany(e.target.value);
+function chooseStory(story){
+ clearCam();
+ const keep=h.job==='other'||!byPose[h.pose]&&!['chef','welder'].includes(h.job)||byPose[h.pose]&&h.job!==byPose[h.pose].job;
+ set({...storySettings(story),...(keep?{job:h.job}:{})});
+}
+function tile(story,compact){
+ const b=document.createElement('button');
+ b.type='button';b.className='storyTile';b.dataset.value=story.id;
+ b.title=story.label;b.setAttribute('aria-label',story.label);
+ pressed(b,h.pose===story.id);
+ const canvas=surface(264,304);canvas.setAttribute('aria-hidden','true');b.append(canvas);
+ if(!compact){const name=document.createElement('span');name.textContent=story.label;b.append(name)}
+ storyTile(story.i).then(img=>{
+   const ctx=canvas.getContext('2d'),scale=Math.min(255/img.width,294/img.height);
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(img,(264-img.width*scale)/2,300-img.height*scale,img.width*scale,img.height*scale);
+ }).catch(()=>{canvas.remove();if(compact)b.textContent=story.label});
+ b.onclick=()=>{if(!compact)close();chooseStory(story)};
+ return b;
+}
+function catalog(){
+ dialog('Сюжеты вахты','<div id="filters" role="group" aria-label="Темы"></div><div class="gallery" id="gallery"></div>',true);
+ modal.classList.add('catalogOpen');
+ const grid=$('gallery'),all=stories.map(s=>tile(s,false));grid.append(...all);
+ function filter(category){
+   all.forEach((b,i)=>b.hidden=!!category&&stories[i].cat!==category);
+   select('filters',category);modal.scrollTop=0;
+ }
+ categories.forEach((name,i)=>{
+  const count=i?stories.filter(s=>s.cat===i).length:stories.length;
+  const b=choice('filters',i,name,'',null,()=>filter(i));b.textContent=name+' · '+count;
+ });
+ filter(0);
+}
+let previousStory='';
+function showSelection(){
+ const story=byPose[h.pose];
+ const current=story?story.i:-1;
+ const start=Math.floor(Math.max(current,0)/4)*4;
+ if($('strip').dataset.start!==String(start)){
+   $('strip').replaceChildren(...stories.slice(start,start+4).map(s=>tile(s,true)));
+   $('strip').dataset.start=start;
+ }
+ select('strip',h.pose);$('storyName').textContent=poses[h.pose];
+ $('storyNum').textContent=story?(current+1)+' / 24':'Позы';
+ if(story)previousStory=story.id;
+ $('company').value=h.company||'';select('companyBar',h.company||'');
+ pressed($('mascot'),!!h.mascot);$('mascot').querySelector('svg').outerHTML=icon(h.mascot?'check':'plus');
+ const original=$('faces').firstElementChild;
+ const label=story?'Лицо из сюжета':heads[0];
+ original.title=label;original.setAttribute('aria-label',label);
+ if(original.dataset.story!==h.pose){
+   original.dataset.story=h.pose;
+   if(story){
+     const ref=h.pose;
+     thumb({...h,photo:null,face:0}).then(url=>{if(original.dataset.story===ref)original.firstChild.src=url}).catch(()=>{});
+   }else original.firstChild.src='art/person0.webp';
+ }
+}
+button('catalog',catalog);
+button('simple',()=>{if(byPose[h.pose])set({pose:'cross'});else if(previousStory)chooseStory(byPose[previousStory]);else catalog()});
+button('prevStory',()=>chooseStory(stories[((byPose[h.pose]?.i??0)+23)%24]));
+button('nextStory',()=>chooseStory(stories[((byPose[h.pose]?.i??-1)+1)%24]));
+
+// The mascot is an independent solid, so that it can be printed at a different size.
+let bearMesh,bearSize=65;
+button('mascot',mascotDialog);
+function mascotDialog(){
+ const s=h;
+ const signal=dialog('Северок · талисман «Вахты»',
+ '<div class="bearView"><img id="bearImg" src="art/bear.webp" alt="Медвежонок Северок в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
+ '<button class="btn primary" id="bearScene">'+icon(s.mascot?'minus':'plus')+(s.mascot?'Убрать со сцены':'Добавить на сцену')+'</button>'+
+ '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Северком</button>'+
+ '<div class="line bearOpts"><label for="bearHeight">Высота талисмана</label><select id="bearHeight">'+[45,55,65,80,100,120,150].map(mm=>'<option value="'+mm+'">'+mm+' мм</option>').join('')+'</select></div>'+
+ '<div class="bearTools"><button class="btn" id="bearSTL">'+icon('download')+'STL</button><button class="btn" id="bearMF">'+icon('download')+'3MF в цвете</button></div>'+
+ '<p class="hint">Талисман печатается отдельно. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
+ const picture=$('bearImg'),canvas=$('bear3d'),loading=$('bearLoad'),spin=$('spinBear'),height=$('bearHeight');
+ let v;
+ height.value=bearSize;height.onchange=()=>bearSize=+height.value;
+ button('bearScene',()=>{close();clearCam();set({mascot:!s.mascot});if(mode)toggle(false)});
+ button('bearCardBtn',cardDialog);
+ const buttons=[spin,$('bearSTL'),$('bearMF'),height];
+ async function act(k){
+   const subject={pose:'bear',tint:0,face:0,hat:0,height:bearSize};
+   buttons.forEach(b=>b.disabled=true);loading.textContent='Собираем фигурку…';loading.hidden=false;
+   try{
+     if(!bearMesh)bearMesh=await prepareBear(signal);
+     signal.throwIfAborted();
+     if(k==='view'){
+       if(!v){
+         v=makeViewer(canvas);signal.addEventListener('abort',()=>v.destroy?.(),{once:true});
+         dye(subject);v.set(bearMesh);
+       }
+       picture.hidden=!picture.hidden;canvas.hidden=!picture.hidden;
+       spin.innerHTML=picture.hidden?icon('picture')+'Эскиз':icon('cube')+'В 3D';
+       if(!canvas.hidden){dye(subject);v.draw()}
+     }else{
+       loading.textContent='Готовим файл…';
+       const file=await printFile({full:bearMesh},subject,k);
+       signal.throwIfAborted();download(file,'Северок-'+bearSize+'мм.'+(k==='color'?'3mf':'stl'));
+     }
+   }catch(e){if(!signal.aborted)warn(e.message)}
+   finally{loading.hidden=true;buttons.forEach(b=>b.disabled=false)}
+ }
+ signal.addEventListener('abort',()=>{dye(h);if(mode)viewer.draw()},{once:true});
+ spin.onclick=()=>act('view');button('bearSTL',()=>act('solid'));button('bearMF',()=>act('color'));
+}
+async function cardDialog(){
+ const signal=dialog('Открытка с Северком','<canvas id="bearCard" width="1620" height="1080" aria-label="Предпросмотр открытки"></canvas><label class="rowlabel" for="wish">Ваше пожелание</label><input type="text" id="wish" maxlength="45" value="Привет с вахты!"><div class="foot"><button class="btn" id="backBear">Северок</button><button class="btn primary" id="saveCard" disabled>'+icon('download')+'Скачать PNG</button></div>');
+ button('backBear',mascotDialog);
+ const canvas=$('bearCard'),input=$('wish'),save=$('saveCard');
+ try{
+   const data=await preload({...h,mascot:true});
+   if(signal.aborted)return;
+   const redraw=()=>postcard(canvas,data,input.value);
+   redraw();input.oninput=redraw;save.disabled=false;
+   save.onclick=async()=>{
+     try{const blob=await png(canvas);if(!signal.aborted){download(blob,'Вахта-Северок.png');close()}}
+     catch(e){if(!signal.aborted)warn(e.message)}
+   };
+ }catch(e){if(!signal.aborted)warn(e.message)}
 }
 sync();display();

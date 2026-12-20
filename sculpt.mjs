@@ -1,6 +1,6 @@
-import {band,helmet,inkId} from './workwear.mjs';
+import {band,helmet,beanie,inkId} from './workwear.mjs?v=north2';
 import moduleFactory from './vendor/solid/manifold.mjs';
-import {faceField,clamp} from './portrait.mjs';
+import {faceField,clamp} from './portrait.mjs?v=north2';
 const {cos,sin,PI,abs,sqrt}=Math;
 const TAU=2*PI,sgn=(x,p)=>Math.sign(x)*Math.pow(abs(x),p);
 const within=(a,b,x)=>a+(b-a)*x;
@@ -198,6 +198,7 @@ export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left
     mark('white');garment([[90.77,10.7,11.3,0,-.46],[91.4,11.16,11.63,0,-.68],[92.54,11.12,11.64,0,-.64],[97.11,11.48,11.93],[99.6,11.94,12.14],[101,10.51,10.92],[102,3.22,3.22]],90,1,(z,t)=>.13*cos(t*18));
   }
   if(work&&hair==='helmet')helmet(mark,garment,oval,roundBox);
+  if(work&&hair==='beanie')beanie(mark,garment,oval,roundBox);
   const merged=M.union(solids);
   let body=(work?merged:merged.asOriginal()).simplify(.004);
   if(body.status()!=='NoError'||body.isEmpty())throw Error('Не удалось объединить объёмы модели.');

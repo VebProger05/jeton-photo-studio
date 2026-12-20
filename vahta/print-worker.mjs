@@ -1,5 +1,5 @@
-import {engine,sculpt} from '../sculpt.mjs';
-import {split,options} from './parts.mjs';
+import {engine,sculpt} from '../sculpt.mjs?v=north2';
+import {split,options} from './parts.mjs?v=north2';
 async function json(url){
  const r=await fetch(new URL(url,import.meta.url));
  if(!r.ok)throw Error('Данные для 3D пока недоступны. Обновите страницу.');
@@ -7,6 +7,11 @@ async function json(url){
 }
 self.onmessage=async ({data:{h,photo}})=>{
  try{
+ if(h.pose==='bear'){
+   const [{bear},lib]=await Promise.all([import('./bear.mjs'),engine()]);
+   const full=bear(lib);
+   self.postMessage({full},[full.vertices.buffer,full.triangles.buffer]);return;
+ }
  const [lib,ref,font]=await Promise.all([engine(),json('../models/face-mesh.json'),json('../assets/stencil-glyphs.json')]);
  const full=sculpt(lib,ref,font,options(h,photo));
  const parts=split(lib,full);

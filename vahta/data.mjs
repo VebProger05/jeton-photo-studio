@@ -1,7 +1,8 @@
+import {companies,stories,byPose,fromDescription} from './catalog.mjs';
 export const places={north:'Стройка',camp:'Посёлок',taiga:'Тайга',pipes:'Газопровод',diner:'Столовая'};
-export const poses={cross:'Руки скрещены',hips:'Руки на поясе',hello:'Приветствие',tablet:'Планшет',hammer:'Молоток',weld:'Сварочный щиток',cook:'Хлеб на подносе'};
+export const poses={cross:'Руки скрещены',hips:'Руки на поясе',hello:'Приветствие',tablet:'Планшет',hammer:'Молоток',weld:'Сварочный щиток',cook:'Хлеб на подносе',...Object.fromEntries(stories.map(s=>[s.id,s.label]))};
 export const heads=['С бородой','Без бороды','С усами','Женщина','Короткая стрижка'];
-export const coats=[['Синий','#1c426d'],['Оранжевый','#ed6a21'],['Зелёный','#326059'],['Графит','#373e49'],['Красный','#a63737']];
+export const coats=[['Синий','#1c426d'],['Оранжевый','#ed6a21'],['Зелёный','#326059'],['Графит','#373e49'],['Красный','#a63737'],['Жёлтый','#dba20f'],['Бирюзовый','#047780']];
 export const hats=[['Оранжевая','#fa741b'],['Белая','#f5f5ee'],['Жёлтая','#f4be27'],['Синяя','#2465bc'],['Красная','#c83829']];
 export const jobs={
  excavator:['Машинист экскаватора','cross','north',0,0,/экскаваторщик|машинист/],
@@ -17,7 +18,7 @@ export const jobs={
  rigger:['Монтажник','hammer','north',1,2,/монтаж|строител(?!ьн)/],
  other:['Другая профессия','cross','north',0,0,/a^/]
 };
-export const initial=()=>({name:'Михалыч',face:0,photo:null,job:'excavator',otherJob:'',pose:'cross',tint:0,hat:0,place:'north',height:120,group:[],id:''});
+export const initial=()=>({name:'Михалыч',face:0,photo:null,job:'foreman',otherJob:'',pose:'story0',company:'gazprom',tint:0,hat:1,mascot:false,detail:false,place:'north',height:120,group:[],id:''});
 export const outfit=p=>['cook','weld'].includes(p)?p:'winter';
 export const title=h=>h.job==='other'?h.otherJob.trim()||'Вахтовик':jobs[h.job][0];
 export function role(job){const [,pose,place,tint,hat]=jobs[job];return job==='other'?{job}:{job,pose,place,tint,hat}}
@@ -25,11 +26,14 @@ export const demo=[['Саныч',2,'welder'],['Анна',3,'engineer'],['Дан�
 export function describe(text){
  const src=text.toLowerCase().trim(),d={};
  const job=Object.keys(jobs).find(id=>jobs[id][5].test(src));if(job)Object.assign(d,role(job));
+ const extra=fromDescription(src);Object.assign(d,extra);if(job&&extra.pose)d.job=job;
  const nick=text.match(/[«"“]([^"»”\n]{1,20})[»"”]/u)||text.match(/(?:по имени|зовут|прозвище|имя)\s+([а-яёa-z\-]{2,20})/iu)||text.match(/(михалыч|саныч|петрович|иваныч|сергеич)/iu);
  if(nick)d.name=nick[1][0].toUpperCase()+nick[1].slice(1);
- for(const [k,p] of Object.entries({north:/стройк|стройплоща|строительн|экскаватор/,taiga:/медвед|тайг|лесу|озер|озёр/,pipes:/труб|газопровод/,camp:/пос[её]л|лагер|сияни|ночью|ночн/,diner:/столов|нов[ыо]м?й? год|праздни|(?:^|\s)ёлк/}))if(p.test(src))d.place=k;
- for(const [k,p] of Object.entries({cross:/скрест|скрещ|на груди/,hips:/пояс|в бок|боках/,hello:/машет|привет|здорова|поздрав/,tablet:/планшет|черт[её]ж/,hammer:/молот|кувалд/,weld:/щиток/,cook:/хлеб|поднос/}))if(p.test(src))d.pose=k;
+ for(const [k,p] of Object.entries({north:/стройк|стройплоща|строительн|экскаватор/,taiga:/тайг|лесу|озер|озёр/,pipes:/труб|газопровод/,camp:/пос[её]л|лагер|сияни|ночью|ночн/,diner:/столов|нов[ыо]м?й? год|праздни|(?:^|\s)ёлк/}))if(p.test(src))d.place=k;
+ for(const [k,p] of Object.entries({cross:/скрест|скрещ|на груди/,hips:/пояс|в бок|боках/,hello:/машет|привет|здорова|поздрав/,tablet:/планшет|черт[её]ж/,hammer:/молот|кувалд/,weld:/щиток/,cook:/хлеб|поднос/}))if(!extra.pose&&p.test(src))d.pose=k;
  const hat=src.match(/(бел|ж[её]лт|оранжев|син|красн)[а-яё]*\s+каск[а-яё]*/);
+ if(/ж[её]лт[а-я]* (курт|костюм|форм)/.test(src))d.tint=5;
+ if(/бирюз/.test(src))d.tint=6;
  if(hat)d.hat=/бел/.test(hat[1])?1:/ж[её]/.test(hat[1])?2:/син/.test(hat[1])?3:/красн/.test(hat[1])?4:0;
  const s=src.replace(hat?.[0]||'','');
  for(const [i,p] of [/син[еиюя]/,/оранж|сигнал/,/зел[её]|хаки/,/серый|графит|ч[её]рн/,/красн/].entries())if(p.test(s))d.tint=i;
@@ -50,7 +54,7 @@ function validatePhoto(p){
 export function clean(h,nested=false){
  if(!h||!Object.hasOwn(poses,h.pose)||!Object.hasOwn(jobs,h.job)||!Object.hasOwn(places,h.place)||typeof h.name!=='string')throw Error('Не удалось прочитать героя.');
  const index=k=>Number.isInteger(k)&&k>=0&&k<=4?k:0;
- return {name:h.name.trim().slice(0,20),face:index(h.face),photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,tint:index(h.tint),hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
+ return {name:h.name.trim().slice(0,20),face:index(h.face),photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',mascot:h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
 }
 let database;
 function db(){

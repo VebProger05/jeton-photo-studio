@@ -1,3 +1,4 @@
+import {storyScene} from './vahta/sculpt-scenes.mjs';
 // Millimetres at nominal size. Colours survive boolean operations by original ID.
 export const pigments={
   base:[33,48,68], trim:[203,166,107], name:[250,217,154], boot:[40,45,54], sole:[24,31,42],
@@ -21,7 +22,10 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     mark(c);
     garment([[z,rx-.23,ry-.25,x,y],[z+.23,rx,ry,x,y],[z+h-.23,rx,ry,x,y],[z+h,rx-.24,ry-.23,x,y]],n,.85)
   }
+  const story=/^story(\d+)$/.exec(gear);
+  const props=story?storyScene(+story[1],{M,S,mark,garment,oval,board,tube}):null;
   for(const s of [-1,1]){
+    if(props?.legs.has(s))continue;
     let x=s*6.23;
     mark('sole');garment([[10.43,4.76,8.75,x,-2.16],[10.78,4.99,8.99,x,-2.16],[11.74,4.99,8.99,x,-2.16],[12.25,4.68,8.67,x,-2.16]],46,.76);
     mark('boot');
@@ -77,10 +81,11 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     board('strip',6.43,-8.77,61.28,6.02,1.12,.8);
   }
   for(const s of [-1,1]){
-    const folded=gear==='cross', wave=s===-1&&gear==='hello',tray=gear==='cook';
-    const flex=folded||tray||wave||(s===1&&!['none','hello'].includes(gear));
-    const a=[s*12.01,.25,62.88],b=folded?[s*13.85,-6.1,51.4]:wave?[-21.4,-2.12,55.1]:flex?[s*15.84,-2.49,51.48]:[s*20.8,-1.23,54.29];
-    const hand=folded?[-s*9.58,-11.29,s>0?58.12:51.97]:wave?[-24.75,-6.82,65.68]:tray?[s*9.6,-10.86,48.69]:flex?(gear==='hammer'?[14.9,-10.15,54.39]:[10.56,-10.02,49.29]):[s*13.11,-6.05,46.48];
+    const joint=props?.arms[s>0?1:0];
+    const folded=gear==='cross'||props?.folded, wave=s===-1&&gear==='hello',tray=gear==='cook';
+    const flex=joint?joint[2]!==false:folded||tray||wave||(s===1&&!['none','hello'].includes(gear));
+    const a=[s*12.01,.25,62.88],b=joint?joint[0]:folded?[s*13.85,-6.1,51.4]:wave?[-21.4,-2.12,55.1]:flex?[s*15.84,-2.49,51.48]:[s*20.8,-1.23,54.29];
+    const hand=joint?joint[1]:folded?[-s*9.58,-11.29,s>0?58.12:51.97]:wave?[-24.75,-6.82,65.68]:tray?[s*9.6,-10.86,48.69]:flex?(gear==='hammer'?[14.9,-10.15,54.39]:[10.56,-10.02,49.29]):[s*13.11,-6.05,46.48];
     const lerp=(p,q,t)=>p.map((x,j)=>x+(q[j]-x)*t);
     function sleeve(p,q,stops){
       const path=stops.map(([u,r])=>[lerp(p,q,u),r]);
@@ -98,7 +103,7 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     mark(main);oval(...a,5.24,5.38,5.28,32);oval(...b,4.92,4.96,4.94,32);
     sleeve(a,b,[[0,5.11],[.31,5.34],[.39,5.16],[.42,5.56,shirt?main:seam],[.62,5.55,shirt?main:'strip'],[.67,5.1],[.84,5.37],[1,4.89]]);
     sleeve(b,hand,[[0,4.86],[.19,5.12],[.36,4.62],[.41,4.99],[.58,4.91,shirt?main:'strip'],[.62,4.56],[.69,4.54],[.79,4.06,seam]]);
-    const hc=shirt?'skin':'glove';
+    const hc=shirt||props?.bare?'skin':'glove';
     mark(hc);oval(...hand,3.32,3.17,3.84,28,flex?5:28*s);
     const [hx,hy,hz]=hand;
     if(wave){
@@ -107,7 +112,7 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
       continue;
     }
     for(let j=0;j<4;j++) {
-      if(flex)oval(hx-.55,hy-1.6,hz+1.91-1.39*j,2.65,1.82,.94,20,-7);
+      if(flex)oval(hx-(joint?s:1)*.55,hy-1.6,hz+1.91-1.39*j,2.65,1.82,.94,20,-7);
       else oval(hx-s*1.06,hy-1.19+j*.92,hz-1.61-j*.29,2.41,.84,1.18,20,-27*s);
     }
     oval(hx-s*2.08,hy-2.24,hz+1.24,1.4,1.23,2.03,24,-s*36);
@@ -145,4 +150,11 @@ export function helmet(mark,garment,oval,box){
   for(const s of [-1,1]){mark('boot');box(s*10.82,.11,89.3,2.17,5.22,3.35,.8);mark('cap');box(s*11.11,.11,90.13,2.21,5.47,2.68,.82)}
   mark('coat');oval(0,-11.46,94.08,1.86,.45,1.89,32);
   mark('white');oval(0,-11.73,94.07,.59,.37,1.22,20,28);
+}
+
+// Ribbed turned-up cuff and gathered crown, same nominal peak as the helmet.
+export function beanie(mark,garment,oval){
+  mark('glove');
+  garment([[90.32,9.87,10.03],[90.67,11.63,11.82],[91.08,11.89,12.04],[94.24,11.78,11.94],[94.66,11.41,11.71],[94.82,10.97,11.12],[95.28,10.99,11.15],[97.01,10,10.6,0,.4],[99,8.55,9.25,0,.65],[100.8,6.21,7.31,0,.91],[101.54,4.19,4.7,0,1],[101.84,1.54,1.89,0,1]],180,1,(z,t)=>z<90.5||z>101.6?0:.18*Math.cos(36*t+Math.max(0,z-95)*.19));
+  mark('boot');oval(0,1.12,101.26,2.02,1.81,.74,32);
 }

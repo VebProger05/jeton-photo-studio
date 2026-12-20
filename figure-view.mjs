@@ -1,6 +1,6 @@
 import {palette,inkId} from './workwear.mjs';
 import {finishes,isFace,texture} from './figure-files.mjs';
-import {clamp} from './portrait.mjs';
+import {clamp} from './portrait.mjs?v=north2';
 
 // Indexed mesh rasterizer for phones and machines without hardware WebGL.
 // Store shared, weighted normals, but keep the crisp edges on the plinth.
@@ -27,7 +27,7 @@ export function render(mesh,w,h,view) {
   const {vertices:v,triangles:t,norm,flat,face}=mesh;
   const {yaw,pitch,zoom,focus,material,pixels,fast}=view;
   const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const mid=focus?85.7:mesh.maxZ*.5,scale=focus?Math.min(h/43,w/35):Math.min(h/(mesh.maxZ+14),w/64)*zoom;
+  const mid=focus?(mesh.faceZ??85.7):mesh.maxZ*.5,scale=focus?Math.min(h/43,w/35):Math.min(h/(mesh.maxZ+14),w/64)*zoom;
   const base=finishes[material],br=base[0],bg=base[1],bb=base[2];
   const screen=new Float32Array(v.length),light=new Float32Array(v.length/3);
   const out=new Uint8ClampedArray(w*h*4),zbuf=new Float32Array(w*h).fill(-1000);
@@ -150,7 +150,7 @@ export function makeViewer(canvas) {
   };
   function zoom(k){state.focus=false;state.zoom=clamp(state.zoom*k,.64,2);draw();changed(state)}
   canvas.addEventListener('wheel',e=>{if(state.focus)return;e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-150,150)*.0015));},{passive:false});
-  new ResizeObserver(()=>draw()).observe(canvas);
-  return {draw,paint,preset,zoom,onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
+  const observer=new ResizeObserver(()=>draw());observer.observe(canvas);
+  return {draw,paint,preset,zoom,destroy(){observer.disconnect();cancelAnimationFrame(frame);clearTimeout(finish);mesh=undefined},onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
 }
 

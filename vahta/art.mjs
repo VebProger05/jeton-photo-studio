@@ -1,5 +1,6 @@
-import {limit,outfit} from './data.mjs';
-import {analyze} from '../portrait.mjs';
+import {limit,outfit} from './data.mjs?v=north2';
+import {analyze} from '../portrait.mjs?v=north2';
+import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs';
 
 // [centre of helmet, top, width, chin, soles], local to each transparent illustration.
 const dims={cross:[335,8,218,274,1530],hips:[301,14,166,209,1221],hello:[317,14,166,209,1222],tablet:[285,9,170,212,1234],hammer:[301,10,170,211,1234],weld:[314,6,175,216,1248],cook:[307,9,144,216,1248]};
@@ -41,6 +42,21 @@ function placePhoto(c,p){
  c.save();c.beginPath();c.moveTo(157,267);c.quadraticCurveTo(312,195,492,263);c.bezierCurveTo(500,425,463,586,335,590);c.bezierCurveTo(201,589,169,468,157,267);c.clip();
  c.translate(326+p.dx,383+p.dy);c.scale(sx,sy);c.drawImage(patch(p),-ox,-(top+end)*.5);c.restore();
 }
+export async function sampleStory(i){
+ const img=await storyTile(i),[cx,top,width]=storyPortrait('story'+i,img),tile=surface(512),c=tile.getContext('2d');
+ const cy=top+width*.665;
+ for(const ratio of [1.86,1.38]){
+   const span=width*ratio;
+   c.fillStyle='#e4e7ec';c.fillRect(0,0,512,512);
+   c.imageSmoothingQuality='high';
+   c.drawImage(img,cx-span/2,cy-span/2,span,span,0,0,512,512);
+   try{
+     const src=await analyze(tile),p=src.points;
+     if(p[10][1]-p[152][1]>80&&p[454][0]-p[234][0]>59&&p[263][0]-p[33][0]>32)return src;
+   }catch(error){if(!/лицо|портрет|черты/i.test(error.message))throw error}
+ }
+ throw Error('Не удалось выделить лицо персонажа.');
+}
 export async function sampleFace(n){
  const img=await get('person'+n),canvas=surface(512),c=canvas.getContext('2d');
  c.fillStyle='#dae4ea';c.fillRect(0,0,512,512);c.drawImage(img,0,0,512,512);
@@ -67,7 +83,7 @@ function recolor(ctx,h,meta){
  if(!dye&&!hard)return;
  const w=ctx.canvas.width,H=dye?ctx.canvas.height:Math.ceil(chin*.57);
  const a=ctx.getImageData(0,0,w,H),d=a.data;
- const paint=[null,[2.9,1.05,.18],[.56,1.27,1.12],[.81,.87,.97],[2.23,.45,.47]][dye];
+ const paint=suitTones[dye];
  const cap=[null,[1.25,1.29,1.34],[1.57,1.28,.11],[.19,.66,1.29],[1.27,.22,.15]][hard];
  for(let i=0;i<d.length;i+=4){
    if(d[i+3]<12)continue;
@@ -100,6 +116,13 @@ function neck(c,x,w,chin,leather){
  c.restore();
 }
 export async function build(h){
+ if(storyIndex(h.pose)>=0){
+   if(!h.photo&&!h.face)return storyActor(h);
+   const id=h.photo?1:h.face,head=await get('person'+id);
+   const src=surface(627),ctx=src.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(head,0,0);if(h.photo)placePhoto(ctx,h.photo);
+   return storyActor(h,src,faces[id][0]);
+ }
  const img=await get(h.pose),a=surface(img.width,img.height),c=a.getContext('2d',{willReadFrequently:!!(h.tint||h.hat)}),meta=dims[h.pose];
  c.imageSmoothingQuality='high';c.drawImage(img,0,0);
  if(h.face||h.photo){
@@ -120,7 +143,7 @@ let qid=0;
 const ids=new WeakMap();
 export function actor(h){
  if(h.photo&&!ids.has(h.photo))ids.set(h.photo,++qid);
- const key=[h.pose,h.face,h.tint,h.hat,ids.get(h.photo)].join('/');
+ const key=[h.pose,h.face,h.tint,h.hat,h.company,ids.get(h.photo)].join('/');
  if(!actors.has(key)){
    if(actors.size>=10)actors.delete(actors.keys().next().value);
    const p=build(h);actors.set(key,p);p.catch(()=>actors.delete(key));
@@ -140,21 +163,30 @@ export function backdrop(c,img,w,H){
 export function draw(canvas,res,{top=0,bottom=0,zoom=1,px=0,py=0}={}){
  const w=canvas.width,H=canvas.height,c=canvas.getContext('2d',{alpha:false}),{bg,bodies,cast}=res;
  c.imageSmoothingQuality='high';backdrop(c,bg,w,H);
- const n=bodies.length,base=Math.min(H-top-bottom,w*(n===3?.71:n===2?1.04:1.87));
+ const n=bodies.length,stories=cast.map(h=>storyIndex(h.pose)>=0),collection=stories.some(Boolean);
+ const room=cast[0].mascot?w-Math.min(w*.22,(H-top-bottom)*.35):w;
+ const order=n===3?[1,0,2]:n===2?[0,1]:[0];
+ const widths=bodies.map((a,i)=>(stories[i]?a.width/a.height:.47)*(i?.90:1));
+ const width=widths.reduce((a,b)=>a+b,0),base=Math.max(1,Math.min(H-top-bottom,room*(collection?.94/width:n===3?.71:n===2?1.04:1.87)));
  const center=H-bottom-(H-top-bottom-base)*.35;
  for(let i=n-1;i>=0;i--){
-   const a=bodies[i],[cx,t,hw,chin,foot]=dims[cast[i].pose];
+   const a=bodies[i],[cx,t,,,foot]=stories[i]?[a.width/2,0,0,0,a.height]:dims[cast[i].pose];
    const z=base*zoom*(i?.90:1),s=z/(foot-t);
    const dist=base*zoom*(n===3?.41:.222);
-   const x=w/2+(n===3?(!i?0:i===1?-1:1):n===2?(i?1:-1):0)*dist+px*w;
+   const left=order.slice(0,order.indexOf(i)).reduce((a,k)=>a+widths[k],0);
+   const offset=collection?(left+widths[i]/2-width/2)*base*zoom:(n===3?(!i?0:i===1?-1:1):n===2?(i?1:-1):0)*dist;
+   const x=room/2+offset+px*w;
    const y=center-(i?base*.022:0)+py*H+(zoom-1)*base*.75;
-   c.save();c.translate(x,y);c.scale(z*.29,z*.042);
+   c.save();c.translate(x,y-z*(stories[i]?.018:0));c.scale(stories[i]?s*a.width*.6:z*.29,z*.042);
    const g=c.createRadialGradient(0,0,.02,0,0,1);g.addColorStop(0,'#111d35a6');g.addColorStop(.53,'#142b4d57');g.addColorStop(1,'#23364900');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
    c.drawImage(a,x-cx*s,y-foot*s,a.width*s,a.height*s);
  }
+ const size=Math.min(w*.255,base*.47)*zoom;
+ const edge=room/2+base*zoom*(collection?width/2:n===3?.64:n===2?.46:.22);
+ return {x:Math.min(w-.42*size,edge+size*.31)+px*w,y:center+py*H+(zoom-1)*base*.75+size*.025,size};
 }
 export async function thumb(h){
- const c=surface(296),ctx=c.getContext('2d'),a=await actor(h),b=await get(h.place),[x,t,w]=dims[h.pose];
+ const c=surface(296),ctx=c.getContext('2d'),a=await actor(h),b=await get(h.place),[x,t,w]=dims[h.pose]||storyPortrait(h.pose,a);
  backdrop(ctx,b,296,296);const s=296/(w*2.15);
  ctx.drawImage(a,148-x*s,9-t*s,a.width*s,a.height*s);return c.toDataURL('image/webp',.86);
 }

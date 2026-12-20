@@ -1,10 +1,13 @@
+import {helmetFor} from './catalog.mjs';
 // Both parts keep the assembled scale. The collar ends below z=73.2.
 export const CUT=73.33,PIN=2.26,DEPTH=3.13,GAP=.21;
 export function split(lib,mesh){
  const M=lib.Manifold,toSolid=m=>new M(new lib.Mesh({numProp:3,vertProperties:m.vertices,triVerts:m.triangles}));
  const whole=toSolid(mesh);
  const [top,bot]=whole.splitByPlane([0,0,1],CUT);
- const cylinder=(r,h)=>M.cylinder(h+.6,r,r,48).translate([0,0,CUT-.6]);
+ // Keep the joint size independent of the chosen hat at equal print heights.
+ const k=mesh.maxZ/102;
+ const cylinder=(r,h)=>M.cylinder(h*k+.6,r*k,r*k,48).translate([0,0,CUT-.6]);
  const result=(solid,offset)=>{
  const pieces=solid.decompose().sort((a,b)=>b.volume()-a.volume());
  if(solid.status()!=='NoError'||!pieces.length||pieces.slice(1).some(t=>t.volume()>.001))throw Error('Не удалось отделить голову. Измените позу или портрет.');
@@ -14,7 +17,7 @@ export function split(lib,mesh){
  return {head:result(top.subtract(cylinder(PIN+GAP,DEPTH+.34)),CUT),body:result(bot.add(cylinder(PIN,DEPTH)),0)};
 }
 export function options(h,photo){
- return {photo,name:h.name,clothes:h.pose==='cook'?'shirt':'polar',hair:h.pose==='cook'?'chef':'helmet',handSide:h.pose==='hammer'?'right':'left',gear:h.pose==='hips'?'none':h.pose};
+ return {photo,name:h.name,clothes:h.pose==='cook'?'shirt':'polar',hair:h.pose==='cook'?'chef':helmetFor(h),handSide:h.pose==='hammer'?'right':'left',gear:h.pose==='hips'?'none':h.pose};
 }
 export function explode({head,body}){
  const gap=14,split=body.vertices.length;
@@ -25,6 +28,6 @@ export function explode({head,body}){
  return {vertices,triangles,maxZ:head.maxZ+gap};
 }
 export function note(height,m){
- const f=x=>(x*height/m.maxZ).toFixed(2).replace('.',',');
- return ['ВАХТА   /   Пробная сборка','Высота с подставкой '+height+' мм. Оба файла масштабированы одинаково. Единицы в слайсере — миллиметры.','Корпус body.stl, высота до стыка '+f(CUT)+' мм. Штифт Ø '+f(PIN*2)+' мм, высота '+f(DEPTH)+' мм.','Голова head.stl, гнездо Ø '+f((PIN+GAP)*2)+' мм, глубина '+f(DEPTH+.34)+' мм.','Радиальный зазор '+f(GAP)+' мм. При замене головы используйте ту же высоту сборки и тот же тип головного убора.','Это эскиз для пробы. Проверьте размеры, поддержки, усадку и посадку на вашем оборудовании до склейки. STL передаёт форму без цвета и фотографии.'].join('\r\n')
+ const f=x=>(x*height/102).toFixed(2).replace('.',',');
+ return ['ВАХТА   /   Пробная сборка','Высота с подставкой '+height+' мм. Оба файла масштабированы одинаково. Единицы в слайсере — миллиметры.','Корпус body.stl, высота до стыка '+f(CUT*102/m.maxZ)+' мм. Штифт Ø '+f(PIN*2)+' мм, высота '+f(DEPTH)+' мм.','Голова head.stl, гнездо Ø '+f((PIN+GAP)*2)+' мм, глубина '+f(DEPTH+.34)+' мм.','Радиальный зазор '+f(GAP)+' мм. При замене головы используйте ту же высоту сборки для обеих деталей. Диаметр посадки одинаков для всех сюжетов одной высоты. При смене головного убора общая высота может немного измениться.','Это эскиз для пробы. Проверьте размеры, поддержки, усадку и посадку на вашем оборудовании до склейки. STL передаёт форму без цвета и фотографии.'].join('\r\n')
 }

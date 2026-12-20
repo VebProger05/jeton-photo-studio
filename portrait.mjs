@@ -59,12 +59,16 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const unit=a=>a.map(v=>v/Math.hypot(...a));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-export function align(p) {
+export function align(p,keepAspect=false) {
   const X=unit(sub(p[454],p[234])), Z=unit(cross(X,sub(p[10],p[152]))),Y=cross(Z,X);
   const center=p[10].map((v,i)=>(v+p[152][i])*.5);
   const ratio=20/dot(sub(p[10],p[152]),Y);
   const w=dot(sub(p[454],p[234]),X)*ratio;
-  const sx=ratio*clamp(17.65/w,.87,1.14);
+  // Normally the rig fits every face to 17.65 mm. For a detailed portrait,
+  // retain part of the measured aspect ratio. Limit the deviation to leave
+  // room for the helmet, including for photos taken at a steep angle.
+  const fit=clamp(17.65/w,.87,1.14);
+  const sx=ratio*(keepAspect ? fit+(1-fit)*.48 : fit);
   const width=clamp(w*sx/ratio/17.65,.91,1.08);
   const map=p.map(v=>{
     const d=sub(v,center);
@@ -102,7 +106,8 @@ function soften(a,runs=1){
 // Interpolate the landmark surface, filling the two eyes and mouth, which
 // are open in the reference topology. Edge blending joins it to the skull.
 export function faceField(reference,photo) {
-  const {map,width,profile}=align(photo?.points||reference.points);
+  const detailed=photo?.depth?.length===16384;
+  const {map,width,profile}=align(photo?.points||reference.points,detailed);
   const grid=new Float32Array(N*N).fill(-100),coords=new Float32Array(N*N*2);
   const faces=reference.triangles;
   for(let i=0;i<faces.length;i+=3)fillGrid(grid,coords,[map[faces[i]],map[faces[i+1]],map[faces[i+2]]]);
@@ -125,9 +130,11 @@ export function faceField(reference,photo) {
       tex[4*i+3]=255;
     }
   }
-  soften(weights,10);soften(grid,5);
-  if(photo){const local=light.slice();soften(local,60);soften(light,8);for(let i=0;i<grid.length;i++)grid[i]+=clamp((light[i]-local[i])*.84,-.23,.23);}
-  if(photo?.depth?.length===16384){
+  soften(weights,10);soften(grid,detailed?20:5);
+  // Intensity can be a weak cue without depth. When a depth map is present,
+  // avoid engraving beard texture, shadows and specular highlights twice.
+  if(photo&&!detailed){const local=light.slice();soften(local,60);soften(light,8);for(let i=0;i<grid.length;i++)grid[i]+=clamp((light[i]-local[i])*.84,-.23,.23);}
+  if(detailed){
     // Relative depth is a detail cue only. Preserve the landmark alignment,
     // taper at the boundary, and bound displacement independently of crop contrast.
     const relief=new Float32Array(N*N);
@@ -137,7 +144,7 @@ export function faceField(reference,photo) {
       const j=Math.floor(u)+128*Math.floor(v),fx=u%1,fy=v%1,d=photo.depth;
       relief[i]=((d[j]*(1-fx)+d[j+1]*fx)*(1-fy)+(d[j+128]*(1-fx)+d[j+129]*fx)*fy)/255;
     }
-    soften(relief,7);
+    soften(relief,32);
     const low=relief.slice();soften(low,160);
     for(let i=0;i<grid.length;i++)grid[i]+=weights[i]*clamp((relief[i]-low[i])*2.4+(relief[i]-.52)*.64,-.56,.64);
   }
@@ -151,6 +158,9 @@ export function faceField(reference,photo) {
         const edge=h*Math.sqrt(k);
         v+=Math.sqrt(k)*(.29*Math.exp(-(((y-edge-.16)/.18)**2))-.36*Math.exp(-(((y-edge+.08)/.14)**2))-.19*Math.exp(-(((y+edge)/.13)**2)));
         v-=.44*Math.exp(-((x-a)**2+y*y)/.13);
+        // A shallow continuous globe under the eyelids. The eye region of
+        // the original landmark mesh is a hole, previously filled by a fan.
+        if(detailed)v+=.35*k*Math.exp(-((y/(h+.14))**2));
       }
       if(Math.abs(u)<1.36)v+=.43*(1-(u/1.36)**2)*Math.exp(-(((z-brow+.36*u*u)/.25)**2));
     }
@@ -159,6 +169,10 @@ export function faceField(reference,photo) {
     if(Math.abs(u)<1.07) {
       const mid=(m[1]+n[1])*.5,y=mid+((a[1]+b[1])*.5-mid)*u*u+.06*Math.cos(8*u);
       v-=.38*Math.exp(-(((z-y)/.135)**2));
+      if(detailed&&Math.abs(u)<1){
+        const k=1-u*u,upper=clamp(m[1]-map[0][1],-1,-.34),lower=clamp(n[1]-map[17][1],.45,1.1);
+        v+=k*(.22*Math.exp(-(((z-y+.54*upper)/.27)**2))+.29*Math.exp(-(((z-y+.52*lower)/.31)**2)));
+      }
     }
     for(const j of [98,327])v-=.31*Math.exp(-(((x-map[j][0]*.72)/.28)**2+((z-map[j][1])/.23)**2));
     return v;
