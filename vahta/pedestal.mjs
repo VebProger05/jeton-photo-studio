@@ -1,7 +1,7 @@
-import {prepareStand,standPreview,standZip,missingGlyph} from './stand.mjs?v=studio4';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio4';
-import {mountInscriptions} from './stand-library.mjs?v=studio4';
-import {companies} from './catalog.mjs?v=polar1';
+import {prepareMount,prepareStand,standPreview,standZip,missingGlyph} from './stand.mjs?v=studio5';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio5';
+import {mountInscriptions} from './stand-library.mjs?v=studio5';
+import {companies} from './catalog.mjs?v=studio5';
 
 const rotors=[
  ['name','Name','ФИО','Верхний диск · ФИО'],
@@ -51,14 +51,25 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    </div>
    <p id="kitFeedback" class="hint" role="status"></p>
    <p id="kitDims" class="hint" aria-live="polite"></p>
-   <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 5 STL · ZIP</button>
-   <p class="hint">В архиве фигурка, три диска, основание с осью и инструкция. Проверьте посадку на пробной печати.</p>
+   <details class="kitFit"><summary>Размеры и сборка</summary>
+    <ol>
+     <li>Нижнее кольцо высотой 5 мм со штырём Ø50 мм. Штырь выступает на 10 мм.</li>
+     <li>Среднее кольцо высотой 7 мм со сквозным отверстием Ø50,7 мм. Опорные дорожки сверху.</li>
+     <li>Верхнее кольцо высотой 7 мм с глухим гнездом Ø50,7 мм глубиной 3,5 мм. Гнездо обращено вниз.</li>
+     <li>Приклейте основание фигурки Ø80 × 5 мм только к верху именного кольца. Оставьте штырь и стыки колец свободными.</li>
+    </ol>
+    <p>Радиальный зазор 0,35 мм, зазор над штырём 0,5 мм. Кольца можно снять, поэтому держите изделие за низ.</p>
+   </details>
+   <p class="hint" id="kitSupport" role="status" hidden></p>
+   <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 4 STL · ZIP</button>
+   <p class="hint">В архиве три кольца, фигурка на основании Ø80 × 5 мм и инструкция. Сначала проверьте посадку на пробной печати.</p>
   </div>
  </div>`,true);
  modal.classList.add('kitDialog');
  const $=id=>modal.querySelector('#'+id);
  const canvas=$('kitCanvas'),view=makeViewer(canvas),loader=$('kitLoad'),proof=$('kitProof'),words=$('kitWords'),
        dims=$('kitDims'),err=$('kitError'),save=$('kitSave'),angles=$('angles');
+ const support=$('kitSupport');
  const defaults=standDefaults(),brand=companies[source.company]?.[0]||'Вахта';
  const name=$('kitName'),org=$('kitOrg'),site=$('kitSite'),note=$('kitNote');
  name.placeholder=source.name||'Вахтовик';name.value=source.standName||source.name;
@@ -120,7 +131,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  function update(delay){
   clearTimeout(timer);job?.abort();job=new AbortController();
   const task=job.signal;
-  ready=false;save.disabled=true;proof.style.visibility='hidden';err.hidden=true;err.textContent='';dims.textContent='';
+  ready=false;save.disabled=true;proof.style.visibility='hidden';err.hidden=true;err.textContent='';dims.textContent='';support.hidden=true;
   const values=inputs.map(el=>companyLine(el.value));
   const shown=[values[0]||companyLine(source.name)||'Вахтовик',values[1]||brand,...values.slice(2)];
   let issue='';
@@ -148,14 +159,17 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
     if(cache&&key.every((x,i)=>x===cache.key[i]))({kit,full}=cache);
     else{
      // Reuse the same figure throughout typing. Only the rotary assembly changes.
-     figureTask??=make(source,signal,msg=>{if(!signal.aborted&&!job.signal.aborted&&!err.textContent)report(msg)}).catch(e=>{figureTask=null;throw e});
-     const model=await figureTask;task.throwIfAborted();full=model.full;
+     figureTask??=make(source,signal,msg=>{if(!signal.aborted&&!job.signal.aborted&&!err.textContent)report(msg)})
+        .then(model=>prepareMount(model.full,item.height,signal)).catch(e=>{figureTask=null;throw e});
+     full=await figureTask;task.throwIfAborted();
      report('Собираем диски и гравировку…');
-     const result=await prepareStand(item,full,task);task.throwIfAborted();
+     const result=await prepareStand(item,task);task.throwIfAborted();
      kit=result;cache={key,kit,full};
     }
     const mm=x=>Number(x.toFixed(1)).toLocaleString('ru-RU');
-    dims.textContent='Высота сборки '+mm(kit.totalHeight)+' мм · Ø '+mm(kit.diameter)+' мм';
+    dims.textContent='Сборка '+mm(kit.totalHeight)+' мм · Ø'+mm(kit.diameter)+' мм · Кольца 5 + 7 + 7 мм';
+    support.hidden=!full.overhang;
+    if(full.overhang)support.textContent='Свес у основания до '+mm(full.overhang)+' мм. Проверьте поддержки в слайсере или уменьшите высоту героя.';
     ready=true;loader.hidden=true;canvas.style.visibility='';showProof();show();
     pending=null;commit(fields);save.disabled=false;
    }catch(e){if(!task.aborted)reject(/[а-яё]/i.test(e.message)?e.message:'Не удалось собрать подставку. Проверьте надписи.')}
@@ -184,7 +198,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    await new Promise(resolve=>setTimeout(resolve,70));signal.throwIfAborted();
    const file=await standZip(kit,full);signal.throwIfAborted();
    download(file,'Вахта-'+kit.name.replace(/[^\p{L}\d_-]+/gu,'-')+'-подставка.zip');
-   tell('Архив с пятью деталями готов');
+   tell('Архив с четырьмя деталями готов');
   }catch(e){if(!signal.aborted)warn(e.message)}
   finally{loader.hidden=true;lock(false)}
  };

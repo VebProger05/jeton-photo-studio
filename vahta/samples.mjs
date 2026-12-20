@@ -1,12 +1,12 @@
 // The three examples share a recorded soundtrack clock. The portrait never
 // leaves the browser. No microphone, recording permission or remote TTS.
-import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio4';
-import {dye,prepare3D} from './model.mjs?v=studio4';
+import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio5';
+import {dye,prepare3D} from './model.mjs?v=studio5';
 import {prepare,render} from '../figure-view.mjs?v=polar1';
 import {texture} from '../figure-files.mjs';
 import {align} from '../portrait.mjs?v=north2';
-import {byPose} from './catalog.mjs?v=polar1';
-import {restoreStory} from './story-art.mjs?v=polar1';
+import {byPose} from './catalog.mjs?v=studio5';
+import {restoreStory} from './story-art.mjs?v=studio5';
 import {palette} from '../workwear.mjs';
 
 const samples=[
@@ -284,7 +284,7 @@ export function openSamples({dialog,icon,warn,index=0,hero,upload}){
   </div>
   <div class="sampleMeta">
    <div><small id="sampleNumber"></small><strong id="sampleTitle" aria-live="polite"></strong></div>
-   <button class="btn" id="samplePhoto" ${upload?'':'hidden'}>${icon('camera')}${hero.photo?'Сменить фото':'Своё фото'}</button>
+   <button class="btn pickUpload" id="samplePhoto" ${upload?'':'hidden'}>${icon('upload')}${hero.photo?'Сменить фото':'Загрузить своё фото'}</button>
   </div>
   <p class="hint">Можно примерить свой портрет. Голос и музыка в образцах записаны заранее.</p>
  </div>`,true);

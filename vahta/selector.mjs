@@ -1,9 +1,9 @@
-import {icon} from './icons.mjs?v=polar1';
-import {companies,stories,byPose,categories,uniform} from './catalog.mjs?v=polar1';
-import {places,poses,heads,jobs,role} from './data.mjs?v=studio4';
-import {surface,thumb,patch} from './art.mjs?v=studio4';
-import {storyTile} from './story-art.mjs?v=polar1';
-import {arrange,preload} from './souvenir.mjs?v=studio4';
+import {icon} from './icons.mjs?v=studio5';
+import {companies,stories,byPose,categories,uniform} from './catalog.mjs?v=studio5';
+import {places,poses,heads,jobs,role} from './data.mjs?v=studio5';
+import {surface,thumb,patch} from './art.mjs?v=studio5';
+import {storyTile} from './story-art.mjs?v=studio5';
+import {arrange,preload} from './souvenir.mjs?v=studio5';
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt)e.textContent=txt;return e};
 const key=s=>s.toLowerCase().replaceAll('ё','е').trim();
@@ -59,9 +59,9 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
       <button class="vPlay" id="vPlay" aria-label="Слайд-шоу" title="Слайд-шоу" aria-pressed="false"></button>
     </div>
     <button id="vApply" class="btn primary">${icon('check')}${useLabel[type]}</button>
+    ${canUpload?`<button class="btn pickUpload" id="vUpload">${icon('upload')}${isFace?'Загрузить своё фото':isPose?'Загрузить свою позу':'Загрузить свой фон'}</button>`:''}
    </div>
    <div class="vOptions">
-    ${canUpload?`<button class="btn" id="vUpload">${icon('upload')}${isFace?'Загрузить портрет':isPose?'Своя поза по фото':'Загрузить свой фон'}</button>`:''}
     ${isPose?`<input type="search" id="storySearch" aria-label="Найти позу или сюжет" placeholder="Поза, сюжет или профессия">
       <div class="vChips" id="vChips" role="group" aria-label="Темы"></div>`:''}
     ${isFace?'<p class="vLabel">Готовые лица</p>':''}

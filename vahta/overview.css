@@ -1,4 +1,4 @@
-#modal.overviewOpen{width:min(1140px,calc(100% - 24px));max-height:94dvh;--ovPad:clamp(14px,2vw,24px);--ovItem:clamp(118px,16dvh,172px);scrollbar-width:thin}
+#modal.overviewOpen{width:min(1140px,calc(100% - 24px));max-height:94dvh;--ovPad:clamp(14px,2vw,24px);--ovItem:clamp(105px,14dvh,158px);scrollbar-width:thin;scroll-padding-top:70px}
 .overviewOpen .dialogHead{padding:13px calc(var(--ovPad) - 5px) 13px var(--ovPad);border-bottom:1px solid var(--line);gap:18px}
 .overviewOpen #inner{padding:0 var(--ovPad) var(--ovPad)}
 .overviewOpen .ovToolbar,.overviewOpen .ovAxes,.overviewOpen #ovUpload{display:flex;align-items:center;gap:8px}
@@ -11,16 +11,16 @@
 .overviewOpen .ovToolbar .ovPlay{min-width:75px;gap:4px;border:1px solid #dde4ec;min-height:38px;color:var(--night)}
 .overviewOpen .ovToolbar .ovCustom,.overviewOpen .ovToolbar .ovCustom:hover{min-height:38px;border:1px solid #ffc7a0;background:#fff6ed;color:#ad3900}
 .overviewOpen .ovCustom[aria-expanded=true] .ico:last-child{transform:rotate(180deg)}
-.overviewOpen #ovUpload{justify-content:flex-end;border-bottom:1px solid var(--line);padding:12px 0}
-.overviewOpen #ovUpload button{min-height:40px;border:1px solid #dce2ea;color:var(--night)}
+.overviewOpen #ovUpload{flex-wrap:wrap;justify-content:flex-start;border-bottom:1px solid var(--line);padding:12px 0}
+.overviewOpen #ovUpload button{flex:1;min-height:40px;border:1px solid #dce2ea;color:var(--night)}
 #vaOverview{--gap:clamp(8px,1.2vw,15px);--navy:#132d4c;--orange:#e5520f}
 #vaOverview button:hover{color:var(--accent)}
 #vaOverview .ovLanes,#vaOverview .ovDemos{display:grid;gap:var(--gap);margin-top:17px}
-#vaOverview[data-dir=v] .ovLanes{grid-template-columns:repeat(4,minmax(0,1fr))}
+#vaOverview[data-dir=v] .ovLanes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #vaOverview .ovLane{min-width:0}
 #vaOverview .ovHead{display:flex;align-items:center;gap:6px;justify-content:space-between}
 #vaOverview .ovName{gap:8px;font-size:.95rem;text-align:left;white-space:normal;line-height:1.15;justify-content:flex-start;font-weight:800;letter-spacing:-.035em;min-height:35px}
-#vaOverview .ovName span,#vaOverview .ovNumber{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:var(--navy);color:white;font-size:.77rem;flex:none;letter-spacing:0;font-weight:780}
+#vaOverview .ovName span{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:var(--navy);color:white;font-size:.77rem;flex:none;letter-spacing:0;font-weight:780}
 #vaOverview .ovName:hover span{background:var(--orange)}
 #vaOverview .ovStep{display:flex;gap:3px}
 #vaOverview .ovStep button{width:31px;height:31px;border-radius:8px;background:#eff3f7;color:#334d69}
@@ -48,51 +48,74 @@
 #vaOverview .ov-face .ovTile .ovSceneHead{border-radius:50%;object-fit:cover}
 #vaOverview .ov-pose .ovTile canvas,#vaOverview .ov-pose .ovTile img{object-fit:contain;margin-top:5px}
 #vaOverview[data-dir=h] .ovLanes{grid-template-columns:minmax(0,1fr)}
-#vaOverview[data-dir=h] .ovLane{display:grid;grid-template-columns:145px minmax(0,1fr);gap:12px;align-items:center}
-#vaOverview[data-dir=h] .ovHead{flex-direction:column;align-items:flex-start}
+#vaOverview[data-dir=h] .ovLane{display:grid;grid-template-columns:115px minmax(0,1fr);gap:6px 10px;align-items:center}
+#vaOverview[data-dir=h] .ovLane .ovHead{flex-direction:column;align-items:flex-start}
 #vaOverview[data-dir=h] .ovRail{overflow-y:hidden;scroll-snap-type:x proximity}
-#vaOverview[data-dir=h] .ovTile{width:calc((100% - 27px) / 4);height:clamp(104px,calc(18dvh - 44px),158px)}
-#vaOverview .ovDemos{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #e3eaf0;padding-top:17px}
-#vaOverview .ovPoster{position:relative;overflow:hidden;isolation:isolate;justify-content:flex-start;align-items:flex-end;min-height:clamp(120px,16dvh,196px);border-radius:14px;padding:14px;text-align:left;background:#102a48;white-space:normal;color:white;gap:6px}
-#vaOverview .ovPoster:hover{color:white;box-shadow:0 0 0 2px var(--orange)}
-#vaOverview .ovPoster img,#vaOverview .ovPoster:before{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-2}
-#vaOverview .ovPoster .ovWorker{left:17%;top:5%;object-fit:contain;height:200%;width:86%}
-#vaOverview .ovPoster:before{content:'';background:linear-gradient(0deg,#051a37f7,#0b224763 56%,#0a1b3914);z-index:-1}
-#vaOverview .ovNumber{position:absolute;top:12px;left:13px;background:#0b233fdb;box-shadow:0 0 0 1px #ffffff99}
-#vaOverview .ovCaption{display:grid;gap:2px}
-#vaOverview .ovCaption small{font-size:.73rem;font-weight:650;letter-spacing:.01em}
-#vaOverview .ovCaption b{line-height:1.2;font-size:.97rem;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
-#vaOverview .ovWatch{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:white;color:var(--navy);flex:none}
-#vaOverview .ovWatch .ico{width:18px;height:18px}
-#vaOverview .ovPoster:hover .ovWatch{background:var(--orange);color:white}
-@media(min-width:820px) and (max-height:750px){
- #modal.overviewOpen{--ovItem:105px;--ovPad:16px}
- #vaOverview .ovLanes,#vaOverview .ovDemos{margin-top:10px}
- #vaOverview .ovDemos{padding-top:11px}
- #vaOverview .ovPoster{min-height:110px;padding-block:11px}
- #vaOverview[data-dir=h] .ovTile{height:102px}
+#vaOverview[data-dir=h] .ovLane .ovTile{width:calc((100% - 27px) / 4);height:clamp(100px,calc(18dvh - 44px),158px)}
+#vaOverview .ovAdd{display:flex;width:100%;min-height:38px;justify-content:center;gap:7px;padding:6px 8px;margin-top:7px;background:white;border:1px solid #d8dfe7;border-radius:10px;color:#374c66;font-size:.83rem;line-height:1.2;white-space:normal}
+#vaOverview .ovAdd .ico{color:#bd480c;width:17px;height:17px;stroke-width:2}
+#vaOverview .ovAdd:hover{color:#a43a06;background:#fff7f0;border-color:#f6c7af}
+#vaOverview[data-dir=h] .ovLane .ovAdd{grid-column:2;margin-top:0}
+#vaOverview .ovDemos{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-top:10px;column-gap:clamp(16px,2vw,30px)}
+#vaOverview .ovGroup{display:grid;grid-template-rows:1fr auto auto;min-width:0}
+#vaOverview .ovGroup .ovHead{margin-bottom:4px}
+#vaOverview .ovHead small{font-weight:670;font-size:.78rem;white-space:nowrap;color:#56697f}
+#vaOverview .ovRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#vaOverview .ovRow>*{position:relative;overflow:hidden;isolation:isolate;width:100%;height:auto;aspect-ratio:1.65;border-radius:10px}
+#vaOverview .ovRow .ovTile span{padding:20px 3px 6px;font-size:.71rem;line-height:1.1}
+#vaOverview .ovPoster{background:#102a48}
+#vaOverview .ovBlank{background:#f6f8fb;border:1px dashed #c8d3df}
+#vaOverview .ovPoster:hover{box-shadow:0 0 0 2px var(--orange)}
+#vaOverview .ovPoster img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-2}
+#vaOverview .ovPoster .ovWorker{left:50%;top:5%;object-fit:contain;object-position:center top;height:auto;width:44%}
+#vaOverview .ovWatch{display:grid;place-items:center;width:31px;height:31px;border:1px solid #ffffffa6;border-radius:50%;background:#0e223dd9;color:white;box-shadow:0 1px 6px #05142730}
+#vaOverview .ovWatch .ico{width:16px;height:16px}
+#vaOverview .ovPoster:hover .ovWatch{background:var(--orange)}
+@media(min-width:820px) and (max-height:1060px){
+ #modal.overviewOpen{--ovItem:clamp(106px,calc(47dvh - 305px),176px)}
+ #vaOverview[data-dir=v] .ovRail{height:calc(2 * var(--ovItem) + 13px)}
+}
+@media(min-width:820px) and (max-height:880px){
+ #modal.overviewOpen{--ovItem:clamp(96px,13dvh,110px);--ovPad:18px}
+ #vaOverview .ovLanes,#vaOverview .ovDemos{margin-top:10px;row-gap:8px}
+ #vaOverview .ovDemos{padding-top:8px}
  .overviewOpen .dialogHead{padding-block:8px}
 }
+@media(min-width:820px) and (max-height:790px){
+ #modal.overviewOpen{--ovItem:clamp(90px,calc(43dvh - 222px),106px);--ovPad:14px}
+ #vaOverview .ovName{min-height:31px}
+ #vaOverview .ovAdd{min-height:34px;margin-top:5px}
+ #vaOverview .ovLanes,#vaOverview .ovDemos{margin-top:6px}
+ #vaOverview .ovRow>*{max-height:clamp(59px,calc(25dvh - 116px),79px)}
+}
 @media(max-width:1000px){
- #vaOverview .ovName{font-size:.85rem;gap:5px}
- #vaOverview .ovStep button{width:28px;height:31px}
- #vaOverview .ovCaption b{font-size:.87rem}
+ .overviewOpen #ovUpload{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .overviewOpen #ovUpload button{flex-direction:column;gap:3px;font-size:.75rem;min-height:48px;white-space:normal;padding:4px}
+ #vaOverview .ovName{font-size:.89rem;gap:6px}
+ #vaOverview .ovStep button{width:32px;height:32px}
+ #vaOverview .ovHead small{font-size:.74rem}
+ #vaOverview .ovRow{gap:6px}
+ #vaOverview .ovRow>*{aspect-ratio:1.42}
 }
 @media(max-width:819px){
- #modal.overviewOpen{width:calc(100% - 14px);--ovPad:14px;--ovItem:119px}
+ #modal.overviewOpen{width:calc(100% - 14px);--ovPad:14px;--ovItem:119px;scroll-padding-top:108px}
  .overviewOpen .dialogHead{display:grid;grid-template-columns:1fr auto;gap:5px;padding:7px var(--ovPad) 9px}
  .overviewOpen .ovToolbar{grid-area:2/1/3/3;margin-left:0;gap:6px}
  .overviewOpen .ovCustom{margin-left:auto}
- #vaOverview[data-dir=v] .ovLanes{grid-template-columns:repeat(2,minmax(0,1fr))}
  #vaOverview[data-dir=v] .ovRail{height:calc(2 * var(--ovItem) + 13px)}
- #vaOverview[data-dir=h] .ovLane{grid-template-columns:102px minmax(0,1fr);gap:8px}
- #vaOverview[data-dir=h] .ovTile{width:calc((100% - 18px)/3)}
- #vaOverview .ovDemos{gap:9px}
- #vaOverview .ovPoster{padding:10px}
- #vaOverview .ovWatch{width:30px;height:30px}
+ #vaOverview[data-dir=h] .ovLane{grid-template-columns:90px minmax(0,1fr);column-gap:8px}
+ #vaOverview[data-dir=h] .ovLane .ovTile{width:calc((100% - 18px)/3)}
+ #vaOverview .ovAdd{font-size:.79rem;min-height:42px}
+ #vaOverview .ovRow>*{aspect-ratio:1.25}
+ #vaOverview .ovRow .ovTile span{display:none}
+}
+@media(max-width:690px){
+ #vaOverview .ovDemos{grid-template-columns:minmax(0,1fr)}
+ #vaOverview .ovRow>*{aspect-ratio:1.65}
+ #vaOverview .ovName{font-size:.88rem}
 }
 @media(max-width:600px){
- #modal.overviewOpen{border-radius:17px;--ovPad:12px}
+ #modal.overviewOpen{border-radius:17px;--ovPad:12px;--ovItem:105px}
  .overviewOpen .ovToolbar{flex-wrap:wrap}
  .overviewOpen .ovAxes{flex:1;padding:2px}
  .overviewOpen .ovToolbar button,.overviewOpen #ovUpload button{font-size:.75rem;padding:4px 6px;min-height:36px}
@@ -100,27 +123,28 @@
  .overviewOpen .ovToolbar .ovAxes button{flex:1}
  .overviewOpen .ovToolbar .ovAxes .ico{width:14px;height:14px}
  .overviewOpen .ovToolbar .ovCustom{position:absolute;right:58px;top:7px;font-size:.81rem;padding-inline:10px}
- .overviewOpen #ovUpload{justify-content:space-evenly;gap:4px;padding-block:7px}
- #vaOverview .ovDemos{grid-template-columns:minmax(0,1fr)}
- #vaOverview .ovPoster{min-height:108px;padding:13px}
- #vaOverview .ovPoster .ovWorker{left:14%;height:245%}
- #vaOverview .ovWatch{width:36px;height:36px}
- #vaOverview .ovCaption b{font-size:.95rem}
- #vaOverview .ovLanes{gap:12px;margin-top:9px}
- #vaOverview .ovStep button{width:32px;height:33px}
+ .overviewOpen #ovUpload{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:7px}
+ .overviewOpen #ovUpload button{flex-direction:column;gap:3px;font-size:.71rem;min-height:48px;white-space:normal;padding:4px}
+ #vaOverview .ovWatch{width:27px;height:27px}
+ #vaOverview .ovLanes{gap:10px;margin-top:9px}
+ #vaOverview .ovStep button{width:35px;height:35px}
  #vaOverview[data-dir=h] .ovLane{display:block}
- #vaOverview[data-dir=h] .ovHead{flex-direction:row;align-items:center;margin-bottom:3px}
- #vaOverview[data-dir=h] .ovTile{width:calc((100% - 9px)/2);height:104px}
+ #vaOverview[data-dir=h] .ovLane .ovHead{flex-direction:row;align-items:center;margin-bottom:3px}
+ #vaOverview[data-dir=h] .ovLane .ovTile{width:calc((100% - 9px)/2);height:104px}
  #vaOverview[data-dir=h] .ov-face .ovTile,#vaOverview[data-dir=h] .ov-pose .ovTile{width:calc((100% - 18px)/3)}
- #vaOverview[data-dir=v] .ovStep button{width:26px}
- #vaOverview[data-dir=v] .ovName{font-size:.78rem}
+ #vaOverview[data-dir=v] .ovLanes{gap:6px}
+ #vaOverview[data-dir=v] .ovLane .ovHead{flex-direction:column;gap:1px}
+ #vaOverview[data-dir=v] .ovLane .ovName{font-size:.82rem}
+ #vaOverview[data-dir=v] .ovLane .ovAdd{flex-direction:column;font-size:.73rem;padding:6px 2px;gap:3px;height:63px}
+ #vaOverview[data-dir=h] .ovLane .ovAdd{margin-top:5px}
  #vaOverview .ovTile span{font-size:.74rem}
  #vaOverview .ovTile i{right:5px;top:5px;width:17px;height:17px}
+ #vaOverview .ovRow>*{aspect-ratio:1.45}
 }
 @media(max-width:370px){
  .overviewOpen .ovToolbar .ovAxes .ico,.overviewOpen #ovUpload .ico{display:none}
  .overviewOpen .ovToolbar button{padding-inline:5px;gap:3px}
- #vaOverview[data-dir=v] .ovHead{flex-direction:column;gap:1px}
- #vaOverview[data-dir=v] .ovStep button{width:45px}
- #vaOverview[data-dir=v] .ovName{font-size:.81rem;text-align:center}
+ #vaOverview .ovHead small{font-size:.67rem}
+ #vaOverview .ovName{font-size:.8rem}
+ #vaOverview[data-dir=v] .ovTile span{font-size:.69rem;padding-inline:3px;overflow-wrap:anywhere}
 }

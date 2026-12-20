@@ -1,13 +1,13 @@
-import {restoreStory} from './story-art.mjs?v=polar1';
-import {byPose} from './catalog.mjs?v=polar1';
-import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio4';
+import {restoreStory} from './story-art.mjs?v=studio5';
+import {byPose} from './catalog.mjs?v=studio5';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio5';
 import {palette,inkId} from '../workwear.mjs';
 import {prepare,render} from '../figure-view.mjs?v=polar1';
 import {texture,stl,mf} from '../figure-files.mjs';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
 import {enhance} from './portrait-detail.mjs';
-import {note} from './parts.mjs?v=polar1';
-import {coats,hats,title} from './data.mjs?v=studio4';
+import {note} from './parts.mjs?v=studio5';
+import {coats,hats,title} from './data.mjs?v=studio5';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function dye(h){
  const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);

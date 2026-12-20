@@ -1,4 +1,4 @@
-// «Северок» — independent one-piece miniature. Z-up, flat footprint at Z=0.
+// «Мишутка» — independent one-piece miniature. Z-up, flat footprint at Z=0.
 // Pigment IDs are retained across all unions, including the face and paw pads.
 import {inkId} from '../workwear.mjs';
 

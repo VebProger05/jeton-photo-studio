@@ -89,8 +89,10 @@
 .vCaption .vPlay{background:var(--snow);gap:6px;font-size:.83rem;min-height:35px;border-radius:9px;padding:5px 12px;color:#41566e}
 .vCaption .vPlay[aria-pressed=true]{background:var(--night);color:white}
 .vPick #vApply,.vPick #vUpload{width:100%}
-.vPick #vUpload{color:#b5410c;border-color:#f6c7af;background:#fff7f0;margin-bottom:13px}
-.vPick #vUpload:hover{background:#ffefdf}
+.vPick #vUpload{margin-top:8px}
+#modal .pickUpload{color:#374c66;background:white;border:1px solid #d8dfe7;border-radius:10px;gap:7px;font-size:.86rem;min-height:40px;padding:7px 12px}
+#modal .pickUpload .ico{color:#bd480c;width:17px;height:17px}
+#modal .pickUpload:hover:enabled,#modal .pickUpload[aria-pressed=true]{background:#fff7f0;border-color:#f6c7af;color:#a13b09}
 .vPick .vOptions{max-height:min(calc(54vh + 105px),605px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 7px 4px 2px}
 .vPick .vTiles,.vPick #vSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .vPick .vThumb,.vPick .vBlank{min-width:0;position:relative;display:flex;justify-content:start;white-space:normal;border-radius:12px;background:#f0f4f9;border:2px solid transparent;padding:12px;gap:9px;font-size:.87rem;line-height:1.23;letter-spacing:-.02em;min-height:46px;text-align:left}
@@ -122,6 +124,13 @@
 .vPick .vChips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:10px 0}
 .vPick .vChips button{font-size:.76rem;background:var(--snow);color:#4c5e75;min-height:32px;border-radius:9px;padding:5px 9px}
 .vPick .vChips button[aria-pressed=true]{background:var(--night);color:white}
+@media(min-width:761px){
+ #modal.isChoice:has(.vPick[data-kind=face]){width:min(998px,calc(100% - 24px),max(748px,calc(95vh + 125px)))}
+ .vPick .vOptions{max-height:clamp(340px,calc(90dvh - 103px),650px)}
+ .vPick[data-kind=face] .vOwn{margin-top:10px}
+ .vPick[data-kind=face] .vTiles,.vPick #vSlots{gap:8px}
+ .vPick:not([data-kind=face]) #vScene{max-height:max(220px,calc(90dvh - 254px))}
+}
 @media(max-width:760px){
  #modal.isChoice{width:min(530px,calc(100% - 16px));max-height:95dvh}
  #modal.isChoice #inner{padding:4px 15px 15px}
@@ -137,7 +146,7 @@
  .vPick .vCaption .vPlay{min-height:32px;font-size:.78rem;padding:4px 10px}
  .vPick .vCaption #vNumber{font-size:.75rem}
  .vPick .btn{min-height:39px;padding-block:7px;font-size:.86rem}
- .vPick #vUpload{margin-bottom:10px}
+ .vPick #vUpload{margin-top:6px}
  .vPick .vTiles{gap:7px}
  .vPick .vThumb{padding:10px 8px;font-size:.78rem;gap:6px}
  .vPick[data-kind=pose] .vThumb :is(canvas,img),.vPick[data-kind=outfit] .vThumb img{height:91px}

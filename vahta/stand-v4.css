@@ -50,3 +50,10 @@
  #kitLibrary{gap:5px;flex-wrap:wrap}
  #kitLibrary .btn{font-size:.72rem;padding-inline:5px}
 }
+.kitFit{margin-top:5px;font-size:.85rem;color:#374b61;line-height:1.46}
+.kitFit summary{width:fit-content;font-weight:750;padding:4px 0;cursor:pointer;color:#1b5b90}
+.kitFit summary:hover{text-decoration:underline}
+.kitFit ol{margin:6px 0;padding-inline-start:22px}
+.kitFit li{margin-block:5px}
+.kitOptions:has(.kitFit[open]){position:static}
+#kitSupport{color:#82430f;font-size:.83rem;margin:8px 0}

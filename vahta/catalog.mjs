@@ -38,7 +38,7 @@ export const stories=[
  ['Контроль давления',2,'pipes','operator',/манометр|давлен/],
  ['Уборка снега',2,'north','rigger',/лопат|уборк[а-я]* снег|чистит снег/]
 ].map(([label,cat,place,job,pattern],i)=>({id:'story'+i,label,cat,place,job,pattern,i,cap:[0,4,5,12,13].includes(i)?'beanie':[2,15].includes(i)?'crop':'helmet'}));
-stories.push({id:'hug',i:24,label:'В обнимку с Северком',cat:3,place:'forest',job:'foreman',cap:'helmet',pattern:/обним|обнят/});
+stories.push({id:'hug',i:24,label:'В обнимку с Мишуткой',cat:3,place:'forest',job:'foreman',cap:'helmet',pattern:/обним|обнят/});
 export const byPose=Object.fromEntries(stories.map(s=>[s.id,s]));
 export function uniform(company){
  const [,tint,hat]=companies[company]||['',0,1];
@@ -51,7 +51,7 @@ export function fromDescription(src){
  const org=Object.keys(companies).sort((a,b)=>companies[b][0].length-companies[a][0].length).find(k=>compact.includes(companies[k][0].toLowerCase().replaceAll(' ','')));
  const a=stories.find(s=>src.includes(s.label.toLowerCase()))||stories.find(s=>s.pattern.test(src));
  const d=Object.assign({},org?uniform(org):{},a?storySettings(a):{});
- if(/север[оё]к|северк|талисман|медвеж|медвед/.test(src))d.mascot=!/без (?:северк|медве|талисм)/.test(src);
+ if(/мишутк|талисман|медвеж|медвед/.test(src))d.mascot=!/без (?:мишутк|медве|талисм)/.test(src);
  if(d.pose==='hug')d.mascot=false;
  return d;
 }

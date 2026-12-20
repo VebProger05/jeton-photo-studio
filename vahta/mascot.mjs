@@ -1,8 +1,8 @@
-// Северок is drawn here in articulated layers. His gaze and the tip of the
+// Мишутка is drawn here in articulated layers. His gaze and the tip of the
 // muzzle travel further than his ears as the head turns toward the pointer.
 let nextId=0;
 export function mountMascot(button){
-  const prefix='severok'+(++nextId)+'-';
+  const prefix='mishutka'+(++nextId)+'-';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 318 325" aria-hidden="true" focusable="false"
     style="display:block;width:100%;height:auto;overflow:visible;pointer-events:none">
     <defs>

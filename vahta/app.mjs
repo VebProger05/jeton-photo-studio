@@ -1,19 +1,20 @@
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio4';
-import {openCutout} from './cutout.mjs?v=studio4';
-import {mountMascot} from './mascot.mjs?v=polar1';
-import {openStand} from './pedestal.mjs?v=studio4';
-import {openHoliday,holidayTiles} from './holiday.mjs?v=studio4';
-import {openGuide} from './guide.mjs?v=studio4';
-import {icons,icon} from './icons.mjs?v=polar1';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio4';
-import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio4';
+import {mountPanels} from './panels.mjs?v=studio5';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio5';
+import {openCutout} from './cutout.mjs?v=studio5';
+import {mountMascot} from './mascot.mjs?v=studio5';
+import {openStand} from './pedestal.mjs?v=studio5';
+import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio5';
+import {openGuide} from './guide.mjs?v=studio5';
+import {icons,icon} from './icons.mjs?v=studio5';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio5';
+import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio5';
 import {makeViewer} from '../figure-view.mjs?v=polar1';
-import {explode} from './parts.mjs?v=polar1';
-import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=polar1';
-import {storyTile} from './story-art.mjs?v=polar1';
+import {explode} from './parts.mjs?v=studio5';
+import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio5';
+import {storyTile} from './story-art.mjs?v=studio5';
 import {photoHint} from './portrait-detail.mjs';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio4';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio4';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio5';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio5';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -437,7 +438,7 @@ async function addPhoto(file,returnTo={}){
 
 button('brief',()=>{
  const signal=dialog('Собрать по описанию','<p>Опишите героя, одежду и обстановку. Для имени используйте кавычки.</p><label for="prompt" class="rowlabel">Что показать в кадре?</label><textarea maxlength="360" id="prompt" placeholder="Например, инженер в белой каске с планшетом у газопровода"></textarea><div id="samples" class="items"></div><p class="hint" id="briefInfo">Конструктор подбирает элементы из каталога. Для незнакомых фраз используется локальная языковая модель.</p><div class="foot"><button class="btn primary" id="applyBrief">'+icon('spark')+'Собрать сцену</button></div>');
- for(const phrase of ['«Александр» в обнимку с Северком, Газстройпром, в зимнем лесу','«Михалыч» с сумкой на плече, Газпром, рядом Северок','Геодезист с нивелиром, Лукойл','У вагончика с кружкой, Роснефть','Повар «Петрович» с хлебом в столовой','Геодезист в зелёной куртке с планшетом в посёлке','Сварщик в белой каске у газопровода']){
+ for(const phrase of ['«Александр» в обнимку с Мишуткой, Газстройпром, в зимнем лесу','«Михалыч» с сумкой на плече, Газпром, рядом Мишутка','Геодезист с нивелиром, Лукойл','У вагончика с кружкой, Роснефть','Повар «Петрович» с хлебом в столовой','Геодезист в зелёной куртке с планшетом в посёлке','Сварщик в белой каске у газопровода']){
  const b=document.createElement('button');b.textContent=phrase;b.onclick=()=>$('prompt').value=phrase;$('samples').append(b);
  }
  button('applyBrief',async()=>{
@@ -460,17 +461,17 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Северка или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из пяти STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. Под каждым разделом есть кнопка загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
 const choices=[
- ['stand','disks','Фигурка с подставкой · ZIP','Три диска, основание с гравировкой и герой в пяти STL'],
+ ['stand','disks','Фигурка с подставкой · ZIP','Три кольца и фигурка на круглой площадке · 4 STL'],
  ['frame','picture','Сцена · PNG','Весь кадр без кнопок, 2160 × 1440 пикселей'],
  ['cutout','users','Герой без фона · PNG','Персонаж на прозрачном фоне'],
  ['holiday','picture','Открытка с текстом · PNG','Зимняя иллюстрация или фото, портрет и ваше поздравление'],
- ['card','picture','Открытка с Северком · PNG','Ваш герой и талисман с личным пожеланием'],
+ ['card','picture','Открытка с Мишуткой · PNG','Ваш герой и талисман с личным пожеланием'],
  ['pair','cube','Голова и корпус · ZIP','Два файла STL для раздельной печати, размеры и зазоры'],
  ['head','cube','Только голова · STL','Портрет с гнездом для крепления'],
  ['body','cube','Только корпус · STL','Фигурка на подставке со штифтом'],
@@ -585,6 +586,9 @@ let dialogTicket=0;
 async function openSection(type,index){
  const ticket=++dialogTicket;
  if(index==='upload'){
+   if(type==='card')return pickOwnCard({dialog,download,icon,warn,png,hero:h,thumb});
+   const sample=['audio','hello','newyear'].indexOf(type);
+   if(sample>=0)return requestPhoto({sample});
    if(type==='pose')return ownPose();
    return requestPhoto({background:type==='background'});
  }
@@ -594,10 +598,10 @@ async function openSection(type,index){
  const signal=dialog(type==='catalog'?'Каталог':'Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
    if(type==='catalog'){
-     const {openOverview}=await import('./overview.mjs?v=studio4');
+     const {openOverview}=await import('./overview.mjs?v=studio5');
      if(!signal.aborted&&ticket===dialogTicket)openOverview({dialog,icon,hero:h,open:openSection});
    }else if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio4');
+     const {openSamples}=await import('./samples.mjs?v=studio5');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -634,6 +638,7 @@ let bearMesh,bearSize=65;
 button('mascot',assistant);
 button('holiday',()=>holidayDialog(0));
 holidayTiles($('cardsRow'),holidayDialog);
+mountPanels(openSection);
 function holidayDialog(index=0,wish){openHoliday({dialog,download,icon,warn,png,index,wish,hero:h,thumb})}
 function assistant(){
  openGuide({dialog,close,getHero:()=>h,run(action,value){
@@ -657,14 +662,14 @@ function assistant(){
 }
 function mascotDialog(){
  const s=h;
- const signal=dialog('Северок · талисман «Вахты»',
- '<div class="bearView"><img id="bearImg" src="art/bear.webp" alt="Медвежонок Северок в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
- '<button class="btn primary" id="bearHug">'+icon('users')+'В обнимку с Северком</button>'+
+ const signal=dialog('Мишутка · талисман «Вахты»',
+ '<div class="bearView"><img id="bearImg" src="art/bear.webp" alt="Медвежонок Мишутка в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
+ '<button class="btn primary" id="bearHug">'+icon('users')+'В обнимку с Мишуткой</button>'+
  '<button class="btn" id="bearScene" '+(s.pose==='hug'?'hidden':'')+'>'+icon(s.mascot?'minus':'plus')+(s.mascot?'Убрать со сцены':'Добавить на сцену')+'</button>'+
- '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Северком</button>'+
+ '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Мишуткой</button>'+
  '<div class="line bearOpts"><label for="bearHeight">Высота талисмана</label><select id="bearHeight">'+[45,55,65,80,100,120,150].map(mm=>'<option value="'+mm+'">'+mm+' мм</option>').join('')+'</select></div>'+
  '<div class="bearTools"><button class="btn" id="bearSTL">'+icon('download')+'STL</button><button class="btn" id="bearMF">'+icon('download')+'3MF в цвете</button></div>'+
- '<p class="hint">В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из пяти STL для пробной печати. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
+ '<p class="hint">В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
  const picture=$('bearImg'),canvas=$('bear3d'),loading=$('bearLoad'),spin=$('spinBear'),height=$('bearHeight');
  let v;
  height.value=bearSize;height.onchange=()=>bearSize=+height.value;
@@ -689,7 +694,7 @@ function mascotDialog(){
      }else{
        loading.textContent='Готовим файл…';
        const file=await printFile({full:bearMesh},subject,k);
-       signal.throwIfAborted();download(file,'Северок-'+bearSize+'мм.'+(k==='color'?'3mf':'stl'));
+       signal.throwIfAborted();download(file,'Мишутка-'+bearSize+'мм.'+(k==='color'?'3mf':'stl'));
      }
    }catch(e){if(!signal.aborted)warn(e.message)}
    finally{loading.hidden=true;buttons.forEach(b=>b.disabled=false)}
@@ -698,7 +703,7 @@ function mascotDialog(){
  spin.onclick=()=>act('view');button('bearSTL',()=>act('solid'));button('bearMF',()=>act('color'));
 }
 async function cardDialog(wish){
- const signal=dialog('Открытка с Северком','<canvas id="bearCard" width="1620" height="1080" aria-label="Предпросмотр открытки"></canvas><label class="rowlabel" for="wish">Ваше пожелание</label><input type="text" id="wish" maxlength="45" value="Привет с вахты!"><div class="foot"><button class="btn" id="backBear">Северок</button><button class="btn primary" id="saveCard" disabled>'+icon('download')+'Скачать PNG</button></div>');
+ const signal=dialog('Открытка с Мишуткой','<canvas id="bearCard" width="1620" height="1080" aria-label="Предпросмотр открытки"></canvas><label class="rowlabel" for="wish">Ваше пожелание</label><input type="text" id="wish" maxlength="45" value="Привет с вахты!"><div class="foot"><button class="btn" id="backBear">Мишутка</button><button class="btn primary" id="saveCard" disabled>'+icon('download')+'Скачать PNG</button></div>');
  button('backBear',mascotDialog);
  const canvas=$('bearCard'),input=$('wish'),save=$('saveCard');
  if(typeof wish==='string'&&wish.length<=45)input.value=wish;
@@ -708,7 +713,7 @@ async function cardDialog(wish){
    const redraw=()=>postcard(canvas,data,input.value);
    redraw();input.oninput=redraw;save.disabled=false;
    save.onclick=async()=>{
-     try{const blob=await png(canvas);if(!signal.aborted){download(blob,'Вахта-Северок.png');close()}}
+     try{const blob=await png(canvas);if(!signal.aborted){download(blob,'Вахта-Мишутка.png');close()}}
      catch(e){if(!signal.aborted)warn(e.message)}
    };
  }catch(e){if(!signal.aborted)warn(e.message)}

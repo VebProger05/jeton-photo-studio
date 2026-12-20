@@ -1,11 +1,15 @@
-// Three independent slip-fit rotors. Dimensions here and in every STL are millimetres.
-// The original figure remains intact. Its first 7.8 nominal mm nest inside the tray.
-import {companies} from './catalog.mjs?v=polar1';
+// Dimensions in mm. The first ring and spindle are one part, the third
+// has a blind socket. There is no separate axle plate under the three rings.
+import {mountFigure} from './mount.mjs?v=studio5';
+import {companies} from './catalog.mjs?v=studio5';
 import {inkId} from '../workwear.mjs';
 import {stl} from '../figure-files.mjs';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
-const radial=.35, seating=.45, roof=2, ledge=.55, engagement=4.5, axial=.55;
+const radial=.35, ledge=.30, axial=.50, engagement=3;
+const bottom=5, middle=7, upper=7, spindle=25, bore=spindle+radial;
+const levels=[0,bottom,bottom+middle], rise=levels[2]+upper, diameter=96;
+const axleTop=levels[2]+engagement, socket=engagement+axial;
 // Keep the original case on every surface, including the exported solids.
 // Only map punctuation without its own outline in stencil-glyphs.json.
 const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐−]/g,'-').replace(/[“”„]/g,'"').replace(/‘/g,'’');
@@ -13,27 +17,14 @@ const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐�
 // still checks the outlines when generating the solids.
 export const missingGlyph=text=>chars(text).match(/[^ -~\u0400-\u045f–—«»№·×’]/u)?.[0];
 const dedication='Держим слово. Работаем на максимуме. Стремимся вперёд.';
-const groove=.56, spacing=.143, seam=6, minType=2.75;
+const groove=.56, spacing=.143, seam=6;
 
-// Include the outer edge of the plinth, its relief and the exact section at the lip.
-// Measuring the profile keeps the seat compatible with wide compositions too.
-function measure(h,mesh) {
-  const k=h.height/mesh.maxZ,centerX=mesh.centerX||0,z=7.8;
-  const {vertices:v,triangles:t}=mesh;
-  const points=[];
-  for(let i=0;i<v.length;i+=3)if(v[i+2]<=z)points.push([(v[i]-centerX)*k,v[i+1]*k]);
-  for(let i=0;i<t.length;i+=3)for(let j=0;j<3;j++){
-    const a=t[i+j]*3,b=t[i+(j+1)%3]*3;
-    if(v[a+2]>z||v[b+2]<=z)continue;
-    const f=(z-v[a+2])/(v[b+2]-v[a+2]);
-    points.push([(v[a]-centerX+(v[b]-v[a])*f)*k,(v[a+1]+(v[b+1]-v[a+1])*f)*k]);
-  }
-  if(!points.length||!(k>0))throw Error('Не удалось определить размеры основания фигурки.');
+function measure(h) {
   const name=chars(h.standName||'')||chars(h.name||'')||'Вахтовик';
   const company=chars(h.companyText||'')||chars(companies[h.company]?.[0]||'Вахта');
   const site=chars(h.standSite??'Уренгойское НГКМ');
   const note=chars(h.standNote??dedication);
-  return {company,name,site,note,k,centerX,height:h.height,points,depth:z*k};
+  return {company,name,site,note,height:h.height};
 }
 
 function typeset(font,label){
@@ -53,20 +44,21 @@ function lettering(CS,letters,r,z,span,targets){
   const length=width(letters);
   const yy=letters.flatMap(g=>g.rings.flat().map(p=>p[1]));
   const lo=Math.min(...yy),hi=Math.max(...yy);
-  const size=Math.min(span/Math.max(1,hi-lo),(2*Math.PI*r-seam)/length,.34*r/Math.max(...letters.map(g=>g.width)));
-  if(!Number.isFinite(size)||size<minType-.00001)throw Error('Сократите надпись на диске или увеличьте размер фигурки.');
+  const size=Math.min(span/Math.max(1,hi-lo),.34*r/Math.max(...letters.map(g=>g.width)));
+  const across=Math.min(size,(2*Math.PI*r-seam)/length);
+  if(!Number.isFinite(size)||across<2.14)throw Error('Сократите надпись на диске.');
   const shapes=[];
   let pos=-length*.5,start=pos;
   for(const [i,glyph] of letters.entries()){
-    const a=(pos+glyph.width*.5)*size/r;
+    const a=(pos+glyph.width*.5)*across/r;
     if(glyph.rings.length&&!letters[i+1]?.rings.length){
       // Rotate the midpoint of each word to the centre of the front view.
-      targets.push(Math.round(-(start+pos+glyph.width)*.5*size/r*180/Math.PI));
+      targets.push(Math.round(-(start+pos+glyph.width)*.5*across/r*180/Math.PI));
     }
     pos+=glyph.width+spacing;
     if(!glyph.rings.length){start=pos;continue}
-    const rings=glyph.rings.map(line=>line.map(([x,y])=>[(x-glyph.width*.5)*size,(y-(lo+hi)*.5)*size]));
-    const inset=r-Math.sqrt(r*r-(glyph.width*size/2)**2)+.45;
+    const rings=glyph.rings.map(line=>line.map(([x,y])=>[(x-glyph.width*.5)*across,(y-(lo+hi)*.5)*size]));
+    const inset=r-Math.sqrt(r*r-(glyph.width*across/2)**2)+.45;
     const solid=new CS(rings,'EvenOdd').extrude(inset+.63).rotate([90,0,0])
       .translate([0,inset-r,z]).rotate([0,0,a*180/Math.PI]);
     shapes.push(solid);
@@ -133,56 +125,41 @@ function engrave(CS,{lines,size},r){
   return new CS(rings,'EvenOdd').extrude(groove+.3).translate([0,0,-.3]);
 }
 
-function construct({Manifold:M,CrossSection:CS},font,{points,...spec}){
-  const {depth,k,company,name,site,note}=spec;
+function construct({Manifold:M,CrossSection:CS},font,spec){
+  const {company,name,site,note}=spec;
   const lines={site:typeset(font,site),company:typeset(font,company),name:typeset(font,name)};
   const wordAngles={site:[],company:[],name:[]};
-  // Keep the seat accurately fitted, growing the shell only when the text
-  // otherwise cannot clear the seam at the minimum readable letter height.
-  const textRadius=(Math.max(...Object.values(lines).map(width))*minType+seam)/(Math.PI*2);
-  const fitRadius=points.reduce((r,p)=>Math.max(r,Math.hypot(...p)),0)+seating+Math.max(3.2,3.5*k);
-  let radius=Math.ceil(Math.max(textRadius,fitRadius));
-  const layout=note?layoutNote(font,note,radius):null;
-  if(layout&&layout.size<2.1){
-    const oldRadius=radius;
-    radius=Math.ceil(2.1*oldRadius/layout.size);
-    layout.size*=radius/oldRadius;
-  }
-  const diameter=2*(radius+3);
-  const spindle=Math.max(3.6,Math.ceil(k*3.7*4)/4),bore=spindle+radial;
-  const foot=Math.max(3.4,3.5*k),lower=Math.max(9.8,10.4*k),floor=engagement+axial+roof;
-  const upper=floor+depth;
-  // Stack the contact surfaces at exactly the same precision as the STL vertices.
-  const z1=Math.fround(foot+ledge),step=Math.fround(lower+ledge),z2=z1+step,z3=z2+step;
-  const rise=z3+Math.fround(floor),axleTop=z3+engagement;
-  const turn=path=>new CS([path],'EvenOdd').revolve(160);
-  // Two narrow, integral thrust rings on each supporting face leave an air gap
-  // between the broad faces. All discs can be removed vertically for cleaning.
-  const races=z=>[radius*.78,bore+3].flatMap(r=>[
-    [r+1.08,z],[r+.65,z+ledge],[r-.65,z+ledge],[r-1.08,z]
+  const engravingRadius=44.4;
+  const layout=note?layoutNote(font,note,engravingRadius):null;
+  const turn=path=>new CS([path],'EvenOdd').revolve(192);
+  // Bearing tracks are part of the specified overall heights, not extra shims.
+  const races=h=>[40.5,29.5].flatMap(r=>[
+    [r+.95,h-ledge],[r+.60,h],[r-.60,h],[r-.95,h-ledge]
   ]);
   const base=turn([
-    [0,0],[radius+2.2,0],[radius+3,.8],[radius+3,foot-1.55],
-    [radius+2.45,foot-1],[radius+1.9,foot-1],[radius+.9,foot],
-    ...races(foot),[spindle+.65,foot],[spindle,foot+.65],
-    [spindle,axleTop-.72],[spindle-.72,axleTop],[0,axleTop]
+    [0,0],[47.60,0],[48,.40],[48,.74],[47.70,1.04],[46.7,1.04],[46.7,4.24],
+    [46.91,4.45],[46.91,4.60],[46.81,4.70],...races(bottom),
+    [spindle+.28,bottom-ledge],[spindle,bottom-.02],
+    [spindle,axleTop-.42],[spindle-.42,axleTop],[0,axleTop]
   ]);
-  const body=(r,h)=>[
-    [bore+.68,0],[r-.72,0],[r,.72],[r,h-1.6],
-    [r+.39,h-1.22],[r+.39,h-.65],[r-.26,h]
+  const wall=(r,h)=>[
+    [bore+.44,0],[r-.35,0],[r,.35],[r,h-1.05],
+    [r+.25,h-.8],[r+.25,h-.52],[r+.03,h-ledge]
   ];
-  const through=r=>turn([...body(r,lower),...races(lower),[bore+.45,lower],[bore,lower-.45],[bore,.68]]);
-  const seat=CS.hull(points).offset(seating,'Round',2,48).extrude(depth+1).translate([0,0,floor]);
-  const top=turn([...body(radius,upper),[0,upper],[0,engagement+axial],[bore,engagement+axial],[bore,.68]])
-    .subtract(seat);
-  const cutter=layout?engrave(CS,layout,radius):null;
+  const center=turn([...wall(46,middle),...races(middle),
+    [bore+.36,middle-ledge],[bore,middle-ledge-.36],[bore,.44]]);
+  const top=turn([...wall(45.25,upper),[44.98,upper],[0,upper],
+    [0,socket],[bore,socket],[bore,.44]]);
+  const cutter=layout?engrave(CS,layout,engravingRadius):null;
   function part(body,r,h,key,attempt=0) {
     const main=body.asOriginal();
     if(key)wordAngles[key].length=0;
     const raised=key&&lines[key].length;
-    const text=raised?lettering(CS,lines[key],r,(h-.8)*.5,Math.min(h-3.7,7.5*k),wordAngles[key]):[];
+    const low=key==='site';
+    const text=raised?lettering(CS,lines[key],r,low?2.64:3.15,low?2.86:4.85,wordAngles[key]):[];
     if(attempt)for(let i=0;i<text.length;i++)text[i]=text[i].rotate([0,0,[0,.13,-.19,.35][attempt]]);
-    const object=raised?M.union([main,...text]).simplify(.003):!key&&cutter?main.subtract(cutter):main;
+    let object=raised?M.union([main,...text]).simplify(.003):main;
+    if(low&&cutter)object=object.subtract(cutter);
     if(object.status()!=='NoError'||object.isEmpty()||object.decompose().length!==1)
       throw Error('Не удалось соединить надпись с диском. Проверьте текст.');
     const m=object.getMesh(),vertices=m.vertProperties,triangles=m.triVerts;
@@ -193,10 +170,13 @@ function construct({Manifold:M,CrossSection:CS},font,{points,...spec}){
       for(let i=m.runIndex[j];i<m.runIndex[j+1];i+=3){
         const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2];
         const z=(vertices[a+2]+vertices[b+2]+vertices[c+2])/3;
-        const d=Math.hypot(vertices[a]+vertices[b]+vertices[c],vertices[a+1]+vertices[b+1]+vertices[c+1])/3;
-        colors[i/3]=engraved?(key==='name'||key==='site'?ivory:light):!key?
-          (z>foot+.68?steel:z>foot-1.55?band:dark):
-          (d>r-1&&z>h-1.6?band:z>h+.02||d<bore+.3?steel:dark);
+        // Flat caps span the axis. A triangle's centre can lie inside the
+        // bore even when all three vertices are on the outer edge.
+        const radii=[a,b,c].map(p=>Math.hypot(vertices[p],vertices[p+1]));
+        const bevel=Math.min(...radii)>r-.56&&(z>h-(low?.76:1.06)||low&&z<=1.04);
+        const metal=low?z>bottom:Math.max(...radii)<bore+.5 && (key!=='name'||z<=socket);
+        colors[i/3]=engraved?(low&&z<.8?light:key==='company'?light:ivory):
+          (bevel?band:metal?steel:dark);
       }
     }
     const mesh={vertices,triangles,colors,maxZ:object.boundingBox().max[2]};
@@ -207,23 +187,26 @@ function construct({Manifold:M,CrossSection:CS},font,{points,...spec}){
     return mesh;
   }
   const parts=[
-    part(base,radius+3,foot),
-    part(through(radius+1.1),radius+1.1,lower,'site'),
-    part(through(radius+.55),radius+.55,lower,'company'),
-    part(top,radius,upper,'name')
+    part(base,46.70,bottom,'site'),
+    part(center,46,middle,'company'),
+    part(top,45.25,upper,'name')
   ];
-  return {...spec,wordAngles,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels:[0,z1,z2,z3]};
+  return {...spec,wordAngles,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels};
 }
 
 const workerURL=new URL(import.meta.url);
-if(workerURL.searchParams.get('build')==='turntable'&&typeof document==='undefined'){
+if(workerURL.searchParams.has('build')&&typeof document==='undefined'){
   self.onmessage=async ({data})=>{
     try{
-      const [{default:factory},response]=await Promise.all([
-        import('../vendor/solid/manifold.mjs'),fetch(new URL('../assets/stencil-glyphs.json',import.meta.url))
-      ]);
-      if(!response.ok)throw Error('Не удалось загрузить контуры букв.');
+      const {default:factory}=await import('../vendor/solid/manifold.mjs');
       const lib=await factory();lib.setup();
+      if(data.model){
+        const full=mountFigure(lib,data.model,data.height);
+        self.postMessage(full,[full.vertices.buffer,full.triangles.buffer,full.colors.buffer]);
+        return;
+      }
+      const response=await fetch(new URL('../assets/stencil-glyphs.json',import.meta.url));
+      if(!response.ok)throw Error('Не удалось загрузить контуры букв.');
       const kit=construct(lib,await response.json(),data);
       self.postMessage(kit,kit.parts.flatMap(m=>[m.vertices.buffer,m.triangles.buffer,m.colors.buffer]));
     }catch(e){self.postMessage({error:e.message})}
@@ -231,9 +214,8 @@ if(workerURL.searchParams.get('build')==='turntable'&&typeof document==='undefin
   };
 }
 
-export async function prepareStand(h,full,signal){
+function build(spec,signal){
   signal?.throwIfAborted();
-  const spec=measure(h,full);
   return new Promise((ok,no)=>{
     const url=new URL(workerURL);url.searchParams.set('build','turntable');
     const worker=new Worker(url,{type:'module'});
@@ -248,10 +230,23 @@ export async function prepareStand(h,full,signal){
   });
 }
 
-// In a combined view preserve the original vertex and texture coordinates of the
-// figure. Only the stand moves down. The name rotor and the figure turn as one.
+// No texture copy in the worker. The original local portrait, if any,
+// is put back on the exact same face coordinates after changing the plinth.
+const mounts=new WeakMap();
+export async function prepareMount(full,height,signal){
+  signal?.throwIfAborted();
+  const mounted=mounts.get(full);
+  if(mounted?.height===height)return mounted.figure;
+  const {vertices,triangles,colors,maxZ,centerX}=full;
+  const result=await build({model:{vertices,triangles,colors,maxZ,centerX},height},signal);
+  const figure={...full,...result};
+  mounts.set(full,{height,figure});
+  return figure;
+}
+export function prepareStand(h,signal){return build(measure(h),signal)}
+
 export function standPreview(kit,{company=0,name=0,site=0,explode=false,figure=null,underside=false}={}){
-  const {parts,levels,diameter,depth,rise}=kit;
+  const {parts,levels,diameter,rise}=kit;
   if(underside){
     // A rigid -90° rotation about X brings the actual engraved base to the
     // front camera. Keep the rear spindle in the mesh when rotating by hand.
@@ -266,17 +261,17 @@ export function standPreview(kit,{company=0,name=0,site=0,explode=false,figure=n
     }
     return {...base,vertices,triangles,minZ:0,maxZ:diameter,dims:[diameter,base.maxZ,diameter],centerX:0};
   }
-  const ratio=figure?1/kit.k:1,centerX=figure?kit.centerX:0;
-  const air=explode?diameter*.235:0;
-  const down=figure?rise+3*air:0;
+  const ratio=figure?1/figure.scale:1,centerX=figure?figure.centerX:0;
+  const air=explode?19:0;
+  const down=figure?rise+3*air-figure.minZ*figure.scale:0;
   const seq=figure?[...parts,figure]:parts;
   const vertices=new Float32Array(seq.reduce((n,m)=>n+m.vertices.length,0));
   const triangles=new Uint32Array(seq.reduce((n,m)=>n+m.triangles.length,0));
   const colors=new Uint8Array(triangles.length/3);
   let v=0,t=0;
   for(const [i,m] of seq.entries()){
-    if(i<4){
-      const a=[0,site,company,figure?0:name][i]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+    if(i<3){
+      const a=[site,company,figure&&!explode?0:name][i]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
       for(let j=0;j<m.vertices.length;j+=3){
         const x=m.vertices[j],y=m.vertices[j+1];
         vertices[v+j]=(x*co-y*si)*ratio+centerX;
@@ -288,42 +283,42 @@ export function standPreview(kit,{company=0,name=0,site=0,explode=false,figure=n
     if(m.colors)colors.set(m.colors,t/3);
     v+=m.vertices.length;t+=m.triangles.length;
   }
-  const minZ=-down*ratio,maxZ=figure?figure.maxZ:rise+depth+3*air;
+  const minZ=-down*ratio,maxZ=figure?figure.maxZ:rise+2*air;
   const dims=[0,1].map(i=>Math.max(diameter*ratio,figure?.dims?.[i]||0));dims.push(maxZ-minZ);
   return {...figure,vertices,triangles,colors,minZ,maxZ,centerX,dims};
 }
 
-export async function standZip(kit,figure=null){
+export async function standZip(kit,figure){
   const f=x=>Number(x.toFixed(2)).toString().replace('.',',');
   const note=[
     'ВАХТА  /  Поворотная подставка  /  Пробная сборка',
-    'Верхний диск — '+kit.name,
-    'Средний диск — '+kit.company,
-    'Нижний диск — '+(kit.site||'без надписи'),
-    kit.note?'Гравировка на дне основания — «'+kit.note+'». Глубина '+f(groove)+' мм.':'Основание без гравировки.',
-    'Диаметр основания '+f(kit.diameter)+' мм. Фигурка '+f(kit.height)+' мм, вместе с подставкой '+f(kit.totalHeight)+' мм.',
-    'Печатайте каждую деталь отдельно в миллиметрах, масштаб 100 %. STL не содержит цвета.',
+    'Верхнее кольцо — '+kit.name,
+    'Среднее кольцо — '+kit.company,
+    'Нижнее кольцо — '+(kit.site||'без надписи'),
+    kit.note?'На дне нижнего кольца — «'+kit.note+'». Глубина гравировки '+f(groove)+' мм.':'Дно без гравировки.',
+    'Высота колец снизу вверх 5 + 7 + 7 = '+rise+' мм. Диаметр по нижней кромке '+diameter+' мм.',
+    'Фигурка с круглым основанием '+f(kit.height)+' мм. Высота сборки '+f(kit.totalHeight)+' мм.',
+    'Печатайте отдельно в миллиметрах, масштаб 100 %. STL содержит геометрию без цвета.',
     '',
-    '1. Положите основание 01_axle.stl на стол осью вверх.',
-    '2. Наденьте нижний диск 02_site.stl сквозным отверстием на ось. Узкие кольцевые дорожки должны смотреть вверх.',
-    '3. Так же наденьте средний диск 03_company.stl дорожками вверх.',
-    '4. Наденьте верхний диск 04_name.stl круглым гнездом вниз. Проверьте свободное вращение трёх дисков.',
-    '5. Поместите '+(figure?'фигурку 05_figure.stl':'фигурку из этого проекта высотой '+f(kit.height)+' мм')+' в фигурную выемку. При желании закрепите её только в выемке, оставив ось и дорожки свободными.',
+    '1. Поставьте 01_site_pin.stl гравировкой вниз. Центральный штырь и нижнее кольцо составляют одну деталь.',
+    '2. Наденьте 02_company.stl на штырь. Две узкие опорные дорожки должны смотреть вверх.',
+    '3. Установите 03_name.stl глухим гнездом вниз. Убедитесь, что кольца вращаются свободно.',
+    '4. Примерьте фигурку 04_figure.stl по центру. Приклейте её круглое основание Ø80 × 5 мм только к плоскому верху именного кольца. Клей не должен попасть в гнездо или между кольцами.',
     '',
-    'Ось Ø '+f(2*kit.spindle)+' мм, отверстия дисков Ø '+f(2*kit.bore)+' мм. Радиальный зазор '+f(radial)+' мм.',
-    'Зазор над осью '+f(axial)+' мм. Выступ дорожек '+f(ledge)+' мм. Выемка для фигурки глубиной '+f(kit.depth)+' мм с запасом '+f(seating)+' мм по контуру.',
-    'Все три диска съёмные. Для вращения достаточно оси и кольцевых дорожек, отдельные подшипники не нужны.',
-    'До сборки проверьте усадку, зазоры и поддержки в слайсере. Уберите наплывы и остатки поддержек из гнезда, с оси и кольцевых дорожек. Примерьте детали без усилия.'
+    'Диаметр штыря '+2*spindle+' мм. Высота от опорных дорожек '+f(axleTop-bottom)+' мм, от дна '+axleTop+' мм.',
+    'Сквозное отверстие и глухое гнездо Ø'+f(2*bore)+' мм. Радиальный зазор '+f(radial)+' мм.',
+    'Глубина гнезда '+f(socket)+' мм, толщина крыши '+f(upper-socket)+' мм, зазор над штырём '+f(axial)+' мм.',
+    'Высота каждой опорной дорожки '+f(ledge)+' мм включена в высоту колец. Отдельных шайб нет.',
+    'Кольца разнимаются при подъёме. Переносите изделие за нижнее кольцо.',
+    figure.overhang?'За край площадки выступают элементы фигурки до '+f(figure.overhang)+' мм. Проверьте поддержки под ними.':'',
+    'До склейки проверьте калибровку принтера, зазоры, опоры под свесами, глухое гнездо и читаемость надписей на пробной печати.'
   ].join('\r\n');
   const entries={'README_RU.txt':strToU8('\uFEFF'+note)};
-  const files=['01_axle.stl','02_site.stl','03_company.stl','04_name.stl','05_figure.stl'];
-  const parts=kit.parts.slice();
-  if(figure){
-    // Calculate normals from the exact float32 coordinates stored in the STL.
-    // This also catches triangles collapsed by scaling, before offering the ZIP.
-    const scale=kit.height/figure.maxZ;
-    parts.push({...figure,vertices:Float32Array.from(figure.vertices,x=>x*scale),maxZ:kit.height});
-  }
-  for(const [i,m] of parts.entries())entries[files[i]]=new Uint8Array(await stl(m,m.maxZ).arrayBuffer());
+  const files=['01_site_pin.stl','02_company.stl','03_name.stl','04_figure.stl'];
+  const {vertices,centerX,scale,minZ}=figure;
+  const offsets=[centerX,0,minZ];
+  const mounted={...figure,maxZ:kit.height,vertices:Float32Array.from(vertices,(x,i)=>(x-offsets[i%3])*scale)};
+  for(const [i,m] of [...kit.parts,mounted].entries())
+    entries[files[i]]=new Uint8Array(await stl(m,m.maxZ).arrayBuffer());
   return new Blob([zipSync(entries,{level:2})],{type:'application/zip'});
 }

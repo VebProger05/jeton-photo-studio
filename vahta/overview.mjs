@@ -1,8 +1,11 @@
-import {places,heads,poses} from './data.mjs?v=studio4';
-import {byPose,stories} from './catalog.mjs?v=polar1';
-import {storyTile} from './story-art.mjs?v=polar1';
-import {thumb} from './art.mjs?v=studio4';
+import {places,heads,poses} from './data.mjs?v=studio5';
+import {byPose,stories} from './catalog.mjs?v=studio5';
+import {storyTile} from './story-art.mjs?v=studio5';
+import {thumb} from './art.mjs?v=studio5';
 
+const uploadText={
+ background:'Загрузить свой фон',face:'Загрузить своё фото',pose:'Загрузить свою позу',card:'Загрузить свою открытку'
+};
 const samples=[
  ['audio','Открытка со звуком','newyear4',6],
  ['hello','Мини-ролик «Привет!»','camp',4],
@@ -43,6 +46,10 @@ export function openOverview({dialog,icon,hero,open}){
     <button data-target="background">${icon('picture')}Свой фон</button>
     <button data-target="face">${icon('user')}Своё лицо</button>
     <button data-target="pose">${icon('users')}Своя поза</button>
+    <button data-target="card">${icon('picture')}Открытка</button>
+    <button data-target="audio">${icon('picture')}Со звуком</button>
+    <button data-target="hello">${icon('movie')}Привет!</button>
+    <button data-target="newyear">${icon('movie')}Новый год</button>
    </div>
    <div class="ovLanes"></div>
    <div class="ovDemos"></div>
@@ -61,7 +68,10 @@ export function openOverview({dialog,icon,hero,open}){
    if(show)modal.scrollTop=0;
  };
  custom.onclick=()=>showUploads(uploads.hidden);
- for(const b of uploads.children)b.onclick=()=>open(b.dataset.target,'upload');
+ for(const b of uploads.children){
+   b.title=uploadText[b.dataset.target]||uploadText.face;
+   b.onclick=()=>open(b.dataset.target,'upload');
+ }
  function setPlaying(on){
    playing=on;
    pause.innerHTML=(on?svg('M6 6h12v12H6Z',true):play)+(on?'Стоп':'Пуск');
@@ -72,25 +82,36 @@ export function openOverview({dialog,icon,hero,open}){
  setPlaying(playing);
  reduced.addEventListener('change',e=>{if(e.matches)setPlaying(false)},{signal});
 
+ function section(category,title,number,time){
+   const scrollable=number<=3;
+   const lane=document.createElement('section');
+   lane.className=(scrollable?'ovLane':'ovGroup')+' ov-'+category;
+   lane.setAttribute('aria-label',title);
+   const stepper=`<div class="ovStep">
+     <button type="button" aria-label="${title} · Назад">${arrow}</button>
+     <button type="button" aria-label="${title} · Вперёд">${arrow}</button>
+   </div>`;
+   const details=time?`<small>Образец · 0:0${time}</small>`:'';
+   const label=uploadText[category]||uploadText.face;
+   lane.innerHTML=`<div class="ovHead">
+     <button class="ovName" type="button" aria-haspopup="dialog"><span>${number}</span>${title}</button>
+     ${scrollable?stepper:details}
+   </div>
+   <div class="${scrollable?'ovRail':'ovRow'}" role="group" aria-label="${title}"></div>
+   <button type="button" class="ovAdd" data-target="${category}" aria-label="${label} · ${title}" title="${label}">${icon('upload')}<span>${label}</span></button>`;
+   lane.querySelector('.ovName').onclick=()=>open(category);
+   lane.querySelector('.ovAdd').onclick=()=>open(category,'upload');
+   root.querySelector(scrollable?'.ovLanes':'.ovDemos').append(lane);
+   return lane;
+ }
  const lanes=[];
  for(const [n,[category,title,entries]] of options(hero).entries()){
-   const lane=document.createElement('section');
-   lane.className='ovLane ov-'+category;
-   lane.setAttribute('aria-label',title);
-   lane.innerHTML=`<div class="ovHead">
-    <button class="ovName" type="button" aria-haspopup="dialog"><span>${n+1}</span>${title}</button>
-    <div class="ovStep">
-      <button type="button" aria-label="${title} · Назад">${arrow}</button>
-      <button type="button" aria-label="${title} · Вперёд">${arrow}</button>
-    </div></div>
-    <div class="ovRail" role="group" aria-label="${title}"></div>`;
-   root.querySelector('.ovLanes').append(lane);
-   lane.querySelector('.ovName').onclick=()=>open(category);
-   const rail=lane.querySelector('.ovRail');
+   const lane=section(category,title,n+1);
+   const rail=lane.querySelector('.ovRail,.ovRow');
    const items=entries.map(({i,name,id,url,story,selected})=>{
      const item=document.createElement('button');
      item.className='ovTile';item.title=name;item.type='button';
-     item.setAttribute('aria-haspopup','dialog');
+     item.setAttribute('aria-haspopup','dialog');item.setAttribute('aria-label',name);
      item.onclick=()=>open(category,i);
      const label=document.createElement('span');label.textContent=name;
      if(selected){
@@ -119,6 +140,16 @@ export function openOverview({dialog,icon,hero,open}){
      item.append(label);rail.append(item);
      return item;
    });
+   rail.addEventListener('keydown',e=>{
+     const dir=['ArrowDown','ArrowRight'].includes(e.key)?1:['ArrowUp','ArrowLeft'].includes(e.key)?-1:0;
+     if(!dir||!items.includes(e.target))return;
+     e.preventDefault();
+     const selected=items[(items.indexOf(e.target)+items.length+dir)%items.length];
+     selected.focus({preventScroll:true});
+     selected.scrollIntoView({block:'nearest',inline:'nearest'});
+   });
+   // All four text cards stay visible, regardless of scroll direction.
+   if(category==='card')continue;
    const position=()=>vertical?rail.scrollTop:rail.scrollLeft;
    const spacing=()=>vertical?items[1].offsetTop-items[0].offsetTop:items[1].offsetLeft-items[0].offsetLeft;
    const max=()=>vertical?rail.scrollHeight-rail.clientHeight:rail.scrollWidth-rail.clientWidth;
@@ -133,14 +164,6 @@ export function openOverview({dialog,icon,hero,open}){
    }
    const [prev,next]=lane.querySelectorAll('.ovStep button');
    prev.onclick=()=>step(-1);next.onclick=()=>step(1);
-   rail.addEventListener('keydown',e=>{
-     const dir=['ArrowDown','ArrowRight'].includes(e.key)?1:['ArrowUp','ArrowLeft'].includes(e.key)?-1:0;
-     if(!dir||!items.includes(e.target))return;
-     e.preventDefault();
-     const selected=items[(items.indexOf(e.target)+items.length+dir)%items.length];
-     selected.focus({preventScroll:true});
-     selected.scrollIntoView({block:'nearest',inline:'nearest'});
-   });
    const manual=()=>{if(playing)setPlaying(false)};
    rail.addEventListener('touchstart',manual,{passive:true});
    rail.addEventListener('wheel',manual,{passive:true});
@@ -157,15 +180,20 @@ export function openOverview({dialog,icon,hero,open}){
  }
 
  for(const [n,[key,title,image,time]] of samples.entries()){
+   const row=section(key,title,n+5,time).querySelector('.ovRow');
    const poster=document.createElement('button');
-   poster.type='button';poster.className='ovPoster ov-'+key;poster.setAttribute('aria-haspopup','dialog');
+   poster.type='button';poster.className='ovPoster';poster.setAttribute('aria-haspopup','dialog');
+   poster.setAttribute('aria-label',`${n+5} Образец · 0:0${time} ${title}`);
+   poster.title='Смотреть образец «'+title+'»';
    poster.innerHTML=`<img src="${src(image)}" alt="">
      ${key==='hello'?'<img src="art/hello.webp" class="ovWorker" alt="">':''}
-     <span class="ovNumber">${n+5}</span>
-     <span class="ovCaption"><small>Образец · 0:0${time}</small><b>${title}</b></span>
-     <span class="ovWatch">${key==='audio'?svg('M3 10h4l5-5v14l-5-5H3ZM16 9q3 3 0 6m3-9q6 6 0 12'):play}</span>`;
+     <span class="ovWatch">${play}</span>`;
    poster.onclick=()=>open(key);
-   root.querySelector('.ovDemos').append(poster);
+   row.append(poster);
+   for(let i=1;i<4;i++){
+     const empty=document.createElement('span');empty.className='ovBlank';
+     empty.setAttribute('aria-hidden','true');row.append(empty);
+   }
  }
  function direction(v){
    if(root.dataset.dir)lanes.forEach(lane=>lane.remember());

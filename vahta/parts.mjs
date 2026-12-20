@@ -1,4 +1,4 @@
-import {helmetFor} from './catalog.mjs?v=polar1';
+import {helmetFor} from './catalog.mjs?v=studio5';
 // Both parts keep the assembled scale. The collar ends below z=73.2.
 export const CUT=73.33,PIN=2.26,DEPTH=3.13,GAP=.21;
 export function split(lib,mesh){

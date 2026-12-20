@@ -111,7 +111,12 @@ function cropTools(id,label,icon){
  </details>`;
 }
 
-export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thumb}){
+// Keep the native file dialog in the originating click, including on iOS.
+export function pickOwnCard(options){
+ openHoliday({...options,pick:true});
+}
+
+export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thumb,pick=false}){
  const signal=dialog('Новогодние открытки',`
  <div class="postEditor">
   <div class="postGallery">
@@ -126,7 +131,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
    </div>
    <div class="seasonRow" id="holidayRow" role="group" aria-label="Выберите иллюстрацию"></div>
    <div class="postBg">
-    <button id="postBgUpload">${icon('upload')}Свой фон</button>
+    <button class="pickUpload" id="postBgUpload">${icon('upload')}Загрузить свою открытку</button>
     <button id="postBgHero" ${hero?.background?'':'hidden'}>${icon('picture')}Фон героя</button>
     <button id="postBgClear" hidden>${icon('trash')}Убрать фон</button>
     <input id="postBgFile" type="file" accept="${accept}" hidden>
@@ -139,7 +144,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
    <div class="postHeading"><span class="rowlabel">Портрет на открытке</span></div>
    <div class="postSource" role="group" aria-label="Портрет на открытке">
     <button id="postHero" aria-pressed="false" ${hero&&thumb?'':'hidden'}>${icon('user')}Герой</button>
-    <button id="postUpload" aria-pressed="false">${icon('camera')}Своё фото</button>
+    <button class="pickUpload" id="postUpload" aria-pressed="false">${icon('upload')}Загрузить своё фото</button>
     <input id="postFaceFile" type="file" accept="${accept}" hidden>
    </div>
    <div class="postSide" role="group" aria-label="Положение портрета" hidden>
@@ -158,6 +163,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
  const artwork=new Map();
  let selected=-1,photo,version=0,timer=null,custom,side='left',person,portraitVersion=0,bgVersion=0,loadingBg=false,loadingPerson=false,saving=false;
  let bgCrop=freshCrop(),faceCrop=freshCrop();
+ const cardCount=()=>themes.length+(custom?1:0);
  function enabled(){save.disabled=!photo||loadingBg||loadingPerson||saving}
  function render(){
   const customActive=selected===themes.length;
@@ -170,7 +176,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
   const text=input.value.trim();
   compose(canvas,photo,customActive?bgCrop:null,person,faceCrop,side,text);
   $('holidaySize').textContent=canvas.width+' × '+canvas.height+' пикселей';
-  canvas.setAttribute('aria-label',`${themes[selected]||'Свой фон'}${person?' · с портретом':''}${text?' · '+text:''}`);
+  canvas.setAttribute('aria-label',`${themes[selected]||'Своя открытка'}${person?' · с портретом':''}${text?' · '+text:''}`);
  }
  function autoplay(on=false){
   clearInterval(timer);timer=null;
@@ -184,8 +190,8 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
   if(selected===i&&photo)return;
   const revision=++version;
   selected=i;photo=null;enabled();$('warning').hidden=true;
-  Array.from(rows.children).forEach((el,k)=>el.setAttribute('aria-pressed',String(k===i)));
-  $('postCaption').textContent=(i+1)+' / '+rows.children.length+' · '+(themes[i]||'Свой фон');
+  rows.querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(k===i)));
+  $('postCaption').textContent=(i+1)+' / '+cardCount()+' · '+(themes[i]||'Своя открытка');
   canvas.setAttribute('aria-busy','true');
   try{
    if(i<themes.length&&!artwork.has(i))artwork.set(i,decode(rows.children[i].firstChild.src));
@@ -208,7 +214,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
   }
  }
  function step(delta,auto=false){
-  const n=rows.children.length;
+  const n=cardCount();
   select((selected+delta+n)%n,auto);
  }
  holidayTiles(rows,select);
@@ -249,11 +255,18 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
    if(signal.aborted||revision!==bgVersion)return;
    custom=image;bgCrop=freshCrop();setCrop('postBgCrop',bgCrop);
    const existing=rows.children[themes.length],button=existing||document.createElement('button');
-   button.setAttribute('aria-label','Открытка со своим фоном');
+   button.setAttribute('aria-label','Своя открытка');
    button.replaceChildren(image);
    button.onclick=()=>select(themes.length);
-   if(!existing)rows.append(button);
-   rows.classList.add('hasOwn');
+   if(!existing){
+    rows.append(button);
+    // Empty frames are decorative. Only actual cards are selectable.
+    for(let i=1;i<4;i++){
+     const blank=document.createElement('span');
+     blank.setAttribute('aria-hidden','true');blank.className='postBlank';
+     rows.append(blank);
+    }
+   }
    selected=-1;select(themes.length);
   }catch(e){if(!signal.aborted&&revision===bgVersion)warn(e.message)}
   finally{if(revision===bgVersion){loadingBg=false;enabled()}}
@@ -261,7 +274,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
  $('postBgHero').onclick=()=>background();
  $('postBgClear').onclick=()=>{
   ++bgVersion;loadingBg=false;custom=null;
-  rows.children[themes.length]?.remove();rows.classList.remove('hasOwn');
+  while(rows.children.length>themes.length)rows.lastElementChild.remove();
   const i=selected===themes.length?0:selected;
   selected=-1;select(i);
  };
@@ -316,4 +329,5 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
   artwork.forEach(image=>image.close?.());artwork.clear();
  },{once:true});
  select(Number.isInteger(index)&&index>=0&&index<themes.length?index:0);
+ if(pick)$('postBgFile').click();
 }

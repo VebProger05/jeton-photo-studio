@@ -1,7 +1,7 @@
-import {limit,outfit} from './data.mjs?v=studio4';
-import {cachedFace,cachedStory} from './faces.mjs?v=polar1';
+import {limit,outfit} from './data.mjs?v=studio5';
+import {cachedFace,cachedStory} from './faces.mjs?v=studio5';
 import {analyze} from '../portrait.mjs?v=north2';
-import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=polar1';
+import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio5';
 
 // [centre of helmet, top, width, chin, soles], local to each transparent illustration.
 const dims={cross:[335,8,218,274,1530],hips:[301,14,166,209,1221],hello:[317,14,166,209,1222],tablet:[285,9,170,212,1234],hammer:[301,10,170,211,1234],weld:[314,6,175,216,1248],cook:[307,9,144,216,1248]};
