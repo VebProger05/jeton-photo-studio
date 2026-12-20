@@ -19,7 +19,7 @@ export function dye(h){
 export function prepareBear(signal){
  return new Promise((ok,no)=>{
    signal.throwIfAborted();
-   const w=new Worker(new URL('print-worker.mjs?v=north2',import.meta.url),{type:'module'});
+   const w=new Worker(new URL('print-worker.mjs?v=north3',import.meta.url),{type:'module'});
    const done=()=>{w.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel)};
    const cancel=()=>{done();no(new DOMException('Cancelled','AbortError'))};
    const error=()=>{done();no(Error('Не удалось собрать талисман. Обновите страницу и повторите попытку.'))};
@@ -48,7 +48,7 @@ export async function prepare3D(h,signal,report){
  signal.throwIfAborted();
  report('Собираем корпус и голову…');
  const result=await new Promise((ok,no)=>{
- const w=new Worker(new URL('print-worker.mjs?v=north2',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('print-worker.mjs?v=north3',import.meta.url),{type:'module'});
  const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
  const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
  const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};

@@ -130,7 +130,18 @@ export function faceField(reference,photo) {
       tex[4*i+3]=255;
     }
   }
-  soften(weights,10);soften(grid,detailed?20:5);
+  // A turned head can end inside the oval on the far cheek. Fade to the
+  // skull over the actual measured boundary, before smoothing the depth.
+  const dist=mask.map(v=>v?N:0),diag=Math.SQRT2;
+  for(let i=N+1;i<dist.length-N-1;i++)if(dist[i]){
+    dist[i]=Math.min(dist[i],1+Math.min(dist[i-1],dist[i-N]),diag+Math.min(dist[i-N-1],dist[i-N+1]));
+  }
+  for(let i=dist.length-N-2;i>N;i--)if(dist[i]){
+    dist[i]=Math.min(dist[i],1+Math.min(dist[i+1],dist[i+N]),diag+Math.min(dist[i+N+1],dist[i+N-1]));
+    const t=clamp((dist[i]-2)/(profile?23:18));
+    weights[i]*=t*t*(3-2*t);
+  }
+  soften(weights,24);soften(grid,detailed?20:5);
   // Intensity can be a weak cue without depth. When a depth map is present,
   // avoid engraving beard texture, shadows and specular highlights twice.
   if(photo&&!detailed){const local=light.slice();soften(local,60);soften(light,8);for(let i=0;i<grid.length;i++)grid[i]+=clamp((light[i]-local[i])*.84,-.23,.23);}

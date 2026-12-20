@@ -7,7 +7,7 @@ import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} fro
 import {storyTile} from './story-art.mjs';
 import {photoHint} from './portrait-detail.mjs';
 import {arrange,preload,postcard,fourViews} from './souvenir.mjs';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=north2';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=north3';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();

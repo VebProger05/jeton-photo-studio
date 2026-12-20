@@ -1,4 +1,4 @@
-import {engine,sculpt} from '../sculpt.mjs?v=north2';
+import {engine,sculpt} from '../sculpt.mjs?v=north3';
 import {split,options} from './parts.mjs?v=north2';
 async function json(url){
  const r=await fetch(new URL(url,import.meta.url));

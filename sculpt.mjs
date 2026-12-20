@@ -1,6 +1,6 @@
 import {band,helmet,beanie,inkId} from './workwear.mjs?v=north2';
 import moduleFactory from './vendor/solid/manifold.mjs';
-import {faceField,clamp} from './portrait.mjs?v=north2';
+import {faceField,clamp} from './portrait.mjs?v=north3';
 const {cos,sin,PI,abs,sqrt}=Math;
 const TAU=2*PI,sgn=(x,p)=>Math.sign(x)*Math.pow(abs(x),p);
 const within=(a,b,x)=>a+(b-a)*x;
