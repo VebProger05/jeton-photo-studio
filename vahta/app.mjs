@@ -1,7 +1,7 @@
 import {mountMascot} from './mascot.mjs?v=polar1';
-import {prepareStand,standPreview,standZip} from './stand.mjs?v=polar1';
+import {prepareStand,standPreview,standZip} from './stand.mjs?v=ring2';
 import {icons,icon} from './icons.mjs?v=polar1';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean} from './data.mjs?v=polar1';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,companyLimit,companyLine} from './data.mjs?v=ring2';
 import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=polar1';
 import {makeViewer} from '../figure-view.mjs?v=polar1';
 import {explode} from './parts.mjs?v=polar1';
@@ -646,14 +646,19 @@ async function standDialog(){
     <div class="kitOptions">
       <label class="rowlabel" for="kitName">Верхний диск · Имя</label>
       <input type="text" maxlength="20" id="kitName" placeholder="Вахтовик" autocomplete="off">
-      <label class="rowlabel" for="kitOrg">Нижний диск · Организация</label>
-      <input type="text" maxlength="32" id="kitOrg" autocomplete="off">
+      <div class="rowlabel kitOrgLabel"><label for="kitOrg">Нижний диск · Организация</label><span id="orgCount"></span></div>
+      <input type="text" id="kitOrg" autocomplete="off" aria-describedby="orgCount kitError">
+      <p class="hint bad" id="kitError" role="alert" hidden></p>
+      <div id="kitProof" hidden>
+       <div id="kitWords" role="group" aria-label="Надпись на нижнем диске"></div>
+       <p id="kitTip">${icon('spin')}<span>Нажмите на слово, чтобы повернуть диск к нему.</span></p>
+      </div>
       <div id="angles" hidden>
        <label class="rangeRow" for="angleName"><span>Имя</span><input type="range" min="-180" max="180" value="0" id="angleName"><output id="nameDeg">0°</output></label>
        <label class="rangeRow" for="angleOrg"><span>Компания</span><input type="range" min="-180" max="180" value="0" id="angleOrg"><output id="orgDeg">0°</output></label>
       </div>
       <p id="kitDims" class="hint" aria-live="polite"></p>
-      <p class="hint kitGuide">Поверните модель мышью или пальцем. Во вкладке «Диски» можно вращать надписи по отдельности.</p>
+      <p class="hint kitGuide">Вращайте модель мышью или пальцем. Во вкладке «Диски» можно повернуть каждый диск отдельно.</p>
       <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 4 STL · ZIP</button>
       <p class="hint">В архиве фигурка, два диска, основание с осью и инструкция. Перед сборкой проверьте посадку на пробной печати.</p>
     </div>
@@ -676,12 +681,34 @@ async function standDialog(){
    kitView.preset(tab==='complete'?'front':'home');show();
  };
  button('kitHome',center);
- for(const b of modal.querySelectorAll('[data-tab]'))b.onclick=()=>{
+ function changeTab(b,faceWord=false){
   tab=b.dataset.tab;
   for(const t of modal.querySelectorAll('[data-tab]'))pressed(t,t===b);
   $('angles').hidden=tab==='complete';
-  kitView.preset(tab==='complete'?'front':'home');show();
- };
+  kitView.preset(tab==='complete'||faceWord?'front':'home');show();
+ }
+ for(const b of modal.querySelectorAll('[data-tab]'))b.onclick=()=>changeTab(b);
+ const proof=$('kitProof'),words=$('kitWords'),counter=$('orgCount'),error=$('kitError');
+ function showProof(){
+  words.replaceChildren();
+  for(const [i,word] of kit.company.split(' ').entries()){
+    const b=document.createElement('button');
+    b.textContent=word;
+    b.setAttribute('aria-label','Показать на диске «'+word+'»');
+    b.onclick=()=>{
+      $('angleOrg').value=kit.wordAngles[i];
+      changeTab(modal.querySelector('[data-tab="discs"]'),true);
+      $('kitCanvas').scrollIntoView({block:'nearest'});
+    };
+    words.append(b);
+  }
+  proof.hidden=false;
+ }
+ function rejectLabel(message){
+   loader.hidden=true;
+   $('kitCanvas').style.visibility='hidden';
+   error.textContent=message;error.hidden=false;
+ }
  for(const id of ['angleName','angleOrg'])$(id).oninput=()=>{
    cancelAnimationFrame(frameId);frameId=requestAnimationFrame(show);
  };
@@ -689,8 +716,15 @@ async function standDialog(){
   clearTimeout(rebuild);job?.abort();job=new AbortController();
   const task=job.signal;
   ready=false;save.disabled=true;$('warning').hidden=true;
+  proof.hidden=error.hidden=true;$('kitDims').textContent='';
+  const line=companyLine(org.value);
+  const tooLong=line.length>companyLimit;
+  counter.textContent=line.length+' / '+companyLimit;
+  counter.classList.toggle('bad',tooLong);
+  org.setAttribute('aria-invalid',String(tooLong));
+  if(tooLong)return rejectLabel('Сократите надпись до '+companyLimit+' знаков. Текст пока не сохранён.');
   report('Готовим модель…');
-  const item={...source,name:person.value.trim(),companyText:org.value.trim()===brand?'':org.value.trim()};
+  const item={...source,name:person.value.trim(),companyText:line===brand?'':line};
   rebuild=setTimeout(async()=>{
     try{
       const key=[...historyKey(item),item.height,item.company,item.companyText];
@@ -710,10 +744,11 @@ async function standDialog(){
       if(h.name!==item.name||(h.companyText||'')!==item.companyText){
         set({name:item.name,companyText:item.companyText},'stand');
       }
-      center();
+      $('kitCanvas').style.visibility='';
+      showProof();show();
     }catch(e){
       if(task.aborted)return;
-      loader.hidden=true;warn(/[а-яё]/i.test(e.message)?e.message:'Не удалось собрать подставку. Повторите попытку.');
+      rejectLabel(/[а-яё]/i.test(e.message)?e.message:'Не удалось собрать подставку. Повторите попытку.');
     }
   },delay);
  }
@@ -735,7 +770,7 @@ async function standDialog(){
    }catch(e){if(!signal.aborted)warn(e.message)}
    finally{loader.hidden=true;save.disabled=org.disabled=person.disabled=false}
  };
- update(0);
+ center();update(0);
 }
 
 sync();display();

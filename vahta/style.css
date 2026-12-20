@@ -514,7 +514,7 @@ progress{accent-color:var(--orange);width:100%;height:12px;margin:16px 0}
 /* Assembly and independent disc controls. */
 .kitDialog.wide{width:min(940px,calc(100% - 26px))}
 .kitDialog #inner{padding-top:12px}
-.kitGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
+.kitGrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
 .kitStage{position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background:#dce7ef;min-height:380px;height:clamp(420px,62dvh,640px)}
 #kitCanvas{display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px;cursor:grab}
 #kitCanvas:active{cursor:grabbing}
@@ -524,6 +524,17 @@ progress{accent-color:var(--orange);width:100%;height:12px;margin:16px 0}
 #kitLoad{font-size:.85rem;padding:12px 15px;max-width:90%}
 .kitOptions{min-width:0}
 .kitOptions .rowlabel:first-child{margin-top:2px}
+.kitOrgLabel{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#orgCount{flex:none;font-size:.8rem;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+#orgCount:not(.bad){color:var(--faded)}
+#kitOrg[aria-invalid=true]{border-color:#b33115}
+#kitProof{margin-top:9px}
+#kitWords{display:flex;flex-wrap:wrap;gap:3px 6px;padding:6px 9px;border-radius:11px;background:linear-gradient(105deg,#132135,#253b55)}
+#kitWords button{max-width:100%;padding:5px 3px;min-height:32px;border-radius:5px;font-weight:760;letter-spacing:.015em;font-size:.83rem;color:#ffe0a2;overflow-wrap:anywhere}
+#kitWords button:hover,#kitWords button:focus-visible{background:#ffffff20}
+#kitWords button:focus-visible{outline-color:#ffc970;outline-offset:0}
+#inner #kitTip{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:.79rem;line-height:1.35;color:var(--faded)}
+#kitTip svg{width:17px;height:17px}
 #kitSave{width:100%;margin-top:16px}
 #kitDims{font-weight:760;color:var(--night);margin-top:15px}
 #angles{margin:16px 0 0}
@@ -531,7 +542,7 @@ progress{accent-color:var(--orange);width:100%;height:12px;margin:16px 0}
 #angles output{text-align:right;width:42px}
 .kitOptions p:last-child{font-size:.8rem}
 @media(max-width:740px){
- .kitGrid{grid-template-columns:1fr;gap:12px}
+ .kitGrid{grid-template-columns:minmax(0,1fr);gap:12px}
  .kitStage{min-height:235px;height:clamp(246px,37svh,420px)}
  .kitDialog .dialogHead{padding:11px 14px 2px 18px}
  .kitDialog .dialogHead h2{font-size:1.09rem}
@@ -541,6 +552,9 @@ progress{accent-color:var(--orange);width:100%;height:12px;margin:16px 0}
  .kitGuide{display:none}
  .kitOptions .rowlabel{margin:7px 0 4px;font-size:.85rem}
  .kitOptions input[type=text]{min-height:39px;padding-block:7px}
+ #kitWords{gap:2px 4px;padding:4px 6px}
+ #kitWords button{font-size:.77rem}
+ #kitProof{margin-top:7px}
  #kitDims{font-size:.84rem;margin-top:10px}
  #kitSave{margin-top:10px}
  .kitOptions p:last-child{font-size:.78rem}

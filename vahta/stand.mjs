@@ -6,7 +6,7 @@ import {stl} from '../figure-files.mjs';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
 const radial=.35, seating=.45, roof=2, ledge=.55, engagement=4.5, axial=.55;
-const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[—–−]/g,'-').replace(/[«»“”]/g,'"').toUpperCase();
+const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐—–−]/g,'-').replace(/[«»“”]/g,'"').toUpperCase();
 
 // Include the outer edge of the plinth, its relief and the exact section at the lip.
 // Measuring the profile keeps the seat compatible with wide compositions too.
@@ -29,7 +29,7 @@ function measure(h,mesh) {
 
 // Each glyph is one solid tangent to the disc. Embed its full width in the wall,
 // allowing for the curvature at the outermost point of the glyph.
-function lettering(CS,font,label,r,z,span){
+function lettering(CS,font,label,r,z,span,targets){
   const letters=Array.from(label,c=>{
     if(c===' ')return {width:.46,rings:[]};
     if(!Object.hasOwn(font,c))throw Error('Для знака «'+c+'» нет контура. Используйте буквы и цифры.');
@@ -39,14 +39,21 @@ function lettering(CS,font,label,r,z,span){
   const length=letters.reduce((s,g)=>s+g.width+spacing,0)-spacing;
   const yy=letters.flatMap(g=>g.rings.flat().map(p=>p[1]));
   const lo=Math.min(...yy),hi=Math.max(...yy);
-  const size=Math.min(span/(hi-lo),r*2.48/length, .34*r/Math.max(...letters.map(g=>g.width)));
+  // Use the entire circumference of the lower rotor if needed. Leave a gap
+  // at the seam, even for the widest inscription on the smallest cylinder.
+  const arc=targets?2*Math.PI*r-6:r*2.48;
+  const size=Math.min(span/(hi-lo),arc/length, .34*r/Math.max(...letters.map(g=>g.width)));
   if(!Number.isFinite(size)||size<2.75)throw Error('Сократите надпись на диске или увеличьте размер фигурки.');
   const shapes=[];
-  let pos=-length*.5;
-  for(const glyph of letters){
+  let pos=-length*.5,start=pos;
+  for(const [i,glyph] of letters.entries()){
     const a=(pos+glyph.width*.5)*size/r;
+    if(targets&&glyph.rings.length&&!letters[i+1]?.rings.length){
+      // Rotate the midpoint of each word to the centre of the front view.
+      targets.push(Math.round(-(start+pos+glyph.width)*.5*size/r*180/Math.PI));
+    }
     pos+=glyph.width+spacing;
-    if(!glyph.rings.length)continue;
+    if(!glyph.rings.length){start=pos;continue}
     const rings=glyph.rings.map(line=>line.map(([x,y])=>[(x-glyph.width*.5)*size,(y-(lo+hi)*.5)*size]));
     const inset=r-Math.sqrt(r*r-(glyph.width*size/2)**2)+.45;
     const solid=new CS(rings,'EvenOdd').extrude(inset+.63).rotate([90,0,0])
@@ -87,9 +94,11 @@ function construct({Manifold:M,CrossSection:CS},font,{points,...spec}){
   const seat=CS.hull(points).offset(seating,'Round',2,48).extrude(depth+1).translate([0,0,floor]);
   const top=turn([...body(r2,upper),[0,upper],[0,engagement+axial],[bore,engagement+axial],[bore,.68]])
     .subtract(seat);
+  const wordAngles=[];
   function part(body,r,h,caption,attempt=0) {
     const main=body.asOriginal();
-    const text=caption?lettering(CS,font,caption,r,(h-.8)*.5,Math.min(h-3.7,7.5*k)):[];
+    if(r===r1)wordAngles.length=0;
+    const text=caption?lettering(CS,font,caption,r,(h-.8)*.5,Math.min(h-3.7,7.5*k),r===r1?wordAngles:null):[];
     if(attempt)for(let i=0;i<text.length;i++)text[i]=text[i].rotate([0,0,[0,.13,-.19,.35][attempt]]);
     const object=text.length?M.union([main,...text]).simplify(.003):main;
     if(object.status()!=='NoError'||object.isEmpty()||object.decompose().length!==1)
@@ -116,7 +125,7 @@ function construct({Manifold:M,CrossSection:CS},font,{points,...spec}){
     return mesh;
   }
   const parts=[part(base,radius+3,foot),part(bottom,r1,lower,company),part(top,r2,upper,name)];
-  return {...spec,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels:[0,z1,z2]};
+  return {...spec,wordAngles,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels:[0,z1,z2]};
 }
 
 const workerURL=new URL(import.meta.url);
