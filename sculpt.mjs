@@ -1,4 +1,5 @@
-import {band,helmet,beanie,inkId} from './workwear.mjs?v=north2';
+import {band,helmet,beanie,inkId} from './workwear.mjs?v=pair1';
+import {bear} from './vahta/bear.mjs?v=pair1';
 import moduleFactory from './vendor/solid/manifold.mjs';
 import {faceField,clamp} from './portrait.mjs?v=north3';
 const {cos,sin,PI,abs,sqrt}=Math;
@@ -84,18 +85,22 @@ export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left
       return [x+(w+f)*sgn(sin(t),power),y-(d+f)*sgn(cos(t),power),z];
     });
   }
-  roundBox(0,0,0,46,31,1.3,5.2);
-  roundBox(0,0,1.1,44.65,29.3,8.05,4.05);
-  roundBox(0,0,8.96,45.55,30.26,1.19,4.61);
-  mark('trim');roundBox(0,0,10.05,43.32,28.22,.58,4.6);
+  // Keep the measured portrait and neck pin at the same coordinates for
+  // every pose. Widen and centre the plinth under both pairs of feet.
+  const paired=work&&gear==='hug',centerX=paired?11.5:0,extra=paired?18:0;
+  roundBox(centerX,0,0,46+extra,31,1.3,5.2);
+  roundBox(centerX,0,1.1,44.65+extra,29.3,8.05,4.05);
+  roundBox(centerX,0,8.96,45.55+extra,30.26,1.19,4.61);
+  mark('trim');roundBox(centerX,0,10.05,43.32+extra,28.22,.58,4.6);
   mark('name');const relief=labelGeometry(name,font);
-  if(relief.length)slice(relief,-14.26,1.22);
+  if(relief.length)slice(relief.map(r=>r.map(([x,z])=>[x+centerX,z])),-14.26,1.22);
 
   if(work){
     // Subject's right is the viewer’s left. Never reflect the text, head or portrait.
     mirrorBody=gear!=='none'&&handSide==='right';
     band(M,solid,mark,garment,oval,roundBox,slice,{clothes,gear});
     mirrorBody=false;
+    if(paired)bear(lib,(c,m)=>{mark(c);solid(m)});
   }
   else {
   const armor=clothes==='armor',robe=clothes==='robe',suit=clothes==='suit';
@@ -213,5 +218,5 @@ export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left
   const colors=work?new Uint8Array(triangles.length/3):null;
   if(work) for(let j=0;j<mesh.runOriginalID.length;j++)colors.fill(inks.get(mesh.runOriginalID[j])??0,mesh.runIndex[j]/3,mesh.runIndex[j+1]/3);
   const box=body.boundingBox(),dims=box.max.map((x,i)=>x-box.min[i]);
-  return {vertices,triangles,maxZ,colors,dims,volume:body.volume(),tex:photo?field.tex:null,weights:photo?field.weights:null,profile:field.profile};
+  return {vertices,triangles,maxZ,colors,dims,centerX,volume:body.volume(),tex:photo?field.tex:null,weights:photo?field.weights:null,profile:field.profile};
 }

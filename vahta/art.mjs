@@ -1,10 +1,11 @@
-import {limit,outfit} from './data.mjs?v=north2';
+import {limit,outfit} from './data.mjs?v=polar1';
+import {cachedFace,cachedStory} from './faces.mjs?v=polar1';
 import {analyze} from '../portrait.mjs?v=north2';
-import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs';
+import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=polar1';
 
 // [centre of helmet, top, width, chin, soles], local to each transparent illustration.
 const dims={cross:[335,8,218,274,1530],hips:[301,14,166,209,1221],hello:[317,14,166,209,1222],tablet:[285,9,170,212,1234],hammer:[301,10,170,211,1234],weld:[314,6,175,216,1248],cook:[307,9,144,216,1248]};
-const faces=[null,[326,23,464,590],[301,22,464,590],[326,18,466,592],[300,10,465,596]];
+const faces=[null,[326,23,464,590],[301,22,464,590],[326,18,466,592],[300,10,465,596],...Array(45).fill([326,23,464,590])];
 const images=new Map(),actors=new Map();
 export const surface=(w,h=w)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a};
 export function get(id){
@@ -43,8 +44,9 @@ function placePhoto(c,p){
  c.translate(326+p.dx,383+p.dy);c.scale(sx,sy);c.drawImage(patch(p),-ox,-(top+end)*.5);c.restore();
 }
 export async function sampleStory(i){
- const img=await storyTile(i),[cx,top,width]=storyPortrait('story'+i,img),tile=surface(512),c=tile.getContext('2d');
+ const img=await storyTile(i),[cx,top,width]=storyPortrait(i===24?'hug':'story'+i,img),tile=surface(512),c=tile.getContext('2d');
  const cy=top+width*.665;
+ const stored=await cachedStory(i,img,cx,cy,width);if(stored)return stored;
  for(const ratio of [1.86,1.38]){
    const span=width*ratio;
    c.fillStyle='#e4e7ec';c.fillRect(0,0,512,512);
@@ -60,6 +62,7 @@ export async function sampleStory(i){
 export async function sampleFace(n){
  const img=await get('person'+n),canvas=surface(512),c=canvas.getContext('2d');
  c.fillStyle='#dae4ea';c.fillRect(0,0,512,512);c.drawImage(img,0,0,512,512);
+ const stored=await cachedFace(n,canvas);if(stored)return stored;
  try{return await analyze(canvas)}catch(e){
    const larger=surface(512),q=larger.getContext('2d');q.drawImage(canvas,43,121,426,391,0,0,512,512);
    return analyze(larger);
@@ -88,7 +91,7 @@ function recolor(ctx,h,meta){
  for(let i=0;i<d.length;i+=4){
    if(d[i+3]<12)continue;
    const y=Math.floor(i/4/w),x=i/4%w,r=d[i],g=d[i+1],b=d[i+2];
-   const helmet=cap&&y<top+(chin-top)*(.37+.15*Math.pow((x-cx)/(.5*hw),2))&&Math.abs(cx-x)<hw*.54;
+   const helmet=cap&&y<top+(chin-top)*(h.face>=5&&!h.photo?.29+.13*Math.pow((x-cx)/(.5*hw),2):.37+.15*Math.pow((x-cx)/(.5*hw),2))&&Math.abs(cx-x)<hw*.54;
    const t=helmet?limit((r-b-23)/51,0,1):dye&&y>chin*.72?limit((b-r-5)/23,0,1)*limit((b-g)/7,0,1):0;
    if(!t)continue;
    const rgb=helmet?cap:paint,l=helmet?.48*r+.44*g+.08*b:.16*r+.54*g+.3*b;
@@ -164,7 +167,7 @@ export function draw(canvas,res,{top=0,bottom=0,zoom=1,px=0,py=0}={}){
  const w=canvas.width,H=canvas.height,c=canvas.getContext('2d',{alpha:false}),{bg,bodies,cast}=res;
  c.imageSmoothingQuality='high';backdrop(c,bg,w,H);
  const n=bodies.length,stories=cast.map(h=>storyIndex(h.pose)>=0),collection=stories.some(Boolean);
- const room=cast[0].mascot?w-Math.min(w*.22,(H-top-bottom)*.35):w;
+ const room=cast[0].mascot&&cast[0].pose!=='hug'?w-Math.min(w*.22,(H-top-bottom)*.35):w;
  const order=n===3?[1,0,2]:n===2?[0,1]:[0];
  const widths=bodies.map((a,i)=>(stories[i]?a.width/a.height:.47)*(i?.90:1));
  const width=widths.reduce((a,b)=>a+b,0),base=Math.max(1,Math.min(H-top-bottom,room*(collection?.94/width:n===3?.71:n===2?1.04:1.87)));

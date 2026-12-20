@@ -1,5 +1,5 @@
-import {engine,sculpt} from '../sculpt.mjs?v=north3';
-import {split,options} from './parts.mjs?v=north2';
+import {engine,sculpt} from '../sculpt.mjs?v=polar1';
+import {split,options} from './parts.mjs?v=polar1';
 async function json(url){
  const r=await fetch(new URL(url,import.meta.url));
  if(!r.ok)throw Error('Данные для 3D пока недоступны. Обновите страницу.');
@@ -8,7 +8,7 @@ async function json(url){
 self.onmessage=async ({data:{h,photo}})=>{
  try{
  if(h.pose==='bear'){
-   const [{bear},lib]=await Promise.all([import('./bear.mjs'),engine()]);
+   const [{bear},lib]=await Promise.all([import('./bear.mjs?v=polar1'),engine()]);
    const full=bear(lib);
    self.postMessage({full},[full.vertices.buffer,full.triangles.buffer]);return;
  }

@@ -9,34 +9,30 @@
 <meta name="description" content="Выберите сюжет из жизни на Севере, примерьте форму и загрузите портрет. Создайте открытку или подготовьте 3D-фигурку для пробной печати.">
 <link rel="icon" type="image/svg+xml" href="./mark.svg">
 <link rel="preload" as="font" href="../assets/Manrope.ttf" type="font/ttf" crossorigin>
-<link rel="preload" as="image" href="art/north.webp">
-<link rel="preload" as="image" href="art/large.webp">
-<link rel="stylesheet" href="style.css?v=north2">
+<link rel="preload" as="image" href="art/forest.webp">
+<link rel="preload" as="image" href="art/hug.webp">
+<link rel="stylesheet" href="style.css?v=polar1">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="../#home" title="В мастерскую «Ажур»" aria-label="Вахта, вернуться в мастерскую Ажур"><img src="mark.svg" width="45" height="42" alt="">ВАХТА</a>
   <nav aria-label="Разделы">
     <button id="editorNav" aria-current="page"><i data-i="tune"></i>Конструктор</button>
-    <button id="shelf"><i data-i="users"></i>Мои герои <span id="count" hidden></span></button>
+    <button id="shelf" aria-label="Мои герои"><i data-i="users"></i><span class="shelfText">Мои герои</span> <span id="count" hidden></span></button>
     <a class="home" href="../#home"><i data-i="grid"></i>Мастерская</a>
   </nav>
   <div class="topActions">
-    <button class="iconOnly" id="help" aria-label="Справка" title="Как пользоваться"><i data-i="help"></i></button>
+    <button class="iconOnly" id="settings" aria-label="Дополнительные функции" aria-haspopup="dialog" title="Дополнительные функции"><i data-i="gear"></i></button>
     <button class="btn" id="save" title="Сохранить героя в этом браузере" aria-label="Сохранить"><i data-i="save"></i><span>Сохранить</span></button>
     <button class="btn primary" id="export"><i data-i="download"></i>Экспорт</button>
   </div>
 </header>
-<div class="companies">
-  <div class="companyBar" id="companyBar" role="group" aria-label="Компания"></div>
-  <div class="compactCo"><label for="company">Компания</label><div><select id="company"></select><i data-i="down"></i></div></div>
-</div>
 <main>
 <section id="stage" aria-label="Предпросмотр персонажа">
   <canvas id="scene" width="1280" height="950" aria-label="Персонаж на выбранном фоне"></canvas>
-  <canvas hidden id="model" tabindex="0" aria-label="Объёмная модель. Вращайте пальцем, мышью или клавишами со стрелками"></canvas>
+  <canvas hidden data-clear="true" id="model" tabindex="0" aria-label="Объёмная модель. Вращайте пальцем, мышью или клавишами со стрелками"></canvas>
   <div class="stageBar">
-    <div class="rail glass mode" role="group" aria-label="Вид"><button id="toScene" aria-pressed="true"><i data-i="picture"></i>Сцена</button><button id="to3d" aria-pressed="false"><i data-i="cube"></i>3D-фигурка</button></div>
+    <div class="rail glass mode" role="group" aria-label="Вид"><button id="toScene" aria-pressed="true"><i data-i="picture"></i>Иллюстрация</button><button id="to3d" aria-pressed="false"><i data-i="cube"></i>3D · 360°</button></div>
     <div class="rail glass timeline"><button id="undo" aria-label="Отменить" title="Отменить" disabled><i data-i="undo"></i></button><button id="redo" aria-label="Вернуть" title="Вернуть" disabled><i data-i="redo"></i></button></div>
     <button id="expand" class="glass iconOnly" aria-label="Развернуть сцену" title="Развернуть сцену"><i data-i="expand"></i></button>
   </div>
@@ -46,33 +42,30 @@
     <button id="zoomOut" aria-label="Отдалить" title="Отдалить"><i data-i="minus"></i></button>
     <button id="recenter" aria-label="Исходный вид" title="Исходный вид"><i data-i="center"></i></button>
   </div>
-  <button id="mascot" class="glass" title="Талисман, открытка и 3D-печать" aria-label="Талисман Северок"><img src="art/bear.webp" alt=""><span>Северок</span><i data-i="plus"></i></button>
-  <button id="crew" class="btn glass" aria-label="Бригада" title="Бригада"><i data-i="users"></i><span>Бригада</span></button>
-  <div class="places" id="places" role="group" aria-label="Локация"></div>
+  <button id="mascot" title="Северок · Фигурка, открытка и печать" aria-label="Талисман Северок" aria-haspopup="dialog"></button>
+  <button id="turntable" aria-label="Поворотная подставка" title="Поворотная подставка" class="glass btn" aria-haspopup="dialog"><i data-i="disks"></i>Подставка</button>
+  <button id="rotate" class="rail glass hint360"><i data-i="spin"></i><span>Вращать в 3D</span></button>
   <div class="rail glass views" hidden id="views" role="group" aria-label="Ракурсы">
     <button data-view="front">Спереди</button><button data-view="side">Сбоку</button><button data-view="back">Сзади</button><button data-view="face">Лицо</button>
   </div>
   <div hidden id="loading" class="notice" role="status"></div>
 </section>
 <aside id="controls" aria-label="Настройки героя">
-  <div class="panelTitle"><h1>Ваш герой</h1><button class="link" id="dice" title="Новый вариант без изменения имени и лица"><i data-i="dice"></i>Случайный</button></div>
-  <section id="printing" class="block" hidden>
-    <div class="line"><h2>Высота с подставкой</h2><output id="mm" for="height"></output></div>
-    <input type="range" min="80" max="180" step="5" value="120" id="height" aria-label="Высота фигурки с подставкой в мм">
-    <label class="tick"><input type="checkbox" id="explode">Показать разъём на шее</label>
-    <label class="tick"><input type="checkbox" id="mono">Без цвета, как в STL</label>
-    <p class="hint" id="dimensions"></p>
-    <div class="printActions"><button class="btn" id="quickHead">Голова · STL</button><button class="btn" id="quickBody">Корпус · STL</button></div>
+  <section class="identity identityTop">
+    <div><label for="company">Организация</label>
+     <div class="field"><i data-i="building"></i><select id="company"></select><i data-i="down"></i></div>
+    </div>
+    <div><label for="name">Имя героя</label>
+      <input type="text" id="name" placeholder="Ваше имя" maxlength="20" autocomplete="off">
+    </div>
   </section>
   <section class="block stories">
-    <div class="line"><h2>Сюжет</h2><button class="link" id="catalog"><i data-i="grid"></i>Все 24 сюжета</button></div>
-    <div class="strip" id="strip" aria-label="Быстрый выбор сюжета" role="group"></div>
-    <div class="line storyNav"><strong id="storyName" aria-live="polite"></strong><div>
-      <button id="prevStory" aria-label="Предыдущий сюжет"><i data-i="down"></i></button><span id="storyNum"></span><button id="nextStory" aria-label="Следующий сюжет"><i data-i="down"></i></button>
-    </div></div>
+    <div class="line"><h1>Сюжет</h1><span id="storyName" aria-live="polite"></span></div>
+    <div class="strip" id="strip" aria-label="Все сюжеты" role="group"></div>
   </section>
   <section class="block faceBlock">
-    <div class="line"><h2>Лицо</h2><button class="link" hidden id="adjust"><i data-i="crop"></i>Подправить</button></div>
+    <div class="line"><h2>Лицо</h2><button class="link more" aria-expanded="false" aria-controls="faces" id="allFaces"><span>Все 50</span><i data-i="down"></i></button></div>
+    <div class="portraitEdit"><button class="link" hidden id="adjust"><i data-i="crop"></i>Подправить</button></div>
     <div class="faces" role="group" aria-label="Выбор лица" id="faces"></div>
     <button class="btn up" id="upload"><i data-i="camera"></i><span>Загрузить своё фото</span></button>
     <input type="file" hidden id="imagefile" accept="image/jpeg,image/png,image/webp">
@@ -82,9 +75,35 @@
       <p class="hint">Оценка глубины по фото. При первом запуске загрузится ещё 27 МБ.</p>
     </div>
   </section>
+  <section class="block locations">
+    <div class="line"><h2>Фон</h2><button class="link more" id="allPlaces" aria-controls="places" aria-expanded="false"><span>Все 9</span><i data-i="down"></i></button></div>
+  <div class="places" id="places" role="group" aria-label="Локация"></div>
+  </section>
+</aside>
+</main>
+<dialog id="preferences" aria-labelledby="settingsTitle">
+  <div class="dialogHead"><h2 id="settingsTitle">Дополнительные функции</h2><button class="iconOnly" id="closeSettings" aria-label="Закрыть настройки"><i data-i="close"></i></button></div>
+  <div class="optionsBody">
+   <div class="shortcuts">
+    <button class="btn" id="standOption"><i data-i="disks"></i>Подставка</button>
+    <button class="btn" id="bearOption"><i data-i="cube"></i>Северок</button>
+      <button id="crew" class="btn" aria-label="Бригада" title="Бригада"><i data-i="users"></i><span>Бригада</span></button>
+
+    <button class="btn" id="catalog"><i data-i="grid"></i>Поиск сюжета</button>
+    <button class="btn" id="dice"><i data-i="dice"></i>Случайный</button>
+        <button class="btn" id="help" aria-label="Справка" title="Как пользоваться"><i data-i="help"></i>Справка</button>
+
+   </div>
+  <section id="printing" class="block">
+    <div class="line"><h2>Высота фигурки</h2><output id="mm" for="height"></output></div>
+    <input type="range" min="80" max="180" step="5" value="120" id="height" aria-label="Высота фигурки с подставкой в мм">
+    <label class="tick"><input type="checkbox" id="explode">Показать разъём на шее</label>
+    <label class="tick"><input type="checkbox" id="mono">Без цвета, как в STL</label>
+    <p class="hint" id="dimensions"></p>
+    <div class="printActions"><button class="btn" id="quickHead">Голова · STL</button><button class="btn" id="quickBody">Корпус · STL</button></div>
+  </section>
+
   <section class="block identity">
-    <label for="name">Имя или прозвище</label>
-    <input type="text" id="name" placeholder="Например, Михалыч" maxlength="20" autocomplete="off">
     <label for="job">Профессия</label>
     <div class="field"><i data-i="case"></i><select id="job"></select><i data-i="down"></i></div>
     <input hidden type="text" maxlength="42" id="otherJob" placeholder="Ваша профессия" aria-label="Название профессии">
@@ -101,12 +120,13 @@
     <button class="btn brief" id="brief"><i data-i="spark"></i>Собрать по описанию</button>
     <button class="iconOnly btn" id="reset" title="Начать заново" aria-label="Начать заново"><i data-i="reset"></i></button>
   </div>
-</aside>
-</main>
+
+  </div>
+</dialog>
 <dialog id="modal" aria-labelledby="title"><div class="dialogHead"><h2 id="title"></h2><button id="close" class="iconOnly" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="inner"></div></dialog>
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=north3"></script>
+<script type="module" src="app.mjs?v=polar1"></script>
 </body>
 </html>

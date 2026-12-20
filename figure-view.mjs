@@ -27,7 +27,10 @@ export function render(mesh,w,h,view) {
   const {vertices:v,triangles:t,norm,flat,face}=mesh;
   const {yaw,pitch,zoom,focus,material,pixels,fast}=view;
   const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const mid=focus?(mesh.faceZ??85.7):mesh.maxZ*.5,scale=focus?Math.min(h/43,w/35):Math.min(h/(mesh.maxZ+14),w/64)*zoom;
+  const floor=mesh.minZ||0;
+  const mid=focus?(mesh.faceZ??85.7):(mesh.maxZ+floor)*.5;
+  const width=Math.max(mesh.centerX?76:64,(mesh.dims?.[0]||0)+8);
+  const scale=focus?Math.min(h/43,w/35):Math.min(h/(mesh.maxZ-floor+14),w/width)*zoom;
   const base=finishes[material],br=base[0],bg=base[1],bb=base[2];
   const screen=new Float32Array(v.length),light=new Float32Array(v.length/3);
   const out=new Uint8ClampedArray(w*h*4),zbuf=new Float32Array(w*h).fill(-1000);
@@ -37,7 +40,8 @@ export function render(mesh,w,h,view) {
     return .57+.12*y+k*.58+.25*clamp(x*.75+y*.45-z*.43)+.13*Math.pow(clamp(-x*.27+y*.36+z*.89),16);
   };
   for(let i=0;i<v.length;i+=3){
-    const x=v[i]*co+v[i+1]*si,d=v[i]*si-v[i+1]*co,z=v[i+2]-mid;
+    const x0=v[i]-(focus?0:mesh.centerX||0);
+    const x=x0*co+v[i+1]*si,d=x0*si-v[i+1]*co,z=v[i+2]-mid;
     screen[i]=w*.5+x*scale;screen[i+1]=h*.49-(z*cp-d*sp)*scale;screen[i+2]=d*cp+z*sp;
     light[i/3]=shine(norm[i],norm[i+1],norm[i+2]);
   }
@@ -94,11 +98,11 @@ export function render(mesh,w,h,view) {
       out[k]*=g;out[k+1]*=g;out[k+2]*=g;
     }
   }
-  return {out,scale,shadowY:h*.49+mid*scale*cp};
+  return {out,scale,shadowY:h*.49+(mid-floor)*scale*cp};
 }
 export function makeViewer(canvas) {
   const state={yaw:.22,pitch:.115,zoom:1,focus:false,material:'paint',colored:true};
-  let mesh,pointer,frame,finish,changed=()=>{};
+  let mesh,frame,finish,changed=()=>{};
   const ctx=canvas.getContext('2d',{alpha:true}),buffer=document.createElement('canvas'),layer=buffer.getContext('2d');
   function paint(fast=false){
     if(!mesh||!canvas.clientWidth||!canvas.clientHeight)return;
@@ -110,7 +114,8 @@ export function makeViewer(canvas) {
     layer.putImageData(new ImageData(out,w,h),0,0);
     const bg=ctx.createLinearGradient(0,0,0,h);
     bg.addColorStop(0,'#d7e2ed');bg.addColorStop(.83,'#f2f6f9');bg.addColorStop(1,'#e3eaf1');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    if(canvas.dataset.clear==='true')ctx.clearRect(0,0,w,h);
+    else{ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)}
     if(!state.focus){
       ctx.save();ctx.translate(w*.5+scale*1.7,shadowY);ctx.scale(scale,scale*(.155+Math.abs(Math.sin(state.pitch))*.35));
       const g=ctx.createRadialGradient(0,0,3,0,0,36);g.addColorStop(0,'#46271670');g.addColorStop(.63,'#5b39252c');g.addColorStop(1,'#71422400');ctx.fillStyle=g;ctx.fillRect(-37,-37,74,74);ctx.restore();
@@ -132,25 +137,37 @@ export function makeViewer(canvas) {
     state.pitch=val==='home'?.115:0;
     sync();
   }
+  const fingers=new Map();
+  function spacing(){
+    const [a,b]=fingers.values();
+    return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
+  }
   canvas.onpointerdown=e=>{
     if(!mesh||e.button!==0)return;
-    canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    canvas.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   };
   canvas.onpointermove=e=>{
-    if(e.pointerId!==pointer?.id)return;
-    state.yaw+=(e.clientX-pointer.x)*.012;state.pitch=clamp(state.pitch+(e.clientY-pointer.y)*.009,-1.47,1.47);
-    pointer.x=e.clientX;pointer.y=e.clientY;draw(true);
+    const pointer=fingers.get(e.pointerId);if(!pointer)return;
+    const span=spacing();
+    if(fingers.size===1){
+      state.yaw+=(e.clientX-pointer.x)*.012;
+      state.pitch=clamp(state.pitch+(e.clientY-pointer.y)*.009,-1.47,1.47);
+    }
+    pointer.x=e.clientX;pointer.y=e.clientY;
+    if(span>0){state.focus=false;state.zoom=clamp(state.zoom*spacing()/span,.58,2.9)}
+    draw(true);
   };
-  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(pointer?.id===e.pointerId){pointer=null;draw()}};
+  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(fingers.delete(e.pointerId))draw()};
   canvas.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
     e.preventDefault();if(e.key==='Home')return preset('home');
     state.yaw+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;
     state.pitch=clamp(state.pitch+(e.key==='ArrowUp')*.11-(e.key==='ArrowDown')*.11,-1.47,1.47);draw();
   };
-  function zoom(k){state.focus=false;state.zoom=clamp(state.zoom*k,.64,2);draw();changed(state)}
+  function zoom(k){state.focus=false;state.zoom=clamp(state.zoom*k,.58,2.9);draw();changed(state)}
   canvas.addEventListener('wheel',e=>{if(state.focus)return;e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-150,150)*.0015));},{passive:false});
   const observer=new ResizeObserver(()=>draw());observer.observe(canvas);
-  return {draw,paint,preset,zoom,destroy(){observer.disconnect();cancelAnimationFrame(frame);clearTimeout(finish);mesh=undefined},onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
+  return {draw,paint,preset,zoom,turn(radians){state.yaw+=radians;draw(true)},destroy(){observer.disconnect();cancelAnimationFrame(frame);clearTimeout(finish);mesh=undefined},onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
 }
 

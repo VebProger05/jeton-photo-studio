@@ -1,13 +1,13 @@
-import {get,draw,resources,surface,png} from './art.mjs?v=north2';
-import {companies} from './catalog.mjs';
-import {title} from './data.mjs?v=north2';
-import {dye} from './model.mjs?v=north2';
-import {prepare,render} from '../figure-view.mjs?v=north2';
+import {get,draw,resources,surface,png} from './art.mjs?v=polar1';
+import {companies} from './catalog.mjs?v=polar1';
+import {title} from './data.mjs?v=polar1';
+import {dye} from './model.mjs?v=polar1';
+import {prepare,render} from '../figure-view.mjs?v=polar1';
 import {texture} from '../figure-files.mjs';
 import {zipSync} from '../vendor/solid/fflate.mjs';
 
 export async function preload(h){
- const [r,bear]=await Promise.all([resources(h),h.mascot?get('bear'):null]);
+ const [r,bear]=await Promise.all([resources(h),h.mascot&&h.pose!=='hug'?get('bear'):null]);
  return {...r,bear};
 }
 export function arrange(canvas,r,options){

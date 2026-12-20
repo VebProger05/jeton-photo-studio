@@ -1,25 +1,27 @@
-import {restoreStory} from './story-art.mjs';
-import {byPose} from './catalog.mjs';
-import {decode,sampleStory,sampleFace,png,surface,get,backdrop} from './art.mjs?v=north2';
+import {restoreStory} from './story-art.mjs?v=polar1';
+import {byPose} from './catalog.mjs?v=polar1';
+import {decode,sampleStory,sampleFace,png,surface,get,backdrop} from './art.mjs?v=polar1';
 import {palette,inkId} from '../workwear.mjs';
-import {prepare,render} from '../figure-view.mjs?v=north2';
+import {prepare,render} from '../figure-view.mjs?v=polar1';
 import {texture,stl,mf} from '../figure-files.mjs';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
 import {enhance} from './portrait-detail.mjs';
-import {note} from './parts.mjs?v=north2';
-import {coats,hats,title} from './data.mjs?v=north2';
+import {note} from './parts.mjs?v=polar1';
+import {coats,hats,title} from './data.mjs?v=polar1';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function dye(h){
  const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);
  for(const [k,f] of [['coat',1.25],['dark',.73],['jeans',.99],['piping',1.6],['knee',.58]]){
  palette[inkId(k)]=body.map(n=>Math.min(Math.round(n*f),255))}
  palette[inkId('cap')]=toRgb(hats[h.hat][1]);
- palette[inkId('hair')]=h.face===2&&!h.photo?[138,135,125]:[57,38,32];
+ const skin=!h.photo&&({12:[113,71,54],39:[112,73,56],43:[175,113,80],33:[175,118,90],10:[178,118,88]})[h.face]||[202,149,116];
+ palette[inkId('skin')].splice(0,3,...skin);
+ palette[inkId('hair')]=!h.photo&&[2,7,14,16,23,25,31,39,47,48].includes(h.face)?[138,135,125]:!h.photo&&[5,13,17,21,26,32,34,35,44].includes(h.face)?[144,85,47]:[57,38,32];
 }
 export function prepareBear(signal){
  return new Promise((ok,no)=>{
    signal.throwIfAborted();
-   const w=new Worker(new URL('print-worker.mjs?v=north3',import.meta.url),{type:'module'});
+   const w=new Worker(new URL('print-worker.mjs?v=polar1',import.meta.url),{type:'module'});
    const done=()=>{w.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel)};
    const cancel=()=>{done();no(new DOMException('Cancelled','AbortError'))};
    const error=()=>{done();no(Error('Не удалось собрать талисман. Обновите страницу и повторите попытку.'))};
@@ -48,7 +50,7 @@ export async function prepare3D(h,signal,report){
  signal.throwIfAborted();
  report('Собираем корпус и голову…');
  const result=await new Promise((ok,no)=>{
- const w=new Worker(new URL('print-worker.mjs?v=north3',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('print-worker.mjs?v=polar1',import.meta.url),{type:'module'});
  const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
  const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
  const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};
@@ -86,7 +88,7 @@ async function encoder(){
  return (await codec).createH264MP4Encoder();
 }
 export async function video(model,h,message,seconds,progress,signal){
- const bg=await get(h.place),m=prepare(model.full),pixels=texture(m,'paint'),size=720;
+ dye(h);const bg=await get(h.place),m=prepare(model.full),pixels=texture(m,'paint'),size=720;
  const canvas=surface(size),layer=surface(444,560),ctx=canvas.getContext('2d',{willReadFrequently:true}),frames=seconds*20;
  const c=layer.getContext('2d'),codec=await encoder();dye(h);
  try{

@@ -25,15 +25,16 @@ const frames=[
  [[22,514,381,1002],[188,576,53,52,-6,.13],[182,541,75,39,-16],[[220,649,27,18,11],[125,638,19,19],[192,535,35,18,-1,1]]],
  [[405,513,742,1002],[506,573,54,57,-9,.15],[500,542,74,38,-17],[[549,640,34,17,-4],[447,635,16,18],[507,534,35,17,-2,1]]],
  [[766,516,1136,1001],[930,650,64,65,-19,.19],[912,608,96,53,-22],[[868,711,22,22,-17],[928,599,42,22,-10,1]]],
- [[1159,522,1517,1002],[1345,596,57,51,-5,.16],[1343,551,78,45,-5],[[1341,663,42,21,16],[1245,594,20,18,-24],[1360,553,35,21,4,1]]]
+ [[1159,522,1517,1002],[1345,596,57,51,-5,.16],[1343,551,78,45,-5],[[1341,663,42,21,16],[1245,594,20,18,-24],[1360,553,35,21,4,1]]],
+ [[0,0,1074,1465],[423,193,159,157,0,.015],[422,67,235,125,0],[[428,87,60,52,0,1]]]
 ];
 const tiles=new Map(),sheets=new Map();
 const clamp=t=>Math.max(0,Math.min(1,t));
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const angle=deg=>deg*Math.PI/180;
-export const storyIndex=pose=>/^story(?:[0-9]|1[0-9]|2[0-3])$/.test(pose)?Number(pose.slice(5)):-1;
+export const storyIndex=pose=>pose==='hug'||pose==='story24'?24:/^story(?:[0-9]|1[0-9]|2[0-3])$/.test(pose)?Number(pose.slice(5)):-1;
 function load(i){
- const id=i===0?'large':'set'+(i<6?1:i<12?2:i<16?3:4);
+ const id=i===24?'hug':i===0?'large':'set'+(i<6?1:i<12?2:i<16?3:4);
  if(!sheets.has(id)){
   const p=new Promise((ok,no)=>{
    const img=new Image();
@@ -143,7 +144,7 @@ export async function storyTile(i){
   const task=(async()=>{
    const img=await load(i),[[x,y,r,b]]=frames[i],w=r-x,h=b-y;
    const tile=canvas(w,h),ctx=tile.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(img,x,y,w,h,0,0,w,h);isolate(ctx,i);return tile;
+   ctx.drawImage(img,x,y,w,h,0,0,w,h);if(i!==24)isolate(ctx,i);return tile;
   })();
   tiles.set(i,task);task.catch(()=>tiles.delete(i));
  }
@@ -162,7 +163,7 @@ function region(d,w,h,x0,y0,[cx,cy,W,H,a=0],fn){
  }
 }
 const hardHats=[[1.14,.52,.07],null,[1.12,.84,.08],[.13,.35,.77],[.96,.13,.11]];
-const monograms={rosneft:'РН',surgut:'СНГ',lukoil:'ЛК',novatek:'НТ',gazneft:'ГПН',transgas:'ТГ',transneft:'ТН'};
+const monograms={gsp:"ГСП",rosneft:'РН',surgut:'СНГ',lukoil:'ЛК',novatek:'НТ',gazneft:'ГПН',transgas:'ТГ',transneft:'ТН'};
 export const suitTones=[null,[2.94,1.15,.18],[.54,1.32,1.16],[.84,.91,1.02],[2.46,.42,.46],[3.04,2.19,.21],[.16,1.73,1.83]];
 function dress(c,i,h){
  const [[x0,y0],,hat,marks]=frames[i],{width:w,height:H}=c.canvas;
@@ -247,7 +248,7 @@ function portrait(c,i,head,mx,scale,custom){
 }
 export async function storyActor(h,head,mx){
  const i=storyIndex(h.pose),tile=await storyTile(i);
- const scale=head&&i!==0?2:1;
+ const scale=head&&i!==0&&i!==24?2:1;
  const a=canvas(tile.width,tile.height),c=a.getContext('2d',{willReadFrequently:true});
  c.drawImage(tile,0,0);dress(c,i,h);
  if(!head)return a;

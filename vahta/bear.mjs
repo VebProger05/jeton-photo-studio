@@ -2,13 +2,19 @@
 // Pigment IDs are retained across all unions, including the face and paw pads.
 import {inkId} from '../workwear.mjs';
 
-export function bear(lib) {
+// In the paired pose, pass the individual coloured solids to the same union
+// as the figure. The cub's helmet stays below the detachable head joint.
+export function bear(lib,mount=null) {
   const {Manifold:M,Mesh}=lib;
   const {sin,cos,PI,abs,sign}=Math;
   const solids=[],inks=new Map();
   let head=false;
   function add(c,obj){
-    if(head)obj=obj.translate([0,0,-67]).rotate([-5,10,0]).translate([.59,-.23,67.28]);
+    if(head)obj=obj.translate([0,0,-67]).rotate(mount?[-3,-7,-4]:[-5,10,0]).translate([.59,-.23,67.28]);
+    if(mount){
+      mount(c,obj.scale([.73,.73,.73]).translate([26.6,-4.85,5.38]));
+      return;
+    }
     const m=obj.asOriginal();
     solids.push(m);inks.set(m.originalID(),inkId(c));
   }
@@ -40,12 +46,14 @@ export function bear(lib) {
     add(c,orient?orient(m):m);
   }
   // Dark plinth, a bronze rim, and an irregular bank of wind-blown snow.
-  form('base',[[0,23.7],[.53,24.3],[1.12,24.35],[1.64,23.95],[4.52,23.95],[5.05,23.18]],1,88);
-  form('trim',[[3.27,23.84],[3.58,24.2],[4.02,24.2],[4.34,23.81]],1,88);
-  form('white',[[4.59,21.86],[5.05,22.92],[5.72,22.88],[6.72,21.78],[7.14,19.81],[7.39,14.5]],1,84);
-  for(let i=0;i<19;i++){
-    const a=i*2*PI/19;
-    oval('white',19.5*cos(a),19.5*sin(a),6.02+.31*cos(3*a),3.42+.48*sin(7*a),3.02+.71*cos(5*a),1.48+.53*sin(3*a),24);
+  if(!mount){
+    form('base',[[0,23.7],[.53,24.3],[1.12,24.35],[1.64,23.95],[4.52,23.95],[5.05,23.18]],1,88);
+    form('trim',[[3.27,23.84],[3.58,24.2],[4.02,24.2],[4.34,23.81]],1,88);
+    form('white',[[4.59,21.86],[5.05,22.92],[5.72,22.88],[6.72,21.78],[7.14,19.81],[7.39,14.5]],1,84);
+    for(let i=0;i<19;i++){
+      const a=i*2*PI/19;
+      oval('white',19.5*cos(a),19.5*sin(a),6.02+.31*cos(3*a),3.42+.48*sin(7*a),3.02+.71*cos(5*a),1.48+.53*sin(3*a),24);
+    }
   }
 
   // Rounded boots with layered soles and laces, tucked trousers and safety tape.
@@ -114,19 +122,31 @@ export function bear(lib) {
     else form('dark',path([[.863,s-.41],[.88,s+.15],[.98,s+.05],[1.02,s-.61]]),1,32,orient);
     add('coat',ball(p,r,36));
   }
-  const shoulder=[-12.13,.24,46.95],elbow=[-21.46,-1.93,43.36],wrist=[-24.95,-6.61,55.53];
-  sleeve(shoulder,elbow,6.35,5.65,false);
-  sleeve(elbow,wrist,5.85,4.35);
-  stroke('dark',[-24.51,-6.27,54.34],wrist,[4.73,4.76,1.64],[4.51,4.61,1.57]);
-  oval('white',-24.94,-7.17,59.07,4.36,3.89,5.62,40,5);
-  oval('sole',-24.94,-10.74,59.19,2.42,.77,1.97,28);
-  for(let i=-1;i<2;i++){
-    const x=-24.72+i*2.84,z=63.16-.84*abs(i);
-    oval('white',x,-7.64,z,1.88,2.49,2.67,28,10*i);
-    oval('sole',x,-9.93,z+.38,.97,.64,1.12,24,10*i);
+  if(mount){
+    // Wrap the near paw over the person's jacket, and keep the other paw
+    // just in front of the gloved hand that rests on the cub's shoulder.
+    const elbow=[-19.89,-5.97,44.17],wrist=[-26.98,-6.67,51.21];
+    sleeve([-11.77,-1.99,47.01],elbow,6.11,5.69);
+    sleeve(elbow,wrist,5.75,4.46,false);
+    oval('white',-28.79,-6.57,52.57,5.74,3.63,4.38,40,-16);
+    for(let i=-1;i<=1;i++)
+      oval('white',-32.43+i*.67,-7.86,53.78+i*2.21,2.86,2.67,1.76,32,-19);
+    oval('white',-27.41,-7.54,55.88,2.17,2.21,2.89,28,13);
+  }else{
+    const shoulder=[-12.13,.24,46.95],elbow=[-21.46,-1.93,43.36],wrist=[-24.95,-6.61,55.53];
+    sleeve(shoulder,elbow,6.35,5.65,false);
+    sleeve(elbow,wrist,5.85,4.35);
+    stroke('dark',[-24.51,-6.27,54.34],wrist,[4.73,4.76,1.64],[4.51,4.61,1.57]);
+    oval('white',-24.94,-7.17,59.07,4.36,3.89,5.62,40,5);
+    oval('sole',-24.94,-10.74,59.19,2.42,.77,1.97,28);
+    for(let i=-1;i<2;i++){
+      const x=-24.72+i*2.84,z=63.16-.84*abs(i);
+      oval('white',x,-7.64,z,1.88,2.49,2.67,28,10*i);
+      oval('sole',x,-9.93,z+.38,.97,.64,1.12,24,10*i);
+    }
+    oval('white',-21.33,-8.1,59.09,1.83,2.26,2.78,28,29);
+    oval('sole',-20.99,-10.1,59.54,.85,.58,1.1,20,29);
   }
-  oval('white',-21.33,-8.1,59.09,1.83,2.26,2.78,28,29);
-  oval('sole',-20.99,-10.1,59.54,.85,.58,1.1,20,29);
   sleeve([12.65,.11,46.65],[19.05,.26,39.51],6.22,5.87);
   sleeve([19.05,.26,39.51],[19.47,-4.53,31.61],5.88,4.39,false);
   oval('white',19.26,-5.79,29.63,4.21,4.16,5.13,36,9);
@@ -179,6 +199,7 @@ export function bear(lib) {
   for(const k of [-1,0,1])oval('orange',k*5.52,-.03,79.71,1.44,14.37-abs(k)*.78,9.72-abs(k)*.77,48);
 
 
+  if(mount)return;
   const merged=M.union(solids).simplify(.008);
   if(merged.status()!=='NoError'||merged.isEmpty())throw Error('Не удалось собрать талисман.');
   const shells=merged.decompose().sort((a,b)=>b.volume()-a.volume());

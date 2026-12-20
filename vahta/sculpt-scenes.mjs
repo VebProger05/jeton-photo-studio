@@ -26,6 +26,14 @@ export function storyScene(id,{M,S,mark,garment,oval,board,tube}) {
   // The oval cornice expands the usable surface of the nameplate for deep sets.
   const seated=[2,5,13,18].includes(id),kneeling=[9,17,22].includes(id);
   const wide=seated||kneeling||[3,12,14,15,16,19,20,21,23].includes(id);
+  if(id==='hug'){
+    arm(-1,[-20.39,-1.22,53.96],[-12.18,-7.32,46.81],false);
+    arm(1,[25.78,9.76,54.91],[38.08,-5.48,42.11]);
+    snow(22.92,3.24,10.57,12.7,9.21,2.36);
+    snow(-12,3.67,10.49,6.5,6.21,1.83);
+    snow(1.35,6.56,10.77,11.6,5.24,1.64);
+    return {arms,legs};
+  }
   const w=wide?30.24:28.16,d=seated||kneeling?23.65:wide?19.72:19.12;
   mark('base');garment([[7.91,w-5,d-3],[9.12,w-.48,d-.48],[9.45,w,d],[10.48,w,d],[10.81,w-.47,d-.47]],76,.88);
   mark('trim');garment([[9.37,w-.09,d-.09],[9.52,w+.31,d+.31],[9.86,w+.31,d+.31],[10,w-.1,d-.1]],91,.88);

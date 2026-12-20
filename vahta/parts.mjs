@@ -1,4 +1,4 @@
-import {helmetFor} from './catalog.mjs';
+import {helmetFor} from './catalog.mjs?v=polar1';
 // Both parts keep the assembled scale. The collar ends below z=73.2.
 export const CUT=73.33,PIN=2.26,DEPTH=3.13,GAP=.21;
 export function split(lib,mesh){
@@ -12,7 +12,7 @@ export function split(lib,mesh){
  const pieces=solid.decompose().sort((a,b)=>b.volume()-a.volume());
  if(solid.status()!=='NoError'||!pieces.length||pieces.slice(1).some(t=>t.volume()>.001))throw Error('Не удалось отделить голову. Измените позу или портрет.');
  const m=pieces[0].translate([0,0,-offset]).getMesh();
- return {vertices:m.vertProperties,triangles:m.triVerts,maxZ:mesh.maxZ};
+ return {vertices:m.vertProperties,triangles:m.triVerts,maxZ:mesh.maxZ,centerX:offset?0:mesh.centerX};
  };
  return {head:result(top.subtract(cylinder(PIN+GAP,DEPTH+.34)),CUT),body:result(bot.add(cylinder(PIN,DEPTH)),0)};
 }
@@ -25,7 +25,7 @@ export function explode({head,body}){
  vertices.set(body.vertices);vertices.set(head.vertices,split);
  for(let i=split+2;i<vertices.length;i+=3)vertices[i]+=CUT+gap;
  triangles.set(body.triangles);triangles.set(head.triangles.map(n=>n+split/3),body.triangles.length);
- return {vertices,triangles,maxZ:head.maxZ+gap};
+ return {vertices,triangles,maxZ:head.maxZ+gap,centerX:body.centerX};
 }
 export function note(height,m){
  const f=x=>(x*height/102).toFixed(2).replace('.',',');

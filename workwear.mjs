@@ -1,4 +1,4 @@
-import {storyScene} from './vahta/sculpt-scenes.mjs';
+import {storyScene} from './vahta/sculpt-scenes.mjs?v=pair1';
 // Millimetres at nominal size. Colours survive boolean operations by original ID.
 export const pigments={
   base:[33,48,68], trim:[203,166,107], name:[250,217,154], boot:[40,45,54], sole:[24,31,42],
@@ -22,8 +22,8 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     mark(c);
     garment([[z,rx-.23,ry-.25,x,y],[z+.23,rx,ry,x,y],[z+h-.23,rx,ry,x,y],[z+h,rx-.24,ry-.23,x,y]],n,.85)
   }
-  const story=/^story(\d+)$/.exec(gear);
-  const props=story?storyScene(+story[1],{M,S,mark,garment,oval,board,tube}):null;
+  const story=gear==='hug'?'hug':/^story(\d+)$/.exec(gear)?.[1];
+  const props=story?storyScene(story==='hug'?story:+story,{M,S,mark,garment,oval,board,tube}):null;
   for(const s of [-1,1]){
     if(props?.legs.has(s))continue;
     let x=s*6.23;
@@ -104,6 +104,16 @@ export function band(M,S,mark,garment,oval,box,slice,{clothes,gear}){
     sleeve(a,b,[[0,5.11],[.31,5.34],[.39,5.16],[.42,5.56,shirt?main:seam],[.62,5.55,shirt?main:'strip'],[.67,5.1],[.84,5.37],[1,4.89]]);
     sleeve(b,hand,[[0,4.86],[.19,5.12],[.36,4.62],[.41,4.99],[.58,4.91,shirt?main:'strip'],[.62,4.56],[.69,4.54],[.79,4.06,seam]]);
     const hc=shirt||props?.bare?'skin':'glove';
+    if(gear==='hug'&&s===1){
+      const [x,y,z]=hand;
+      tube(hc,lerp(b,hand,.72),hand,3.13,3.43);
+      for(let j=0;j<4;j++){
+        const dx=(j-1.5)*1.43;
+        tube(hc,[x+dx,y-1.11,z-.26],[x+dx+.36,y-3.95,z-3.69+.53*Math.abs(j-1)],1.12,.94);
+      }
+      tube(hc,[x-1.76,y-1.17,z+.7],[x-3.6,y-2.83,z-.98],1.37,1.12);
+      continue;
+    }
     mark(hc);oval(...hand,3.32,3.17,3.84,28,flex?5:28*s);
     const [hx,hy,hz]=hand;
     if(wave){
