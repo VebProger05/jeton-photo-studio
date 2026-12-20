@@ -18,7 +18,12 @@ export const jobs={
  rigger:['Монтажник','hammer','north',1,2,/монтаж|строител(?!ьн)/],
  other:['Другая профессия','cross','north',0,0,/a^/]
 };
-export const initial=()=>({name:'Михалыч',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gsp',companyText:'',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
+export const dedications=[
+ 'Держим слово. Работаем на максимуме. Стремимся вперёд.',
+ 'Спасибо за высокий профессионализм и добросовестное отношение к работе'
+];
+export const standDefaults=()=>({standName:'',standSite:'Уренгойское НГКМ',standNote:dedications[0]});
+export const initial=()=>({...standDefaults(),name:'Михалыч',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gsp',companyText:'ГАЗСТРОЙПРОМ 2027',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
 export const outfit=p=>['cook','weld'].includes(p)?p:'winter';
 export const title=h=>h.job==='other'?h.otherJob.trim()||'Вахтовик':jobs[h.job][0];
 export function role(job){const [,pose,place,tint,hat]=jobs[job];return job==='other'?{job}:{job,pose,place,tint,hat}}
@@ -51,14 +56,18 @@ function validatePhoto(p){
  if(!valid||p.points[10][1]-p.points[152][1]<25||p.points[454][0]-p.points[234][0]<15)throw Error('Повреждены данные портрета.');
  return {points:p.points,rgba:p.rgba,dx:limit(+p.dx||0,-45,45),dy:limit(+p.dy||0,-45,45),zoom:limit(+p.zoom||100,75,135)};
 }
-export const companyLimit=64;
+export const companyLimit=65,noteLimit=105;
 export const companyLine=text=>String(text||'').trim().normalize('NFC').replace(/\s+/gu,' ');
 export function clean(h,nested=false){
  if(!h||!Object.hasOwn(poses,h.pose)||!Object.hasOwn(jobs,h.job)||!Object.hasOwn(places,h.place)||typeof h.name!=='string')throw Error('Не удалось прочитать героя.');
- const companyText=companyLine(h.companyText);
- if(companyText.length>companyLimit)throw Error('На нижнем диске допускается до '+companyLimit+' знаков.');
+ const engravings={...standDefaults(),companyText:''};
+ for(const k of Object.keys(engravings)){
+   const value=companyLine(h[k]??engravings[k]);
+   if(Array.from(value).length>(k==='standNote'?noteLimit:companyLimit))throw Error('Слишком длинная надпись на подставке.');
+   engravings[k]=value;
+ }
  const index=k=>Number.isInteger(k)&&k>=0&&k<=4?k:0;
- return {name:h.name.trim().slice(0,20),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,companyText,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
+ return {name:h.name.trim().slice(0,20),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,...engravings,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
 }
 let database;
 function db(){

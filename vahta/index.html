@@ -11,7 +11,8 @@
 <link rel="preload" as="font" href="../assets/Manrope.ttf" type="font/ttf" crossorigin>
 <link rel="preload" as="image" href="art/forest.webp">
 <link rel="preload" as="image" href="art/hug.webp">
-<link rel="stylesheet" href="style.css?v=ring2">
+<link rel="stylesheet" href="style.css?v=gift3">
+<link rel="stylesheet" href="guide.css?v=gift3">
 </head>
 <body>
 <header class="top">
@@ -42,7 +43,7 @@
     <button id="zoomOut" aria-label="Отдалить" title="Отдалить"><i data-i="minus"></i></button>
     <button id="recenter" aria-label="Исходный вид" title="Исходный вид"><i data-i="center"></i></button>
   </div>
-  <button id="mascot" title="Северок · Фигурка, открытка и печать" aria-label="Талисман Северок" aria-haspopup="dialog"></button>
+  <button id="mascot" title="Спросить Северка" aria-label="Северок · Помощник" aria-haspopup="dialog"></button>
   <button id="turntable" aria-label="Поворотная подставка" title="Поворотная подставка" class="glass btn" aria-haspopup="dialog"><i data-i="disks"></i>Подставка</button>
   <button id="rotate" class="rail glass hint360"><i data-i="spin"></i><span>Вращать в 3D</span></button>
   <div class="rail glass views" hidden id="views" role="group" aria-label="Ракурсы">
@@ -60,7 +61,7 @@
     </div>
   </section>
   <section class="block stories">
-    <div class="line"><h1>Сюжет</h1><span id="storyName" aria-live="polite"></span></div>
+    <div class="line"><h1>Сюжет</h1><span id="storyName" aria-live="polite"></span><button class="link more" id="allStories" aria-expanded="false" aria-controls="strip"><span>Все 25</span><i data-i="down"></i></button></div>
     <div class="strip" id="strip" aria-label="Все сюжеты" role="group"></div>
   </section>
   <section class="block faceBlock">
@@ -79,6 +80,10 @@
     <div class="line"><h2>Фон</h2><button class="link more" id="allPlaces" aria-controls="places" aria-expanded="false"><span>Все 9</span><i data-i="down"></i></button></div>
   <div class="places" id="places" role="group" aria-label="Локация"></div>
   </section>
+  <section class="block season">
+    <div class="line"><h2>Новогодние открытки</h2><button class="link more" id="holiday">Открыть <i data-i="picture"></i></button></div>
+    <div class="seasonRow" id="cardsRow"></div>
+  </section>
 </aside>
 </main>
 <dialog id="preferences" aria-labelledby="settingsTitle">
@@ -96,7 +101,7 @@
    </div>
   <section id="printing" class="block">
     <div class="line"><h2>Высота фигурки</h2><output id="mm" for="height"></output></div>
-    <input type="range" min="80" max="180" step="5" value="120" id="height" aria-label="Высота фигурки с подставкой в мм">
+    <input type="range" min="80" max="180" step="5" value="120" id="height" aria-label="Высота фигурки без поворотной подставки в мм">
     <label class="tick"><input type="checkbox" id="explode">Показать разъём на шее</label>
     <label class="tick"><input type="checkbox" id="mono">Без цвета, как в STL</label>
     <p class="hint" id="dimensions"></p>
@@ -127,6 +132,6 @@
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=ring2"></script>
+<script type="module" src="app.mjs?v=gift3"></script>
 </body>
 </html>

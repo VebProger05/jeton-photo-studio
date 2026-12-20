@@ -1,7 +1,9 @@
 import {mountMascot} from './mascot.mjs?v=polar1';
-import {prepareStand,standPreview,standZip} from './stand.mjs?v=ring2';
+import {openStand} from './pedestal.mjs?v=gift3';
+import {openHoliday,holidayTiles} from './holiday.mjs?v=gift3';
+import {openGuide} from './guide.mjs?v=gift3';
 import {icons,icon} from './icons.mjs?v=polar1';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,companyLimit,companyLine} from './data.mjs?v=ring2';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=gift3';
 import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=polar1';
 import {makeViewer} from '../figure-view.mjs?v=polar1';
 import {explode} from './parts.mjs?v=polar1';
@@ -205,7 +207,7 @@ function fold(id,trigger,n,text){
  };
  return update;
 }
-const showFaces=fold('faces','allFaces',10,'Все 50'),showPlaces=fold('places','allPlaces',3,'Все 9');
+const showFaces=fold('faces','allFaces',5,'Все 50'),showStories=fold('strip','allStories',5,'Все 25'),showPlaces=fold('places','allPlaces',3,'Все 9');
 function poseStrip(){
  const type=outfit(h.pose);
  if($('poses').dataset.type!==type){
@@ -236,7 +238,7 @@ function display(){
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  $('heroName').classList.toggle('multi',!!h.group.length&&!mode);
  select('faces',h.photo?-1:h.face);select('places',h.place);select('tints',h.tint);select('hats',h.hat);
- showFaces();showPlaces();
+ showFaces();showStories();showPlaces();
  $('adjust').hidden=$('photoState').hidden=!h.photo;
  $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
 
@@ -280,7 +282,7 @@ button('save',()=>{
 function openHero(item){
  clearCam();close();
  const {modified,image,...data}=item;
- set({company:'',companyText:'',mascot:false,detail:false,...data});$('editorNav').click();
+ set({...standDefaults(),company:'',companyText:'',mascot:false,detail:false,...data});$('editorNav').click();
 }
 async function shelf(group=false){
  await sync();
@@ -408,6 +410,7 @@ button('brief',()=>{
  button('applyBrief',async()=>{
  const text=$('prompt').value.trim();if(!text)return warn('Введите описание или выберите пример.');
  let d=describe(text);
+ if(d.company&&d.company!==h.company)d.companyText='';
  const existing=saved.find(s=>s.name.toLowerCase()===d.name?.toLowerCase());
  if(existing){d.face=existing.face;d.photo=existing.photo;d.id=''}
  if(!Object.keys(d).length){
@@ -424,15 +427,16 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Все 25 сюжетов видны сразу. Нажмите «Все 50» для выбора лица или «Все 9» для смены фона. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Медвежонок на сцене открывает меню Северка.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из четырёх STL. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». Она содержит фрагменты фотографий участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Все 25», чтобы раскрыть сюжеты, «Все 50» для выбора лица или «Все 9» для смены фона. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Северка или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из пяти STL. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». Она содержит фрагменты фотографий участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
 const choices=[
- ['stand','disks','Фигурка с подставкой · ZIP','Два вращающихся диска, основание с осью и герой в четырёх STL'],
+ ['stand','disks','Фигурка с подставкой · ZIP','Три диска, основание с гравировкой и герой в пяти STL'],
  ['frame','picture','Сцена · PNG','Весь кадр без кнопок, 2160 × 1440 пикселей'],
  ['cutout','users','Герой без фона · PNG','Персонаж на прозрачном фоне'],
+ ['holiday','picture','Новогодняя открытка · PNG','Четыре зимние иллюстрации и ваше поздравление'],
  ['card','picture','Открытка с Северком · PNG','Ваш герой и талисман с личным пожеланием'],
  ['pair','cube','Голова и корпус · ZIP','Два файла STL для раздельной печати, размеры и зазоры'],
  ['head','cube','Только голова · STL','Портрет с гнездом для крепления'],
@@ -446,6 +450,7 @@ const choices=[
 function exportsDialog(){
  dialog('Экспорт','<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
  for(const [k] of choices)button('out_'+k,()=>{
+ if(k==='holiday')return holidayDialog();
  if(k==='card')return cardDialog();
  if(k==='stand')return standDialog();
  if(k==='clip'){
@@ -570,7 +575,32 @@ button('catalog',catalog);
 button('simple',()=>{if(byPose[h.pose])set({pose:'cross'});else if(previousStory)chooseStory(byPose[previousStory]);else catalog()});
 // The mascot is an independent solid, so that it can be printed at a different size.
 let bearMesh,bearSize=65;
-button('mascot',mascotDialog);
+button('mascot',assistant);
+button('holiday',()=>holidayDialog(0));
+holidayTiles($('cardsRow'),holidayDialog);
+function holidayDialog(index=0,wish){openHoliday({dialog,download,icon,warn,png,index,wish})}
+function assistant(){
+ openGuide({dialog,close,getHero:()=>h,run(action,value){
+   if(action==='faces'||action==='places'){
+     if(stage.classList.contains('focus'))$('expand').click();
+     const b=$(action==='faces'?'allFaces':'allPlaces');
+     if(b.getAttribute('aria-expanded')!=='true')b.click();
+     b.scrollIntoView({block:'start'});b.focus({preventScroll:true});return;
+   }
+   if(action==='story'&&Object.hasOwn(byPose,value))return chooseStory(byPose[value]);
+   if(action==='place'&&Object.hasOwn(places,value))return set({place:value});
+   if(action==='describe'&&typeof value==='string'){
+     const d=describe(value);
+     if(!Object.keys(d).length){$('brief').click();$('prompt').value=value;return}
+     if(d.company&&d.company!==h.company)d.companyText='';
+     toggle(false);clearCam();set(d);return;
+   }
+   const acts={stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),
+    settings:()=>$('settings').click(),export:exportsDialog,shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
+    spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>output('project')};
+   if(Object.hasOwn(acts,action))return acts[action]();
+ }});
+}
 function mascotDialog(){
  const s=h;
  const signal=dialog('Северок · талисман «Вахты»',
@@ -580,7 +610,7 @@ function mascotDialog(){
  '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Северком</button>'+
  '<div class="line bearOpts"><label for="bearHeight">Высота талисмана</label><select id="bearHeight">'+[45,55,65,80,100,120,150].map(mm=>'<option value="'+mm+'">'+mm+' мм</option>').join('')+'</select></div>'+
  '<div class="bearTools"><button class="btn" id="bearSTL">'+icon('download')+'STL</button><button class="btn" id="bearMF">'+icon('download')+'3MF в цвете</button></div>'+
- '<p class="hint">В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из четырёх STL. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
+ '<p class="hint">В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из пяти STL. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
  const picture=$('bearImg'),canvas=$('bear3d'),loading=$('bearLoad'),spin=$('spinBear'),height=$('bearHeight');
  let v;
  height.value=bearSize;height.onchange=()=>bearSize=+height.value;
@@ -613,10 +643,11 @@ function mascotDialog(){
  signal.addEventListener('abort',()=>{dye(h);if(mode)viewer.draw()},{once:true});
  spin.onclick=()=>act('view');button('bearSTL',()=>act('solid'));button('bearMF',()=>act('color'));
 }
-async function cardDialog(){
+async function cardDialog(wish){
  const signal=dialog('Открытка с Северком','<canvas id="bearCard" width="1620" height="1080" aria-label="Предпросмотр открытки"></canvas><label class="rowlabel" for="wish">Ваше пожелание</label><input type="text" id="wish" maxlength="45" value="Привет с вахты!"><div class="foot"><button class="btn" id="backBear">Северок</button><button class="btn primary" id="saveCard" disabled>'+icon('download')+'Скачать PNG</button></div>');
  button('backBear',mascotDialog);
  const canvas=$('bearCard'),input=$('wish'),save=$('saveCard');
+ if(typeof wish==='string'&&wish.length<=45)input.value=wish;
  try{
    const data=await preload({...h,mascot:h.pose!=='hug'});
    if(signal.aborted)return;
@@ -628,149 +659,13 @@ async function cardDialog(){
    };
  }catch(e){if(!signal.aborted)warn(e.message)}
 }
-// The printable figure stays intact. A fitted tray holds its original plinth.
-let lastKit;
-async function standDialog(){
- const signal=dialog('Поворотная подставка',`
-   <div class="kitGrid">
-    <div class="kitStage">
-      <canvas id="kitCanvas" tabindex="0" aria-label="Модель подставки. Вращайте мышью, пальцем или клавишами со стрелками."></canvas>
-      <div class="kitTabs rail glass" role="group" aria-label="Вид подставки">
-        <button data-tab="complete" aria-pressed="true">С героем</button>
-        <button data-tab="discs" aria-pressed="false">Диски</button>
-        <button data-tab="parts" aria-pressed="false">По частям</button>
-      </div>
-      <span class="notice busy" id="kitLoad" role="status">Рассчитываем размеры…</span>
-      <button class="iconOnly glass" id="kitHome" aria-label="Исходный ракурс" title="Исходный ракурс">${icon('center')}</button>
-    </div>
-    <div class="kitOptions">
-      <label class="rowlabel" for="kitName">Верхний диск · Имя</label>
-      <input type="text" maxlength="20" id="kitName" placeholder="Вахтовик" autocomplete="off">
-      <div class="rowlabel kitOrgLabel"><label for="kitOrg">Нижний диск · Организация</label><span id="orgCount"></span></div>
-      <input type="text" id="kitOrg" autocomplete="off" aria-describedby="orgCount kitError">
-      <p class="hint bad" id="kitError" role="alert" hidden></p>
-      <div id="kitProof" hidden>
-       <div id="kitWords" role="group" aria-label="Надпись на нижнем диске"></div>
-       <p id="kitTip">${icon('spin')}<span>Нажмите на слово, чтобы повернуть диск к нему.</span></p>
-      </div>
-      <div id="angles" hidden>
-       <label class="rangeRow" for="angleName"><span>Имя</span><input type="range" min="-180" max="180" value="0" id="angleName"><output id="nameDeg">0°</output></label>
-       <label class="rangeRow" for="angleOrg"><span>Компания</span><input type="range" min="-180" max="180" value="0" id="angleOrg"><output id="orgDeg">0°</output></label>
-      </div>
-      <p id="kitDims" class="hint" aria-live="polite"></p>
-      <p class="hint kitGuide">Вращайте модель мышью или пальцем. Во вкладке «Диски» можно повернуть каждый диск отдельно.</p>
-      <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 4 STL · ZIP</button>
-      <p class="hint">В архиве фигурка, два диска, основание с осью и инструкция. Перед сборкой проверьте посадку на пробной печати.</p>
-    </div>
-   </div>`,true);
- modal.classList.add('kitDialog');
- const kitView=makeViewer($('kitCanvas')),loader=$('kitLoad'),save=$('kitSave'),org=$('kitOrg'),person=$('kitName');
- const source=h,brand=companies[source.company]?.[0]||'Вахта';
- org.placeholder=brand;org.value=source.companyText||brand;person.value=source.name;
- let tab='complete',kit,full,rebuild,job,frameId,ready=false;
- const report=t=>{loader.hidden=false;loader.textContent=t};
- const show=()=>{
-  if(!ready||signal.aborted)return;
-  const name=+$('angleName').value,company=+$('angleOrg').value;
-  $('nameDeg').textContent=name+'°';$('orgDeg').textContent=company+'°';
-  dye(source);
-  kitView.set(standPreview(kit,tab==='complete'?{figure:full}:{name,company,explode:tab==='parts'}));
- };
- const center=()=>{
-   $('angleName').value=$('angleOrg').value='0';
-   kitView.preset(tab==='complete'?'front':'home');show();
- };
- button('kitHome',center);
- function changeTab(b,faceWord=false){
-  tab=b.dataset.tab;
-  for(const t of modal.querySelectorAll('[data-tab]'))pressed(t,t===b);
-  $('angles').hidden=tab==='complete';
-  kitView.preset(tab==='complete'||faceWord?'front':'home');show();
- }
- for(const b of modal.querySelectorAll('[data-tab]'))b.onclick=()=>changeTab(b);
- const proof=$('kitProof'),words=$('kitWords'),counter=$('orgCount'),error=$('kitError');
- function showProof(){
-  words.replaceChildren();
-  for(const [i,word] of kit.company.split(' ').entries()){
-    const b=document.createElement('button');
-    b.textContent=word;
-    b.setAttribute('aria-label','Показать на диске «'+word+'»');
-    b.onclick=()=>{
-      $('angleOrg').value=kit.wordAngles[i];
-      changeTab(modal.querySelector('[data-tab="discs"]'),true);
-      $('kitCanvas').scrollIntoView({block:'nearest'});
-    };
-    words.append(b);
-  }
-  proof.hidden=false;
- }
- function rejectLabel(message){
-   loader.hidden=true;
-   $('kitCanvas').style.visibility='hidden';
-   error.textContent=message;error.hidden=false;
- }
- for(const id of ['angleName','angleOrg'])$(id).oninput=()=>{
-   cancelAnimationFrame(frameId);frameId=requestAnimationFrame(show);
- };
- function update(delay){
-  clearTimeout(rebuild);job?.abort();job=new AbortController();
-  const task=job.signal;
-  ready=false;save.disabled=true;$('warning').hidden=true;
-  proof.hidden=error.hidden=true;$('kitDims').textContent='';
-  const line=companyLine(org.value);
-  const tooLong=line.length>companyLimit;
-  counter.textContent=line.length+' / '+companyLimit;
-  counter.classList.toggle('bad',tooLong);
-  org.setAttribute('aria-invalid',String(tooLong));
-  if(tooLong)return rejectLabel('Сократите надпись до '+companyLimit+' знаков. Текст пока не сохранён.');
-  report('Готовим модель…');
-  const item={...source,name:person.value.trim(),companyText:line===brand?'':line};
-  rebuild=setTimeout(async()=>{
-    try{
-      const key=[...historyKey(item),item.height,item.company,item.companyText];
-      if(lastKit&&key.every((x,i)=>x===lastKit.key[i])){
-        ({kit,full}=lastKit);
-      }else{
-        const m=await make(item,task,t=>{if(!task.aborted)report(t)});
-        task.throwIfAborted();
-        report('Строим ось, диски и надписи…');
-        const result=await prepareStand(item,m.full,task);
-        task.throwIfAborted();kit=result;full=m.full;
-        lastKit={key,kit,full};
-      }
-      loader.hidden=true;save.disabled=false;ready=true;
-      const mm=x=>Number(x.toFixed(1)).toLocaleString('ru-RU');
-      $('kitDims').textContent='Высота сборки '+mm(kit.totalHeight)+' мм · Ø '+mm(kit.diameter)+' мм';
-      if(h.name!==item.name||(h.companyText||'')!==item.companyText){
-        set({name:item.name,companyText:item.companyText},'stand');
-      }
-      $('kitCanvas').style.visibility='';
-      showProof();show();
-    }catch(e){
-      if(task.aborted)return;
-      rejectLabel(/[а-яё]/i.test(e.message)?e.message:'Не удалось собрать подставку. Повторите попытку.');
-    }
-  },delay);
- }
- org.oninput=person.oninput=()=>update(550);
- signal.addEventListener('abort',()=>{
-   clearTimeout(rebuild);job?.abort();cancelAnimationFrame(frameId);kitView.destroy();
-   modal.classList.remove('kitDialog');dye(h);if(mode)viewer.draw();
- },{once:true});
- save.onclick=async()=>{
-   if(!ready)return;
-   save.disabled=org.disabled=person.disabled=true;
-   try{
-     report('Проверяем детали для печати…');
-     await new Promise(r=>setTimeout(r,65));signal.throwIfAborted();
-     const file=await standZip(kit,full);
-     signal.throwIfAborted();
-     download(file,'Вахта-'+kit.name.replace(/[^\p{L}\d_-]+/gu,'-')+'-подставка.zip');
-     tell('Архив с фигуркой и подставкой готов');
-   }catch(e){if(!signal.aborted)warn(e.message)}
-   finally{loader.hidden=true;save.disabled=org.disabled=person.disabled=false}
- };
- center();update(0);
+function standDialog(){
+ openStand({dialog,modal,source:h,make,historyKey,dye,makeViewer,icon,download,tell,warn,
+  commit:fields=>{
+    if(Object.keys(fields).some(k=>h[k]!==fields[k]))set(fields,'stand');
+  },
+  restore:()=>{dye(h);if(mode)viewer.draw()}
+ });
 }
 
 sync();display();
