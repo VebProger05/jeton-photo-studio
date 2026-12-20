@@ -1,5 +1,6 @@
-import {prepareStand,standPreview,standZip} from './stand.mjs?v=gift3';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=gift3';
+import {prepareStand,standPreview,standZip,missingGlyph} from './stand.mjs?v=studio4';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio4';
+import {mountInscriptions} from './stand-library.mjs?v=studio4';
 import {companies} from './catalog.mjs?v=polar1';
 
 const rotors=[
@@ -37,13 +38,18 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    ${[...rotors,['note','Note','','Гравировка на дне']].map(([key,id,,title])=>`
     <div class="rotorField">
      <div class="rowlabel kitOrgLabel"><label for="kit${id}">${title}</label><span class="kitCount" id="count${id}"></span></div>
-     ${key==='note'?'<textarea id="kitNote" aria-describedby="countNote kitError" rows="3" placeholder="Напишите пожелание"></textarea>':
-      `<input type="text" id="kit${id}" autocomplete="off" aria-describedby="count${id} kitError">`}
+     ${key==='note'?'<textarea id="kitNote" autocapitalize="none" aria-describedby="countNote kitError" rows="3" placeholder="Напишите пожелание"></textarea>':
+      `<input type="text" id="kit${id}" autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="count${id} kitError">`}
     </div>`).join('')}
    <div id="notePresets" role="group" aria-label="Варианты гравировки">
     ${notePresets.map((label,i)=>`<button data-note="${i}">${label}</button>`).join('')}
    </div>
    <p class="hint bad" id="kitError" role="alert" hidden></p>
+   <div id="kitLibrary">
+    <button class="btn" id="kitRemember">${icon('save')}Сохранить надписи</button>
+    <button class="btn" id="kitBrowse" aria-haspopup="dialog">Мои надписи <span id="kitCount" hidden></span></button>
+   </div>
+   <p id="kitFeedback" class="hint" role="status"></p>
    <p id="kitDims" class="hint" aria-live="polite"></p>
    <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 5 STL · ZIP</button>
    <p class="hint">В архиве фигурка, три диска, основание с осью и инструкция. Проверьте посадку на пробной печати.</p>
@@ -60,10 +66,15 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  site.value=source.standSite??defaults.standSite;site.placeholder='Например, Уренгойское НГКМ';
  note.value=source.standNote??defaults.standNote;
  const inputs=[name,org,site,note];
+ const library=mountInscriptions({modal,signal,icon,download,apply:values=>{
+  inputs.forEach((el,i)=>el.value=values[i]);
+  for(const {el} of sliders)el.value='0';
+  changeTab('discs',true);update(0);reveal();
+ }});
  const tabs=modal.querySelectorAll('[data-tab]'),presets=modal.querySelectorAll('[data-note]');
  const texts=[...dedications,''];
  const sliders=rotors.map(([key,id])=>({key,el:$('angle'+id),out:$('deg'+id)}));
- let tab='complete',kit,full,figureTask,job,timer,frame,ready=false,saving=false;
+ let tab='complete',kit,full,figureTask,job,timer,frame,pending,ready=false,saving=false;
  const report=s=>{loader.hidden=false;loader.textContent=s};
  const show=()=>{
   if(signal.aborted)return;
@@ -104,26 +115,31 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  }
  function reject(message){
   ready=false;save.disabled=true;loader.hidden=true;canvas.style.visibility='hidden';
-  proof.hidden=true;err.textContent=message;err.hidden=false;
+  pending=null;proof.hidden=true;err.textContent=message;err.hidden=false;
  }
  function update(delay){
   clearTimeout(timer);job?.abort();job=new AbortController();
   const task=job.signal;
   ready=false;save.disabled=true;proof.style.visibility='hidden';err.hidden=true;err.textContent='';dims.textContent='';
   const values=inputs.map(el=>companyLine(el.value));
+  const shown=[values[0]||companyLine(source.name)||'Вахтовик',values[1]||brand,...values.slice(2)];
   let issue='';
   inputs.forEach((el,i)=>{
    const max=el===note?noteLimit:companyLimit,n=count(values[i]),over=n>max;
+   const missing=!over&&missingGlyph(shown[i]);
    const counter=$('count'+el.id.slice(3));
    counter.textContent=(over?'Лишних '+(n-max):'Осталось '+(max-n))+' · '+n+'/'+max;
    counter.title=over?'Лишних знаков — '+(n-max):'Можно добавить ещё '+(max-n);
    counter.classList.toggle('bad',over);
-   el.setAttribute('aria-invalid',String(over));
+   el.setAttribute('aria-invalid',String(over||!!missing));
    if(over&&!issue)issue='Сократите текст в выделенном поле. Лишних знаков — '+(n-max)+'.';
+   if(missing&&!issue)issue='Для знака «'+missing+'» нет контура. Замените его в выделенном поле.';
   });
+  library.current(issue?null:shown);
   for(const b of presets)b.setAttribute('aria-pressed',String(values[3]===texts[b.dataset.note]));
   if(issue)return reject(issue+' Изменения не применены.');
   const fields={standName:values[0]===source.name?'':values[0],companyText:values[1]===brand?'':values[1],standSite:values[2],standNote:values[3]};
+  pending=fields;
   const item={...source,...fields};
   report('Готовим подставку…');
   timer=setTimeout(async()=>{
@@ -141,7 +157,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
     const mm=x=>Number(x.toFixed(1)).toLocaleString('ru-RU');
     dims.textContent='Высота сборки '+mm(kit.totalHeight)+' мм · Ø '+mm(kit.diameter)+' мм';
     ready=true;loader.hidden=true;canvas.style.visibility='';showProof();show();
-    commit(fields);save.disabled=false;
+    pending=null;commit(fields);save.disabled=false;
    }catch(e){if(!task.aborted)reject(/[а-яё]/i.test(e.message)?e.message:'Не удалось собрать подставку. Проверьте надписи.')}
   },delay);
  }
@@ -154,11 +170,14 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
   note.value=texts[b.dataset.note];changeTab('underside');update(0);reveal();
  };
  signal.addEventListener('abort',()=>{
-  clearTimeout(timer);job?.abort();cancelAnimationFrame(frame);view.destroy();modal.classList.remove('kitDialog');restore();
+  clearTimeout(timer);job?.abort();cancelAnimationFrame(frame);view.destroy();modal.classList.remove('kitDialog');
+  // A fast close must not lose valid input during debounce or triangulation.
+  if(pending)commit(pending);
+  restore();
  },{once:true});
  save.onclick=async()=>{
   if(!ready||saving)return;
-  const lock=on=>{saving=on;for(const e of [save,...inputs,...presets])e.disabled=on};
+  const lock=on=>{saving=on;for(const e of [save,...inputs,...presets,$('kitBrowse')])e.disabled=on};
   lock(true);
   try{
    report('Проверяем детали для печати…');

@@ -23,7 +23,7 @@ export const dedications=[
  'Спасибо за высокий профессионализм и добросовестное отношение к работе'
 ];
 export const standDefaults=()=>({standName:'',standSite:'Уренгойское НГКМ',standNote:dedications[0]});
-export const initial=()=>({...standDefaults(),name:'Михалыч',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gsp',companyText:'ГАЗСТРОЙПРОМ 2027',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
+export const initial=()=>({...standDefaults(),background:null,cutout:null,name:'Михалыч',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gsp',companyText:'ГАЗСТРОЙПРОМ 2027',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
 export const outfit=p=>['cook','weld'].includes(p)?p:'winter';
 export const title=h=>h.job==='other'?h.otherJob.trim()||'Вахтовик':jobs[h.job][0];
 export function role(job){const [,pose,place,tint,hat]=jobs[job];return job==='other'?{job}:{job,pose,place,tint,hat}}
@@ -58,6 +58,16 @@ function validatePhoto(p){
 }
 export const companyLimit=65,noteLimit=105;
 export const companyLine=text=>String(text||'').trim().normalize('NFC').replace(/\s+/gu,' ');
+// Only raster data created by the editor may travel inside a project.
+// Never resolve a remote URL from an imported document.
+function localImage(value,type,max){
+ if(value==null)return null;
+ const lead='data:image/'+type+';base64,';
+ if(typeof value!=='string'||value.length>max||!value.startsWith(lead))throw Error('Не удалось прочитать изображение.');
+ const body=value.slice(lead.length);
+ if(!body.startsWith(type==='png'?'iVBORw0KGgo':'/9j/')||/[^A-Za-z0-9+/=]/.test(body))throw Error('Повреждён файл изображения.');
+ return value;
+}
 export function clean(h,nested=false){
  if(!h||!Object.hasOwn(poses,h.pose)||!Object.hasOwn(jobs,h.job)||!Object.hasOwn(places,h.place)||typeof h.name!=='string')throw Error('Не удалось прочитать героя.');
  const engravings={...standDefaults(),companyText:''};
@@ -67,7 +77,7 @@ export function clean(h,nested=false){
    engravings[k]=value;
  }
  const index=k=>Number.isInteger(k)&&k>=0&&k<=4?k:0;
- return {name:h.name.trim().slice(0,20),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,...engravings,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
+ return {background:nested?null:localImage(h.background,'jpeg',2800000),cutout:localImage(h.cutout,'png',5000000),name:h.name.trim().slice(0,20),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,...engravings,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
 }
 let database;
 function db(){

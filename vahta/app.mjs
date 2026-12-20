@@ -1,17 +1,19 @@
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio4';
+import {openCutout} from './cutout.mjs?v=studio4';
 import {mountMascot} from './mascot.mjs?v=polar1';
-import {openStand} from './pedestal.mjs?v=gift3';
-import {openHoliday,holidayTiles} from './holiday.mjs?v=gift3';
-import {openGuide} from './guide.mjs?v=gift3';
+import {openStand} from './pedestal.mjs?v=studio4';
+import {openHoliday,holidayTiles} from './holiday.mjs?v=studio4';
+import {openGuide} from './guide.mjs?v=studio4';
 import {icons,icon} from './icons.mjs?v=polar1';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=gift3';
-import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=polar1';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio4';
+import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio4';
 import {makeViewer} from '../figure-view.mjs?v=polar1';
 import {explode} from './parts.mjs?v=polar1';
 import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=polar1';
 import {storyTile} from './story-art.mjs?v=polar1';
 import {photoHint} from './portrait-detail.mjs';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=polar1';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=polar1';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio4';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio4';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -62,6 +64,8 @@ function confirmBox(header,msg,label,fn){
 let typed,stamp;
 function set(change,typing=''){
  const now=performance.now();
+ if(('pose' in change||'photo' in change||'face' in change)&&!('cutout' in change))change={...change,cutout:null};
+ if('place' in change&&!('background' in change))change={...change,background:null};
  if(!typing||typed!==typing||now-stamp>1000){
  undo.push(h);if(undo.length>30)undo.shift();
  }
@@ -177,11 +181,13 @@ function choice(parent,k,label,cl,img,fn){
  e.onclick=fn;$(parent).append(e);return e;
 }
 function select(id,key){for(const b of $(id).querySelectorAll('button'))pressed(b,b.dataset.value===String(key))}
-for(const [id,name]of Object.entries(places)){
- const e=choice('places',id,name,'place',id,()=>{if(h.place!==id)set({place:id})});
+for(const [i,[id,name]]of Object.entries(places).entries()){
+ const e=choice('places',id,name,'place',id,()=>pickPanel('background',i));
  const label=document.createElement('span');label.textContent=name;e.append(label);
 }
-heads.forEach((name,i)=>choice('faces',i,name,'avatar','person'+i,()=>set({face:i,photo:null})));
+const ownBg=choice('places','own','Свой фон','place',null,()=>pickPanel('background','own'));
+ownBg.innerHTML='<img alt=""><span>Свой фон</span>';
+heads.slice(0,5).forEach((name,i)=>choice('faces',i,name,'avatar','person'+i,()=>pickPanel('face',i)));
 for(const [key,label]of Object.entries(jobs))$('job').add(new Option(label[0],key));
 for(const [id,list,prop] of [['tints',coats,'tint'],['hats',hats,'hat']]){
  $(id).innerHTML='<span class="lbl">'+(id==='tints'?'Костюм':'Каска')+'</span>';
@@ -190,31 +196,18 @@ for(const [id,list,prop] of [['tints',coats,'tint'],['hats',hats,'hat']]){
  e.style.setProperty('--dye',color);e.innerHTML=icon('check');
  });
 }
-// Keep the chosen option visible even if it came from an expanded row.
-function fold(id,trigger,n,text){
- const box=$(id),b=$(trigger);
- const update=()=>{
-  const all=b.getAttribute('aria-expanded')==='true';
-  const items=Array.from(box.children),extra=items.findIndex(x=>x.getAttribute('aria-pressed')==='true');
-  items.forEach((x,i)=>{
-    x.hidden=!all&&(i>=n&&i!==extra||i===n-1&&extra>=n);
-    if(!x.hidden&&x.firstElementChild?.loading==='lazy')x.firstElementChild.loading='eager';
-  });
-  b.querySelector('span').textContent=all?'Свернуть':text;
- };
- b.onclick=()=>{
-  b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));update();
- };
- return update;
+// Compact previews open a separate browser, which leaves the scene untouched until Apply.
+function previewRow(id,n){
+ const items=Array.from($(id).children),extra=items.findIndex(x=>x.getAttribute('aria-pressed')==='true');
+ items.forEach((x,i)=>{x.hidden=(i>=n&&i!==extra)||(i===n-1&&extra>=n)});
 }
-const showFaces=fold('faces','allFaces',5,'Все 50'),showStories=fold('strip','allStories',5,'Все 25'),showPlaces=fold('places','allPlaces',3,'Все 9');
 function poseStrip(){
  const type=outfit(h.pose);
  if($('poses').dataset.type!==type){
  $('poses').dataset.type=type;$('poses').replaceChildren();
  for(const [key,name] of Object.entries(poses)){
  if(byPose[key]||outfit(key)!==type)continue;
- const e=choice('poses',key,name,type==='winter'?'pose':'poseType',key,()=>{if(h.pose!==key)set({pose:key})});
+ const e=choice('poses',key,name,type==='winter'?'pose':'poseType',key,()=>pickPanel('pose',key));
  if(type!=='winter'){e.append(name);e.disabled=true;e.style.opacity=1}
  }
  }
@@ -232,13 +225,22 @@ function display(){
  showSelection();
  $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
  $('heroName').classList.toggle('longName',h.name.length>11);
- stage.style.backgroundImage='url("art/'+h.place+'.webp")';
+ stage.style.backgroundImage=h.background?'url("'+h.background+'")':'url("art/'+h.place+'.webp")';
+ if(h.background&&ownBg.firstElementChild.getAttribute('src')!==h.background)ownBg.firstElementChild.src=h.background;
+ if(!h.background)ownBg.firstElementChild.removeAttribute('src');
  stage.classList.toggle('light',['camp','diner','pipes','forest','rig','port'].includes(h.place));
  if(!mode)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  $('heroName').classList.toggle('multi',!!h.group.length&&!mode);
- select('faces',h.photo?-1:h.face);select('places',h.place);select('tints',h.tint);select('hats',h.hat);
- showFaces();showStories();showPlaces();
+ select('faces',h.photo?-1:h.face);select('places',h.background?'own':h.place);select('tints',h.tint);select('hats',h.hat);
+ previewRow('strip',5);previewRow('places',3);
+ for(const k of ['company','job','outfit']){
+   const text=$(k).selectedOptions[0]?.textContent||'Выбрать';
+   const b=$(k+'Picker');b.querySelector('span').textContent=text;b.title=text;
+ }
+ $('ownInfo').hidden=!h.cutout;
+ if(h.cutout){$('storyName').textContent='Своя поза';select('strip','own')}
+ $('upload').classList.toggle('hasPhoto',!!h.photo);
  $('adjust').hidden=$('photoState').hidden=!h.photo;
  $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
 
@@ -282,7 +284,7 @@ button('save',()=>{
 function openHero(item){
  clearCam();close();
  const {modified,image,...data}=item;
- set({...standDefaults(),company:'',companyText:'',mascot:false,detail:false,...data});$('editorNav').click();
+ set({...standDefaults(),company:'',companyText:'',mascot:false,detail:false,cutout:null,background:null,...data});$('editorNav').click();
 }
 async function shelf(group=false){
  await sync();
@@ -344,15 +346,19 @@ button('shelf',()=>shelf());button('crew',()=>{toggle(false);shelf(true)});
 $('project').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  try{
- if(file.size>1800000)throw Error();
+ if(file.size>20000000)throw Error();
  const doc=JSON.parse(await file.text());
  if(doc.format!=='vahta-1')throw Error();
  const hero=clean(doc.person);
+ for(const src of [hero.background,hero.cutout,...hero.group.map(p=>p.cutout)].filter(Boolean)){
+   const i=new Image();i.src=src;await i.decode();
+   if(i.width*i.height>5e6)throw Error();
+ }
  hero.group=hero.group.map(p=>({...p,id:p.id||crypto.randomUUID()}));
  openHero(hero);tell('Проект открыт. Нажмите «Сохранить», чтобы добавить его в библиотеку.');
  }catch{warn('Файл не распознан. Загрузите проект .vahta из этого конструктора.')}
 };
-function adjust(input){
+function adjust(input,returnTo={}){
  let p={...input},token=0;
  const signal=dialog('Посадка лица','<canvas id="photoPreview" width="540" height="440"></canvas><p class="hint">Перетащите лицо или используйте ползунки. Эти правки меняют иллюстрацию. Для 3D используются черты с фотографии.</p>'+
  [['zoom','Масштаб',75,135],['dx','По ширине',-45,45],['dy','По высоте',-45,45]].map(([k,n,lo,hi])=>'<label class="rangeRow"><span>'+n+'</span><input id="p'+k+'" type="range" min="'+lo+'" max="'+hi+'"><output id="o'+k+'"></output></label>').join('')+
@@ -376,17 +382,44 @@ function adjust(input){
  p.dx=limit(Math.round(start[2]+(e.clientX-start[0])*k),-45,45);p.dy=limit(Math.round(start[3]+(e.clientY-start[1])*k),-45,45);queue()};
  preview.onlostpointercapture=preview.onpointerup=preview.onpointercancel=()=>start=null;
  button('neutral',()=>{p={...p,dx:0,dy:0,zoom:100};queue()});
- button('apply',()=>{close();set({photo:p})});
+ button('apply',async()=>{
+   const {slot,sample}=returnTo;
+   $('apply').disabled=true;
+   let stored=false;
+   if(Number.isInteger(slot)){
+     try{await storePortrait(slot,p);stored=true}catch{}
+     if(signal.aborted)return;
+   }
+   close();set({photo:p,cutout:null});
+   if(sample!=null)openSection(['audio','hello','newyear'][sample]);
+   else if(Number.isInteger(slot)){
+     pickPanel('face',stored?'slot'+slot:undefined);
+     if(!stored)warn('Портрет применён к герою, но сохранить его в рамку не удалось. Проверьте доступ к памяти браузера.');
+   }
+ });
  queue();
 }
-button('adjust',()=>adjust(h.photo));button('upload',()=>$('imagefile').click());
-$('imagefile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addPhoto(f)};
+let photoIntent={};
+function requestPhoto(options={}){
+ if(options.background){$('backFile').click();return}
+ photoIntent=options;$('imagefile').click();
+}
+button('adjust',()=>adjust(h.photo));button('upload',()=>requestPhoto());
+$('backFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const signal=dialog('Свой фон','<p>Готовим фотографию…</p><progress></progress>');
+ try{
+   const background=await readBackground(f);if(signal.aborted)return;
+   pickPanel('background','own',{...h,background});
+ }catch(e){if(!signal.aborted){$('inner').querySelector('progress').remove();$('inner').querySelector('p').textContent='Не удалось открыть снимок.';warn(/[Ѐ-ӿ]/.test(e.message)?e.message:'Попробуйте другую фотографию.')} }
+};
+$('imagefile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addPhoto(f,photoIntent)};
 for(const area of [$('upload'),stage]){
  area.ondragover=e=>{e.preventDefault();$('upload').classList.add('drop')};
  area.ondragleave=()=>$('upload').classList.remove('drop');
  area.ondrop=e=>{e.preventDefault();$('upload').classList.remove('drop');if(e.dataTransfer.files.length)addPhoto(e.dataTransfer.files[0])};
 }
-async function addPhoto(file){
+async function addPhoto(file,returnTo={}){
  const signal=dialog('Обработка фотографии','<p id="photoWait">Ищем черты лица на вашем устройстве…</p><progress></progress><p class="hint">При первом запуске загружается модель распознавания. Фотография остаётся в этом браузере. Используйте снимки с разрешения человека.</p>');
  let img;
  try{
@@ -394,11 +427,11 @@ async function addPhoto(file){
  img=await createImageBitmap(file,{imageOrientation:'from-image'});
  if(img.width*img.height>6e7)throw Error('Слишком большое изображение. Выберите фотографию до 60 мегапикселей.');
  const data=await detect(img);
- if(!signal.aborted)adjust(encode(data));
+ if(!signal.aborted)adjust(encode(data),returnTo);
  }catch(e){
  if(signal.aborted)return;
  $('inner').querySelector('progress').remove();$('photoWait').textContent=e.name==='Error'?e.message:'Попробуйте открыть другую фотографию.';
- const b=document.createElement('button');b.className='btn primary';b.style.marginTop='16px';b.textContent='Другое фото';b.onclick=()=>$('imagefile').click();$('inner').append(b);
+ const b=document.createElement('button');b.className='btn primary';b.style.marginTop='16px';b.textContent='Другое фото';b.onclick=()=>requestPhoto(returnTo);$('inner').append(b);
  }finally{img?.close()}
 }
 
@@ -427,7 +460,7 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Все 25», чтобы раскрыть сюжеты, «Все 50» для выбора лица или «Все 9» для смены фона. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Северка или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из пяти STL. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». Она содержит фрагменты фотографий участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Северка или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из пяти STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -436,7 +469,7 @@ const choices=[
  ['stand','disks','Фигурка с подставкой · ZIP','Три диска, основание с гравировкой и герой в пяти STL'],
  ['frame','picture','Сцена · PNG','Весь кадр без кнопок, 2160 × 1440 пикселей'],
  ['cutout','users','Герой без фона · PNG','Персонаж на прозрачном фоне'],
- ['holiday','picture','Новогодняя открытка · PNG','Четыре зимние иллюстрации и ваше поздравление'],
+ ['holiday','picture','Открытка с текстом · PNG','Зимняя иллюстрация или фото, портрет и ваше поздравление'],
  ['card','picture','Открытка с Северком · PNG','Ваш герой и талисман с личным пожеланием'],
  ['pair','cube','Голова и корпус · ZIP','Два файла STL для раздельной печати, размеры и зазоры'],
  ['head','cube','Только голова · STL','Портрет с гнездом для крепления'],
@@ -448,7 +481,7 @@ const choices=[
  ['project','folder','Проект · .vahta','Герой и бригада для другого устройства']
 ];
 function exportsDialog(){
- dialog('Экспорт','<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
+ dialog('Экспорт',(h.cutout?'<p class="hint">Для 3D и видеопоздравления используется поза «'+poses[h.pose]+'». Свой силуэт доступен в PNG и проекте.</p>':'')+'<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
  for(const [k] of choices)button('out_'+k,()=>{
  if(k==='holiday')return holidayDialog();
  if(k==='card')return cardDialog();
@@ -509,10 +542,13 @@ function changeCompany(key){
  if(outfit(h.pose)!=='winter')tell('Выбрана компания. Палитра формы доступна для зимнего костюма.');
 }
 $('company').onchange=e=>changeCompany(e.target.value);
-function chooseStory(story){
- clearCam();
+function storyChange(story){
+ const {place,...settings}=storySettings(story);
  const keep=h.job==='other'||!byPose[h.pose]&&!['chef','welder'].includes(h.job)||byPose[h.pose]&&h.job!==byPose[h.pose].job;
- set({...storySettings(story),...(keep?{job:h.job}:{})});
+ return {...settings,cutout:null,...(keep?{job:h.job}:{})};
+}
+function chooseStory(story){
+ clearCam();set(storyChange(story));
 }
 function tile(story,compact){
  const b=document.createElement('button');
@@ -526,31 +562,51 @@ function tile(story,compact){
    ctx.imageSmoothingQuality='high';
    ctx.drawImage(img,(264-img.width*scale)/2,300-img.height*scale,img.width*scale,img.height*scale);
  }).catch(()=>{canvas.remove();if(compact)b.textContent=story.label});
- b.onclick=()=>{if(!compact)close();chooseStory(story)};
+ b.onclick=()=>pickPanel('pose',story.i);
  return b;
 }
-function catalog(){
- dialog('Сюжеты вахты','<input type="search" id="storySearch" aria-label="Найти сюжет" placeholder="Название сюжета или профессия"><div id="filters" role="group" aria-label="Темы"></div><div class="gallery" id="gallery"></div><p class="hint" hidden id="noStories">Нет совпадений. Измените запрос или выберите другую тему.</p>',true);
- modal.classList.add('catalogOpen');
- const grid=$('gallery'),all=stories.map(s=>tile(s,false));grid.append(...all);
- let topic=0;
- function filter(category){
-   topic=category;
-   const normalize=t=>t.toLowerCase().replaceAll('ё','е').trim();
-   const q=normalize($('storySearch').value);
-   all.forEach((b,i)=>{
-     const a=stories[i];
-     b.hidden=!!category&&a.cat!==category||!normalize(a.label+' '+jobs[a.job][0]).includes(q);
-   });
-   $('noStories').hidden=all.some(b=>!b.hidden);
-   select('filters',category);modal.scrollTop=0;
- }
- categories.forEach((name,i)=>{
-  const count=i?stories.filter(s=>s.cat===i).length:stories.length;
-  const b=choice('filters',i,name,'',null,()=>filter(i));b.textContent=name+' · '+count;
- });
- $('storySearch').oninput=()=>filter(topic);filter(0);
+function catalog(){pickPanel('pose')}
+function pickPanel(type,index,hero=h){
+ choosePanel({type,index,hero,dialog,warn,close,tell,storyChange,upload:requestPhoto,openCutout:ownPose,
+   choose(fields){
+     if(type==='pose')clearCam();
+     set(fields);
+     if(type==='job'&&fields.job==='other'){
+       $('settings').click();$('otherJob').focus();
+     }
+   }});
 }
+function ownPose(){
+ openCutout({dialog,icon,warn,back:()=>pickPanel('pose'),apply:cutout=>{
+   close();clearCam();toggle(false);set({cutout});
+ }});
+}
+let dialogTicket=0;
+async function openSection(type,index){
+ const ticket=++dialogTicket;
+ if(index==='upload'){
+   if(type==='pose')return ownPose();
+   return requestPhoto({background:type==='background'});
+ }
+ if(type==='card')return holidayDialog(index);
+ if(['face','pose','background','job','outfit','company'].includes(type))return pickPanel(type,index);
+ const action=['audio','hello','newyear'].indexOf(type);
+ const signal=dialog(type==='catalog'?'Каталог':'Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
+ try{
+   if(type==='catalog'){
+     const {openOverview}=await import('./overview.mjs?v=studio4');
+     if(!signal.aborted&&ticket===dialogTicket)openOverview({dialog,icon,hero:h,open:openSection});
+   }else if(action>=0){
+     const {openSamples}=await import('./samples.mjs?v=studio4');
+     if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
+   }
+ }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
+}
+for(const b of document.querySelectorAll('[data-section]')){
+ b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openSection(b.dataset.section);
+}
+button('menuCatalog',()=>openSection('catalog'));
+for(const [key,type] of Object.entries({allPlaces:'background',allFaces:'face',allStories:'pose',companyPicker:'company',jobPicker:'job',outfitPicker:'outfit'}))button(key,()=>pickPanel(type));
 let previousStory='';
 function showSelection(){
  const story=byPose[h.pose];
@@ -567,7 +623,7 @@ function showSelection(){
    original.dataset.story=h.pose;
    if(story){
      const ref=h.pose;
-     thumb({...h,photo:null,face:0}).then(url=>{if(original.dataset.story===ref)original.firstChild.src=url}).catch(()=>{});
+     thumb({...h,photo:null,face:0,cutout:null,background:null}).then(url=>{if(original.dataset.story===ref)original.firstChild.src=url}).catch(()=>{});
    }else original.firstChild.src='art/person0.webp';
  }
 }
@@ -578,14 +634,12 @@ let bearMesh,bearSize=65;
 button('mascot',assistant);
 button('holiday',()=>holidayDialog(0));
 holidayTiles($('cardsRow'),holidayDialog);
-function holidayDialog(index=0,wish){openHoliday({dialog,download,icon,warn,png,index,wish})}
+function holidayDialog(index=0,wish){openHoliday({dialog,download,icon,warn,png,index,wish,hero:h,thumb})}
 function assistant(){
  openGuide({dialog,close,getHero:()=>h,run(action,value){
    if(action==='faces'||action==='places'){
      if(stage.classList.contains('focus'))$('expand').click();
-     const b=$(action==='faces'?'allFaces':'allPlaces');
-     if(b.getAttribute('aria-expanded')!=='true')b.click();
-     b.scrollIntoView({block:'start'});b.focus({preventScroll:true});return;
+     return pickPanel(action==='faces'?'face':'background');
    }
    if(action==='story'&&Object.hasOwn(byPose,value))return chooseStory(byPose[value]);
    if(action==='place'&&Object.hasOwn(places,value))return set({place:value});
@@ -595,7 +649,7 @@ function assistant(){
      if(d.company&&d.company!==h.company)d.companyText='';
      toggle(false);clearCam();set(d);return;
    }
-   const acts={stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),
+   const acts={stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
     settings:()=>$('settings').click(),export:exportsDialog,shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
     spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>output('project')};
    if(Object.hasOwn(acts,action))return acts[action]();
@@ -610,7 +664,7 @@ function mascotDialog(){
  '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Северком</button>'+
  '<div class="line bearOpts"><label for="bearHeight">Высота талисмана</label><select id="bearHeight">'+[45,55,65,80,100,120,150].map(mm=>'<option value="'+mm+'">'+mm+' мм</option>').join('')+'</select></div>'+
  '<div class="bearTools"><button class="btn" id="bearSTL">'+icon('download')+'STL</button><button class="btn" id="bearMF">'+icon('download')+'3MF в цвете</button></div>'+
- '<p class="hint">В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» выберите надписи и сохраните комплект из пяти STL. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
+ '<p class="hint">В сюжете «В обнимку с Северком» герой и медвежонок соединены. Можно скачать и отдельного Северка. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из пяти STL для пробной печати. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
  const picture=$('bearImg'),canvas=$('bear3d'),loading=$('bearLoad'),spin=$('spinBear'),height=$('bearHeight');
  let v;
  height.value=bearSize;height.onchange=()=>bearSize=+height.value;

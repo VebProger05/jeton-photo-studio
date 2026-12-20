@@ -6,7 +6,12 @@ import {stl} from '../figure-files.mjs';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
 const radial=.35, seating=.45, roof=2, ledge=.55, engagement=4.5, axial=.55;
-const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐—–−]/g,'-').replace(/[«»“”]/g,'"');
+// Keep the original case on every surface, including the exported solids.
+// Only map punctuation without its own outline in stencil-glyphs.json.
+const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐−]/g,'-').replace(/[“”„]/g,'"').replace(/‘/g,'’');
+// Match the shipped stencil repertoire before committing a draft. The worker
+// still checks the outlines when generating the solids.
+export const missingGlyph=text=>chars(text).match(/[^ -~\u0400-\u045f–—«»№·×’]/u)?.[0];
 const dedication='Держим слово. Работаем на максимуме. Стремимся вперёд.';
 const groove=.56, spacing=.143, seam=6, minType=2.75;
 
@@ -24,9 +29,9 @@ function measure(h,mesh) {
     points.push([(v[a]-centerX+(v[b]-v[a])*f)*k,(v[a+1]+(v[b+1]-v[a+1])*f)*k]);
   }
   if(!points.length||!(k>0))throw Error('Не удалось определить размеры основания фигурки.');
-  const name=(chars(h.standName||'')||chars(h.name||'')||'Вахтовик').toUpperCase();
-  const company=(chars(h.companyText||'')||chars(companies[h.company]?.[0]||'Вахта')).toUpperCase();
-  const site=chars(h.standSite??'Уренгойское НГКМ').toUpperCase();
+  const name=chars(h.standName||'')||chars(h.name||'')||'Вахтовик';
+  const company=chars(h.companyText||'')||chars(companies[h.company]?.[0]||'Вахта');
+  const site=chars(h.standSite??'Уренгойское НГКМ');
   const note=chars(h.standNote??dedication);
   return {company,name,site,note,k,centerX,height:h.height,points,depth:z*k};
 }

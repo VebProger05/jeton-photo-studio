@@ -1,5 +1,5 @@
 import {stories,byPose,companies} from './catalog.mjs?v=polar1';
-import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=gift3';
+import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=studio4';
 import {mountMascot} from './mascot.mjs?v=polar1';
 import {icon} from './icons.mjs?v=polar1';
 
@@ -7,6 +7,7 @@ import {icon} from './icons.mjs?v=polar1';
 // Questions, ratings and replies live in the current page and never enter a project file.
 const log=[];
 const links={
+ samples:['Привет с вахты','movie'],sound:['Открытка со звуком','picture'],newyear:['Новогодний ролик','movie'],overview:['Каталог','grid'],
  stand:['Подставка','disks'],bear:['Фигурка Северка','cube'],stories:['Все сюжеты','grid'],
  faces:['Выбрать лицо','user'],places:['Сменить фон','picture'],photo:['Загрузить фото','camera'],
  settings:['Настройки','gear'],export:['Экспорт','download'],shelf:['Мои герои','users'],
@@ -39,7 +40,17 @@ function answer(raw,h,last){
  const prompt=describe(brief);
  const site=Object.keys(aka).find(id=>aka[id].test(s));
  const story=stories.find(x=>s.includes(normalize(x.label)))||stories.find(x=>x.pattern.test(s));
- if(story&&s===normalize(story.label))return explain('story','Выберите сюжет «'+story.label+'», чтобы увидеть героя на фоне «'+places[story.place]+'».',sceneChoice(story),'stories');
+ if(/сохран.*(надпис|диск|текст|гравир)|(надпис|диск|гравир).*(сохран|таблиц)|таблиц|регистр|строчны|прописны|заглавны|мои надписи|csv/.test(s))
+  return explain('stand','В разделе «Подставка» нажмите «Сохранить надписи». Буквы останутся такими, как вы их ввели. «Мои надписи» откроет таблицу в этом браузере. Там можно найти нужный набор, применить его к другой фигурке или скачать таблицу CSV.','stand');
+ if(/зву[кч]|сообщение голосом|запись голос|аудио|мах[ан]|помаш|помах|мини ролик|привет с вахты|новогод.*ролик|ролик.*нов.*год/.test(s))
+  return explain('video','В разделах 5–7 выберите образец и нажмите воспроизведение. Можно примерить свой портрет. Голос, музыка и движения уже записаны для примера. Запись своего голоса и скачивание этих образцов не предусмотрены.','sound','samples','newyear');
+ if(/сво[юя].*поз|в полный рост|вырезать фигуру|силуэт/.test(s))
+  return explain('story','Нажмите «Своя поза по фото». Загрузите снимок в полный рост и уберите фон или обведите фигуру. Такая поза видна на иллюстрации и в PNG. Для 3D используется выбранная поза из каталога.','stories');
+ if(/сво[ийеюя].*фон|фон.*(сним|фото|загруз|сво)|фото.*фон/.test(s))
+  return explain('places','В окне «Фон» нажмите «Загрузить свой фон», выберите фото и подтвердите выбор. На открытке можно использовать тот же фон или другой снимок.','places','holiday');
+ if(/каталог|меню|пере[кл].*картин|смен.*картин|листать|прокрутк|слайд шоу/.test(s))
+  return explain('intro','В «Каталоге» выберите направление показа или нажмите «Стоп». Нажмите на картинку, чтобы рассмотреть её и выбрать. В окне с вариантами можно листать стрелками или свайпом.','overview');
+ if(story&&s===normalize(story.label))return explain('story','При выборе сюжета «'+story.label+'» фон останется прежним. Изменить его можно в разделе «Фон».',sceneChoice(story),'stories');
  if(/^(привет( северок)?|приветствую|добр(ый|ое) (вечер|утро|день)|здравствуй(те)?|что (ты )?умеешь|помоги|помощь|кто ты|начать)$/.test(s)||/возможност|чем (ты )?можешь помочь|как пользоваться/.test(s))
   return explain('intro','Я Северок, помощник «Вахты». Напишите, что хотите сделать, или выберите задачу.',...shortcuts);
  if(/^(спасибо|благодарю|супер|класс|отлично|ок|хорошо|понятно)( тебе| большое| за помощь)?$/.test(s))
@@ -47,7 +58,7 @@ function answer(raw,h,last){
  if(/где хран|конфиденц|переда[ею]|приватн|данные|на сервер|удалить фото|убрать фото/.test(s))
   return explain('photo','Портрет обрабатывается в браузере. Чтобы убрать его со сцены, выберите лицо из каталога. У сохранённых героев останутся свои копии. Файл .vahta может содержать фрагменты портретов, делитесь им только с согласия участников.','faces','shelf');
  if(/(что|кто|какой|какая).*(выбран|сейчас|текущ|мо[ей] геро|на сцене)|моя фигурка|мой герой/.test(s)&&!/подстав|диск|надпис|дне|дно|снизу/.test(s))
-  return explain('current','Ваш герой — '+(h.name||'Вахтовик')+', '+title(h).toLowerCase()+'. Сюжет «'+poses[h.pose]+'», фон «'+places[h.place]+'». Высота фигурки без поворотной подставки '+h.height+' мм.','spin','settings');
+  return explain('current','Ваш герой — '+(h.name||'Вахтовик')+', '+title(h).toLowerCase()+'. Сюжет «'+(h.cutout?'Своя поза':poses[h.pose])+'», фон «'+(h.background?'Свой фон':places[h.place])+'». Высота фигурки без поворотной подставки '+h.height+' мм.','spin','settings');
  if(/(что|какие|какая).*(написан|надпис).*(сейчас|диск|подстав|дне|снизу)|текущие надписи/.test(s)){
   const fields=[h.standName||h.name||'Вахтовик',h.companyText||companies[h.company]?.[0]||'Вахта',h.standSite||'Без надписи'];
   return explain('stand','Сверху вниз — '+fields.map(v=>'«'+v+'»').join(', ')+'. '+(h.standNote?'На дне — «'+h.standNote+'»':'Дно без надписи.'),'stand');
@@ -60,12 +71,12 @@ function answer(raw,h,last){
   if(/печат|файл|скача|архив|сохранить|экспорт|сборк/.test(s))return printKit();
   if(/не влез|обреза|не видно|не помест|длин|поворот|поверн|крут/.test(s))
    return explain('stand','На экране видна только часть окружности. Нажмите на слово на тёмной полосе под моделью, чтобы повернуть к нему диск. Если текст не помещается, сократите надпись или увеличьте высоту фигурки в настройках.','stand','settings');
-  return explain('stand','Сверху разместите ФИО, посередине — организацию и год, внизу — объект или месторождение. На каждом диске до '+companyLimit+' знаков с пробелами. Счётчик рядом с полем поможет проверить длину.','stand',suggest('Что написать на дне?','Надпись снизу','tune'),suggest('Как скачать все детали?','Печать','download'));
+  return explain('stand','Сверху разместите ФИО, посередине — организацию и год, внизу — объект или месторождение. На каждом диске до '+companyLimit+' знаков с пробелами. Кнопка «Сохранить надписи» запомнит весь набор с учётом регистра букв.','stand',suggest('Что написать на дне?','Надпись снизу','tune'),suggest('Как скачать все детали?','Печать','download'));
  }
  if(/новогод|нов(ый|ым|ому|ого) год|празднич|елк[ауи]|дед мороз|рождеств/.test(s)&&!/придум|напиши|сочин|состав|пожелан|текст для|поздравление для/.test(s))
-  return explain('holiday','В праздничной коллекции четыре зимние иллюстрации. Выберите картинку, впишите своё пожелание и скачайте открытку в PNG. Если хотите добавить своего героя, выберите открытку с Северком.','holiday','card',suggest('Придумай пожелание к Новому году','Идея пожелания','spark'));
+  return explain('holiday','В праздничной коллекции четыре зимние иллюстрации. Выберите картинку, впишите своё пожелание и скачайте открытку в PNG. Можно загрузить свой фон, добавить фото в рамку или выбрать портрет героя.','holiday','card',suggest('Придумай пожелание к Новому году','Идея пожелания','spark'));
  if(/видео|ролик|mp4|мп4|анимаци/.test(s))
-  return explain('video','В «Экспорте» выберите видеопоздравление, введите короткую фразу и задайте длительность. Дождитесь записи вращения фигурки. Ролик сохраняется без звука.','export','spin');
+  return explain('video','В разделах 6 и 7 можно посмотреть два образца со звуком. В «Экспорте» доступен отдельный MP4 с вращением фигурки и своей надписью без звука.','samples','newyear','export');
  if(/придум.*(текст|подар|пожел|поздр|год|фраз)|напиши|пожелан|поздрав[ьи]|сочин|составь|вариант текста/.test(s)||['wish','holiday'].includes(last?.topic)&&/еще|вариант|друг|короче/.test(s)){
   const wishes=/нов[ыо]|праздн/.test(s)||last?.topic==='holiday'||last?.holiday?['С Новым годом! Тепла вдали от дома!','Пусть новый год начнётся с добрых встреч!','Лёгких смен и тёплых встреч в новом году!']:['Пусть каждая вахта кончается встречей дома!','Спасибо за надёжное плечо на смене!','Тёплых встреч после каждой вахты!'];
   const n=last?.topic==='wish'?((last.index??0)+1)%wishes.length:0;
@@ -97,7 +108,7 @@ function answer(raw,h,last){
  if(/экспорт|скача|выгруз|формат|получить файл/.test(s))
   return explain('export','Для печати выберите STL или 3MF, для изображения — PNG, а для продолжения работы на другом устройстве — проект .vahta.','export','stand','project');
  if(/лица|лицо|лиц[оуе]|портреты|физионом|бород|волос|усы/.test(s)&&(!Object.keys(prompt).length||!/(сделай|создай|собери|добавь)/.test(s)))
-  return explain('photo','В строке «Лицо» раскройте все 50 вариантов. Первый вариант вернёт исходное лицо из сюжета. Загрузка фото заменит выбранное лицо.','faces','photo');
+  return explain('photo','Нажмите «Все лица». Сверху пять готовых вариантов. Ниже пять рядов пустых рамок. Нажмите на рамку, чтобы сохранить в ней портрет для других героев в этом браузере.','faces','photo');
  if(/\b(gpt|ai)\b|(^| )ии( |$)|нейросет|искусственн|кто отвеч|как работаешь|чат бот/.test(s))
   return explain('ai','Я отвечаю по справке «Вахты» и предлагаю действия с героем. В режиме «ИИ» модель браузера может придумать поздравление или подробнее объяснить задачу. Короткие вопросы и команды обрабатывает сам конструктор. Переписка остаётся на устройстве.');
  if((/по описан|как (собра|созда|сдела).*геро|с чего нач|хочу (создать|собрать) героя/.test(s)&&!story&&!prompt.job)||!s)
@@ -110,7 +121,7 @@ function answer(raw,h,last){
   return explain('story','Для профессии «'+title({...h,job})+'» предлагаю начать с этих сюжетов.',...list.map(id=>sceneChoice(byPose[id])),'stories');
  }
  if((/фон|место|локаци/.test(s)||site)&&!story&&!prompt.job&&!prompt.name){
-  return explain('places','Сейчас выбран фон «'+places[h.place]+'». Его можно поменять отдельно от героя.',...(site?[command('place',site,places[site])]:[command('place','forest',places.forest),command('place','rig',places.rig)]),'places');
+  return explain('places','Сейчас выбран фон «'+(h.background?'Свой фон':places[h.place])+'». Его можно поменять отдельно от героя.',...(site?[command('place',site,places[site])]:[command('place','forest',places.forest),command('place','rig',places.rig)]),'places');
  }
  if(Object.keys(prompt).length&&(prompt.name||prompt.job||prompt.company||prompt.pose||prompt.mascot!=null||prompt.hat!=null||prompt.tint!=null||/создай|сделай|собери|добавь|выбери|поменяй|хочу/.test(s))&&!/как (менять|изменить)|где поменять/.test(s)){
   const changes=[prompt.name,prompt.company&&companies[prompt.company][0],prompt.job&&title({...h,...prompt}),prompt.pose&&'«'+poses[prompt.pose]+'»',prompt.place&&places[prompt.place],prompt.tint!=null&&'цвет формы — '+coats[prompt.tint][0].toLowerCase(),prompt.hat!=null&&'цвет каски — '+hats[prompt.hat][0].toLowerCase(),prompt.mascot&&'Северок рядом',prompt.mascot===false&&prompt.pose!=='hug'&&'без талисмана',prompt.face!=null&&('лицо «'+heads[prompt.face]+'»'+(h.photo?' вместо фото':''))].filter(Boolean);

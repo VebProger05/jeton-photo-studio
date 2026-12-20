@@ -11,16 +11,23 @@
 <link rel="preload" as="font" href="../assets/Manrope.ttf" type="font/ttf" crossorigin>
 <link rel="preload" as="image" href="art/forest.webp">
 <link rel="preload" as="image" href="art/hug.webp">
-<link rel="stylesheet" href="style.css?v=gift3">
-<link rel="stylesheet" href="guide.css?v=gift3">
+<link rel="stylesheet" href="style.css?v=studio4">
+<link rel="stylesheet" href="guide.css?v=studio4">
+<link rel="stylesheet" href="stand-v4.css?v=studio4">
+<link rel="stylesheet" href="holiday.css?v=studio4">
+<link rel="stylesheet" href="samples.css?v=studio4">
+<link rel="stylesheet" href="overview.css?v=studio4">
+<link rel="stylesheet" href="cutout.css?v=studio4">
+<link rel="stylesheet" href="selector.css?v=studio4">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="../#home" title="В мастерскую «Ажур»" aria-label="Вахта, вернуться в мастерскую Ажур"><img src="mark.svg" width="45" height="42" alt="">ВАХТА</a>
   <nav aria-label="Разделы">
     <button id="editorNav" aria-current="page"><i data-i="tune"></i>Конструктор</button>
+    <button id="menuCatalog" title="Каталог" aria-label="Каталог" aria-haspopup="dialog"><i data-i="grid"></i><span>Каталог</span></button>
     <button id="shelf" aria-label="Мои герои"><i data-i="users"></i><span class="shelfText">Мои герои</span> <span id="count" hidden></span></button>
-    <a class="home" href="../#home"><i data-i="grid"></i>Мастерская</a>
+    <a class="home" href="../#home">Мастерская</a>
   </nav>
   <div class="topActions">
     <button class="iconOnly" id="settings" aria-label="Дополнительные функции" aria-haspopup="dialog" title="Дополнительные функции"><i data-i="gear"></i></button>
@@ -53,22 +60,25 @@
 </section>
 <aside id="controls" aria-label="Настройки героя">
   <section class="identity identityTop">
-    <div><label for="company">Организация</label>
-     <div class="field"><i data-i="building"></i><select id="company"></select><i data-i="down"></i></div>
+    <div><label for="companyPicker">Организация</label>
+     <div class="field"><select id="company" hidden></select><button id="companyPicker" class="vField" type="button" aria-label="Организация" aria-haspopup="dialog"><i data-i="building"></i><span></span><i data-i="down"></i></button></div>
     </div>
     <div><label for="name">Имя героя</label>
       <input type="text" id="name" placeholder="Ваше имя" maxlength="20" autocomplete="off">
     </div>
   </section>
-  <section class="block stories">
-    <div class="line"><h1>Сюжет</h1><span id="storyName" aria-live="polite"></span><button class="link more" id="allStories" aria-expanded="false" aria-controls="strip"><span>Все 25</span><i data-i="down"></i></button></div>
-    <div class="strip" id="strip" aria-label="Все сюжеты" role="group"></div>
+  <section class="block locations">
+    <div class="line"><h2><button class="vHeading" data-section="background"><b>1</b>Фон</button></h2>
+      <button class="link more" id="allPlaces" aria-haspopup="dialog">Все фоны<i data-i="down"></i></button></div>
+    <div class="places" id="places" role="group" aria-label="Локация"></div>
+    <input type="file" id="backFile" accept="image/jpeg,image/png,image/webp" hidden>
   </section>
   <section class="block faceBlock">
-    <div class="line"><h2>Лицо</h2><button class="link more" aria-expanded="false" aria-controls="faces" id="allFaces"><span>Все 50</span><i data-i="down"></i></button></div>
-    <div class="portraitEdit"><button class="link" hidden id="adjust"><i data-i="crop"></i>Подправить</button></div>
+    <div class="line"><h2><button class="vHeading" data-section="face"><b>2</b>Лицо</button></h2>
+      <button class="link more" id="allFaces" aria-haspopup="dialog">Все лица<i data-i="down"></i></button></div>
     <div class="faces" role="group" aria-label="Выбор лица" id="faces"></div>
-    <button class="btn up" id="upload"><i data-i="camera"></i><span>Загрузить своё фото</span></button>
+    <div class="vUploadBar"><button class="btn up" id="upload"><i data-i="camera"></i><span>Загрузить своё фото</span></button>
+      <button class="btn" hidden id="adjust" title="Подправить посадку лица" aria-label="Подправить посадку лица"><i data-i="crop"></i></button></div>
     <input type="file" hidden id="imagefile" accept="image/jpeg,image/png,image/webp">
     <p id="photoState" class="hint" hidden></p>
     <div id="detailWrap" hidden>
@@ -76,13 +86,19 @@
       <p class="hint">Оценка глубины по фото. При первом запуске загрузится ещё 27 МБ.</p>
     </div>
   </section>
-  <section class="block locations">
-    <div class="line"><h2>Фон</h2><button class="link more" id="allPlaces" aria-controls="places" aria-expanded="false"><span>Все 9</span><i data-i="down"></i></button></div>
-  <div class="places" id="places" role="group" aria-label="Локация"></div>
+  <section class="block stories">
+    <div class="line"><h1><button class="vHeading" data-section="pose"><b>3</b>Поза</button></h1><span id="storyName" aria-live="polite"></span><button class="link more" id="allStories" aria-haspopup="dialog">Все позы<i data-i="down"></i></button></div>
+    <div class="strip" id="strip" aria-label="Все сюжеты" role="group"></div>
+    <p id="ownInfo" class="hint" hidden>Своя поза видна на иллюстрации. Для 3D и печати используется выбранная ранее поза.</p>
   </section>
   <section class="block season">
-    <div class="line"><h2>Новогодние открытки</h2><button class="link more" id="holiday">Открыть <i data-i="picture"></i></button></div>
+    <div class="line"><h2><button class="vHeading" data-section="card"><b>4</b>Открытка с текстом</button></h2><button class="link more" id="holiday">Открыть <i data-i="down"></i></button></div>
     <div class="seasonRow" id="cardsRow"></div>
+  </section>
+  <section class="vExamples" aria-label="Образцы со звуком">
+    <button data-section="audio"><b>5</b><span>Открытка со звуком</span><small>Образец</small></button>
+    <button data-section="hello"><b>6</b><span>Мини-ролик «Привет!»</span><small>Образец</small></button>
+    <button data-section="newyear"><b>7</b><span>С Новым годом!</span><small>Образец</small></button>
   </section>
 </aside>
 </main>
@@ -94,7 +110,7 @@
     <button class="btn" id="bearOption"><i data-i="cube"></i>Северок</button>
       <button id="crew" class="btn" aria-label="Бригада" title="Бригада"><i data-i="users"></i><span>Бригада</span></button>
 
-    <button class="btn" id="catalog"><i data-i="grid"></i>Поиск сюжета</button>
+    <button class="btn" id="catalog"><i data-i="grid"></i>Позы и сюжеты</button>
     <button class="btn" id="dice"><i data-i="dice"></i>Случайный</button>
         <button class="btn" id="help" aria-label="Справка" title="Как пользоваться"><i data-i="help"></i>Справка</button>
 
@@ -109,15 +125,15 @@
   </section>
 
   <section class="block identity">
-    <label for="job">Профессия</label>
-    <div class="field"><i data-i="case"></i><select id="job"></select><i data-i="down"></i></div>
+    <label for="jobPicker">Профессия</label>
+    <div class="field"><select id="job" hidden></select><button id="jobPicker" class="vField" type="button" aria-label="Профессия" aria-haspopup="dialog"><i data-i="case"></i><span></span><i data-i="down"></i></button></div>
     <input hidden type="text" maxlength="42" id="otherJob" placeholder="Ваша профессия" aria-label="Название профессии">
   </section>
   <section class="block attire">
     <div id="altPoses"><div class="line"><h2>Поза и инструмент</h2><span id="currentPose"></span></div>
     <div id="poses" class="poses" role="group" aria-label="Позы и инструменты"></div></div>
     <div class="line wear"><h2>Экипировка</h2><button id="simple" class="link">Базовые позы</button></div>
-    <div class="field"><i data-i="shirt"></i><select id="outfit" aria-label="Тип экипировки"><option value="winter">Зимний костюм</option><option value="weld">Костюм сварщика</option><option value="cook">Форма повара</option></select><i data-i="down"></i></div>
+    <div class="field"><select id="outfit" hidden><option value="winter">Зимний костюм</option><option value="weld">Костюм сварщика</option><option value="cook">Форма повара</option></select><button id="outfitPicker" class="vField" aria-label="Тип экипировки" aria-haspopup="dialog"><i data-i="shirt"></i><span></span><i data-i="down"></i></button></div>
     <div id="tints" class="swatches" role="group" aria-label="Цвет одежды"></div>
     <div id="hats" class="swatches" role="group" aria-label="Цвет каски"></div>
   </section>
@@ -132,6 +148,6 @@
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=gift3"></script>
+<script type="module" src="app.mjs?v=studio4"></script>
 </body>
 </html>

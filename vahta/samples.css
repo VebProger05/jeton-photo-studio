@@ -1,0 +1,34 @@
+#sampleBox .sampleChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.sampleChoice button{font-size:.89rem;background:#f0f4f8;color:#45546a;justify-content:start;border-radius:12px;padding:6px 10px 6px 6px;min-width:0}
+.sampleChoice button:hover{background:#e0e9f2}
+.sampleChoice button[aria-pressed=true]{color:white;background:#192c43}
+.sampleChoice img{width:34%;max-width:74px;aspect-ratio:1.86;object-fit:cover;border-radius:7px}
+.sampleStage{position:relative;overflow:hidden;border-radius:15px;background:#0c1e36;color:white}
+#sampleCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:pan-y pinch-zoom;cursor:pointer}
+#sampleCanvas[aria-busy=true]{cursor:wait}
+#sampleLoading{position:absolute;inset:0 0 57px;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;background:radial-gradient(at top right,#29547c,#11273f);font-size:.95rem}
+.sampleBar{display:flex;gap:12px;padding:8px 11px 8px 14px;align-items:center;font-size:.78rem;font-variant-numeric:tabular-nums}
+.sampleBar button{width:40px;min-height:40px;flex-shrink:0;border-radius:50%;color:white}
+.sampleBar button:hover{background:#284664}
+#samplePlay{background:white;color:#14283e}
+#samplePlay:hover:enabled{background:#ffe1ca}
+.sampleBar input#sampleScrub{min-width:25px;flex:auto;margin:0;height:29px}
+.sampleMeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.sampleMeta>div{display:grid;gap:1px}
+.sampleMeta strong{font-size:1.07rem;line-height:1.29}
+.sampleMeta small{font-size:.79rem;color:var(--faded)}
+#sampleBox .hint{font-size:.84rem}
+@media(max-width:680px){
+ #sampleBox .sampleChoice{gap:5px;margin-bottom:10px}
+ .sampleChoice button{font-size:clamp(.64rem,2.92vw,.84rem);display:grid;padding:4px 4px 6px;gap:4px;justify-content:stretch;border-radius:10px}
+ .sampleChoice img{width:100%;max-width:none;aspect-ratio:2.6;object-fit:cover}
+ .sampleStage{border-radius:12px}
+ .sampleBar{gap:8px;font-size:.69rem;padding:5px 5px 5px 9px}
+ .sampleBar button{width:34px;min-height:34px}
+ .sampleBar .ico{width:18px;height:18px}
+ #sampleLoading{inset-block-end:44px;font-size:.83rem}
+ .sampleMeta .btn{padding:8px 10px;font-size:.78rem;gap:6px}
+ .sampleMeta strong{font-size:.94rem}
+ .sampleMeta .ico{width:16px}
+ #sampleBox .hint{font-size:.78rem}
+}

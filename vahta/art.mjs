@@ -1,4 +1,4 @@
-import {limit,outfit} from './data.mjs?v=polar1';
+import {limit,outfit} from './data.mjs?v=studio4';
 import {cachedFace,cachedStory} from './faces.mjs?v=polar1';
 import {analyze} from '../portrait.mjs?v=north2';
 import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=polar1';
@@ -144,7 +144,25 @@ export async function build(h){
 }
 let qid=0;
 const ids=new WeakMap();
+const uploads=new Map();
+function raster(src){
+ if(!uploads.has(src)){
+   if(uploads.size>=6)uploads.delete(uploads.keys().next().value);
+   const load=new Promise((ok,no)=>{
+     const image=new Image();
+     image.onload=()=>image.width*image.height<=5e6?ok(image):no(Error('Уменьшите размер изображения.'));
+     image.onerror=()=>no(Error('Не удалось прочитать фотографию.'));
+     image.src=src;
+   });
+   uploads.set(src,load);load.catch(()=>uploads.delete(src));
+ }
+ return uploads.get(src);
+}
+export const getBackground=h=>h.background?raster(h.background):get(h.place);
 export function actor(h){
+ if(h.cutout)return raster(h.cutout).then(img=>{
+   const a=surface(img.width,img.height);a.getContext('2d').drawImage(img,0,0);return a;
+ });
  if(h.photo&&!ids.has(h.photo))ids.set(h.photo,++qid);
  const key=[h.pose,h.face,h.tint,h.hat,h.company,ids.get(h.photo)].join('/');
  if(!actors.has(key)){
@@ -155,18 +173,18 @@ export function actor(h){
 }
 export async function resources(h){
  const cast=[h,...h.group];
- const [bg,...bodies]=await Promise.all([get(h.place),...cast.map(actor)]);
+ const [bg,...bodies]=await Promise.all([getBackground(h),...cast.map(actor)]);
  return {bg,bodies,cast};
 }
 export function backdrop(c,img,w,H){
- const k=limit(w/H,1.24,1.73),bw=Math.max(w,H*k),bh=Math.max(H,w/k);
+ const k=img.src?.startsWith('data:image/')?img.width/img.height:limit(w/H,1.24,1.73),bw=Math.max(w,H*k),bh=Math.max(H,w/k);
  const offset=img.src?.includes('taiga.webp')?1:.5;
  c.drawImage(img,(w-bw)*offset,(H-bh)*.55,bw,bh);
 }
 export function draw(canvas,res,{top=0,bottom=0,zoom=1,px=0,py=0}={}){
  const w=canvas.width,H=canvas.height,c=canvas.getContext('2d',{alpha:false}),{bg,bodies,cast}=res;
  c.imageSmoothingQuality='high';backdrop(c,bg,w,H);
- const n=bodies.length,stories=cast.map(h=>storyIndex(h.pose)>=0),collection=stories.some(Boolean);
+ const n=bodies.length,stories=cast.map(h=>!!h.cutout||storyIndex(h.pose)>=0),collection=stories.some(Boolean);
  const room=cast[0].mascot&&cast[0].pose!=='hug'?w-Math.min(w*.22,(H-top-bottom)*.35):w;
  const order=n===3?[1,0,2]:n===2?[0,1]:[0];
  const widths=bodies.map((a,i)=>(stories[i]?a.width/a.height:.47)*(i?.90:1));
@@ -189,7 +207,13 @@ export function draw(canvas,res,{top=0,bottom=0,zoom=1,px=0,py=0}={}){
  return {x:Math.min(w-.42*size,edge+size*.31)+px*w,y:center+py*H+(zoom-1)*base*.75+size*.025,size};
 }
 export async function thumb(h){
- const c=surface(296),ctx=c.getContext('2d'),a=await actor(h),b=await get(h.place),[x,t,w]=dims[h.pose]||storyPortrait(h.pose,a);
+ const c=surface(296),ctx=c.getContext('2d'),a=await actor(h),b=await getBackground(h);
+ if(h.cutout){
+   backdrop(ctx,b,296,296);const k=Math.min(288/a.width,288/a.height);
+   ctx.drawImage(a,(296-a.width*k)/2,(296-a.height*k)/2,a.width*k,a.height*k);
+   return c.toDataURL('image/webp',.9);
+ }
+ const [x,t,w]=dims[h.pose]||storyPortrait(h.pose,a);
  backdrop(ctx,b,296,296);const s=296/(w*2.15);
  ctx.drawImage(a,148-x*s,9-t*s,a.width*s,a.height*s);return c.toDataURL('image/webp',.86);
 }

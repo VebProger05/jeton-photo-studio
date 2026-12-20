@@ -1,13 +1,13 @@
 import {restoreStory} from './story-art.mjs?v=polar1';
 import {byPose} from './catalog.mjs?v=polar1';
-import {decode,sampleStory,sampleFace,png,surface,get,backdrop} from './art.mjs?v=polar1';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio4';
 import {palette,inkId} from '../workwear.mjs';
 import {prepare,render} from '../figure-view.mjs?v=polar1';
 import {texture,stl,mf} from '../figure-files.mjs';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
 import {enhance} from './portrait-detail.mjs';
 import {note} from './parts.mjs?v=polar1';
-import {coats,hats,title} from './data.mjs?v=polar1';
+import {coats,hats,title} from './data.mjs?v=studio4';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function dye(h){
  const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);
@@ -88,7 +88,7 @@ async function encoder(){
  return (await codec).createH264MP4Encoder();
 }
 export async function video(model,h,message,seconds,progress,signal){
- dye(h);const bg=await get(h.place),m=prepare(model.full),pixels=texture(m,'paint'),size=720;
+ dye(h);const bg=await getBackground(h),m=prepare(model.full),pixels=texture(m,'paint'),size=720;
  const canvas=surface(size),layer=surface(444,560),ctx=canvas.getContext('2d',{willReadFrequently:true}),frames=seconds*20;
  const c=layer.getContext('2d'),codec=await encoder();dye(h);
  try{
