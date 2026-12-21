@@ -1,7 +1,7 @@
-import {prepareMount,prepareStand,standPreview,standZip,missingGlyph} from './stand.mjs?v=studio5';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio5';
-import {mountInscriptions} from './stand-library.mjs?v=studio5';
-import {companies} from './catalog.mjs?v=studio5';
+import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio6';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio6';
+import {mountInscriptions} from './stand-library.mjs?v=studio6';
+import {companies} from './catalog.mjs?v=studio6';
 
 const rotors=[
  ['name','Name','ФИО','Верхний диск · ФИО'],
@@ -53,12 +53,12 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    <p id="kitDims" class="hint" aria-live="polite"></p>
    <details class="kitFit"><summary>Размеры и сборка</summary>
     <ol>
-     <li>Нижнее кольцо высотой 5 мм со штырём Ø50 мм. Штырь выступает на 10 мм.</li>
-     <li>Среднее кольцо высотой 7 мм со сквозным отверстием Ø50,7 мм. Опорные дорожки сверху.</li>
-     <li>Верхнее кольцо высотой 7 мм с глухим гнездом Ø50,7 мм глубиной 3,5 мм. Гнездо обращено вниз.</li>
+     <li>Нижнее кольцо Ø${diameters[0]} мм со штырём Ø50 мм. Штырь выступает на 10 мм.</li>
+     <li>Среднее кольцо Ø${diameters[1]} мм со сквозным отверстием Ø50,7 мм. Опорные дорожки сверху.</li>
+     <li>Верхнее кольцо Ø${diameters[2]} мм с глухим гнездом Ø50,7 мм глубиной 3,5 мм. Гнездо обращено вниз.</li>
      <li>Приклейте основание фигурки Ø80 × 5 мм только к верху именного кольца. Оставьте штырь и стыки колец свободными.</li>
     </ol>
-    <p>Радиальный зазор 0,35 мм, зазор над штырём 0,5 мм. Кольца можно снять, поэтому держите изделие за низ.</p>
+    <p>Ширина каждой ступени 4 мм с каждой стороны. Диаметры указаны по нижней кромке. Радиальный зазор 0,35 мм, зазор над штырём 0,5 мм. Кольца можно снять, поэтому держите изделие за низ.</p>
    </details>
    <p class="hint" id="kitSupport" role="status" hidden></p>
    <button class="btn primary" id="kitSave" disabled>${icon('download')}Скачать 4 STL · ZIP</button>
@@ -167,7 +167,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
      kit=result;cache={key,kit,full};
     }
     const mm=x=>Number(x.toFixed(1)).toLocaleString('ru-RU');
-    dims.textContent='Сборка '+mm(kit.totalHeight)+' мм · Ø'+mm(kit.diameter)+' мм · Кольца 5 + 7 + 7 мм';
+    dims.textContent='Сборка '+mm(kit.totalHeight)+' мм · Подставка '+kit.rise+' мм · 3 кольца по '+ringHeight+' мм';
     support.hidden=!full.overhang;
     if(full.overhang)support.textContent='Свес у основания до '+mm(full.overhang)+' мм. Проверьте поддержки в слайсере или уменьшите высоту героя.';
     ready=true;loader.hidden=true;canvas.style.visibility='';showProof();show();

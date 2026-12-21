@@ -1,4 +1,4 @@
-import {palette,inkId} from './workwear.mjs';
+import {palette,inkId} from './workwear.mjs?v=studio6';
 import {clamp} from './portrait.mjs';
 export const finishes={paint:palette[inkId("skin")],clay:[190,101,63],stone:[211,199,176],bronze:[121,107,76]};
 // Only triangles on the frontal part of the head receive texture coordinates.

@@ -1,0 +1,150 @@
+// The contact sheets are transparent renders of the same meshes as the
+// printable models. Use a single decode per sheet; build only the active mesh.
+import {byPose} from './catalog.mjs?v=studio6';
+import {dye,prepare3D} from './model.mjs?v=studio6';
+import {makeViewer} from '../figure-view.mjs?v=studio6';
+import {icon} from './icons.mjs?v=studio6';
+
+const samples=['cross','hips','hello','tablet','hammer','weld','cook','bear'];
+const sheets=new Map();
+function sheet(id){
+ if(!sheets.has(id)){
+   const image=new Image();
+   image.src=new URL('catalog-'+id+'-3d.webp',import.meta.url);
+   sheets.set(id,image.decode().then(()=>image).catch(error=>{sheets.delete(id);throw error}));
+ }
+ return sheets.get(id);
+}
+
+export function catalogTile(pose,face){
+ const isFace=face!=null,story=byPose[pose]?.i;
+ const index=isFace?(face>=1&&face<=4?25+Number(face):story??25):
+   story??(25+Math.max(0,samples.indexOf(pose)));
+ const tile=document.createElement('canvas'),w=224,h=isFace?224:312;
+ tile.width=w;tile.height=h;tile.setAttribute('aria-hidden','true');
+ tile.className=isFace?'catPortrait':'catFigure';
+ sheet(isFace?'face':'pose').then(image=>{
+   tile.getContext('2d').drawImage(image,index%6*w,Math.floor(index/6)*h,w,h,0,0,w,h);
+ }).catch(()=>{
+   // Keep the text label and the selectable button on a flaky connection.
+   const g=tile.getContext('2d');
+   g.textAlign='center';g.fillStyle='#445d79';g.font='bold 34px sans-serif';g.fillText('3D',w/2,h/2+12);
+ });
+ return tile;
+}
+
+const sameShape=(a,b)=>a&&b&&a.pose===b.pose&&a.name===b.name&&a.face===b.face&&a.photo===b.photo&&a.detail===b.detail;
+
+// The selector owns the 2D preview and its normal sizing. The 3D viewport
+// sits on top, so changing modes doesn't disturb the scroll position.
+export function mountSpin({view,type,signal,hero,pause}){
+ if(type==='background')return ()=>{};
+ const portrait=type==='face',box=view.parentElement;
+ const wrap=document.createElement('div');
+ wrap.className='catSpin';wrap.hidden=true;
+ wrap.innerHTML=`
+  <div class="catModes" role="group" aria-label="Вид модели">
+   <button type="button" class="cat3d">${icon('cube')}3D</button>
+   <button type="button" class="cat2d">${icon('picture')}Эскиз</button>
+  </div>
+  <div class="catVolume">
+    <div class="catWait" aria-hidden="true"></div>
+    <canvas class="catMesh" data-clear="true" tabindex="0" aria-label="Вращайте фигурку пальцем, мышью или клавишами со стрелками. Home возвращает исходный вид."></canvas>
+    <div class="catLoading" role="status">Собираем 3D…</div>
+    <button class="catTurn" type="button" title="Повернуть на 360°" aria-label="Повернуть на 360°" aria-pressed="false">${icon('spin')}360°</button>
+    <button class="catHome" type="button" title="Исходный вид" aria-label="Исходный вид модели">${icon('center')}</button>
+  </div>`;
+ view.after(wrap);
+ const find=key=>wrap.querySelector('.cat'+key);
+ const mesh=find('Mesh'),volume=find('Volume'),loading=find('Loading'),preview=find('Wait');
+ const three=find('3d'),two=find('2d'),home=find('Home'),turn=find('Turn');
+ const viewer=makeViewer(mesh);
+ let scene,active=true,pending,timer,frame,cache=[],shown;
+ function stop(){
+   cancelAnimationFrame(frame);frame=0;
+   turn.setAttribute('aria-pressed','false');
+   turn.title='Повернуть на 360°';
+   turn.setAttribute('aria-label',turn.title);
+ }
+ function cancel(){
+   clearTimeout(timer);
+   pending?.controller.abort();pending=null;stop();
+ }
+ function reset(){
+   viewer.preset(portrait?'face':'home');
+ }
+ function show(entry){
+   dye(scene);viewer.set(entry.mesh);reset();
+   home.hidden=turn.hidden=mesh.hidden=false;
+   loading.hidden=preview.hidden=true;
+   shown=entry;
+   if(entry.fallback){
+     loading.textContent='Базовое лицо';
+     loading.hidden=false;
+   }
+ }
+ function update(){
+   stop();
+   const allowed=scene&&!scene.cutout;
+   wrap.hidden=!allowed;
+   box.classList.toggle('hasSpin',!!allowed);
+   box.classList.toggle('showsSpin',!!allowed&&active);
+   three.setAttribute('aria-pressed',String(active));
+   two.setAttribute('aria-pressed',String(!active));
+   volume.hidden=!active;
+   if(!allowed||!active){cancel();dye(hero);return}
+   const hit=cache.find(e=>sameShape(e.scene,scene));
+   if(hit){cancel();show(hit);return}
+   if(sameShape(pending?.scene,scene))return;
+   cancel();shown=null;
+   home.hidden=turn.hidden=mesh.hidden=true;
+   preview.replaceChildren();
+   if(!scene.photo)preview.append(catalogTile(scene.pose,portrait?scene.face:null));
+   preview.hidden=false;
+   loading.textContent='Собираем 3D…';loading.hidden=false;
+   const controller=new AbortController(),s=controller.signal;
+   pending={scene,controller};
+   // A quick swipe through thumbnails must not launch a worker per frame.
+   timer=setTimeout(async()=>{
+     try{
+       const result=await prepare3D(scene,s,()=>{});
+       if(signal.aborted||s.aborted)return;
+       const entry={scene,mesh:result.full,fallback:result.canonical};
+       cache=[entry,...cache.slice(0,1)];
+       pending=null;show(entry);
+     }catch{
+       if(signal.aborted||s.aborted)return;
+       pending=null;preview.hidden=true;
+       loading.textContent='3D недоступно. Нажмите «3D» ещё раз или откройте эскиз.';
+     }
+   },180);
+ }
+ const interact=()=>{stop();pause()};
+ mesh.addEventListener('keydown',e=>{e.stopPropagation();interact()});
+ mesh.addEventListener('pointerdown',interact);
+ mesh.addEventListener('wheel',interact,{passive:true});
+ home.onclick=()=>{interact();reset()};
+ three.onclick=()=>{interact();active=true;update()};
+ two.onclick=()=>{interact();active=false;update()};
+ turn.onclick=()=>{
+   if(frame){stop();return}
+   if(!shown)return;
+   pause();
+   turn.setAttribute('aria-pressed','true');
+   turn.title='Остановить вращение';
+   turn.setAttribute('aria-label',turn.title);
+   const started=performance.now();
+   let prev=0;
+   function step(now){
+     const t=Math.min(1,(now-started)/6000),angle=(1-Math.cos(Math.PI*t))*Math.PI;
+     viewer.turn(angle-prev);prev=angle;
+     if(t>=1)stop();else frame=requestAnimationFrame(step);
+   }
+   frame=requestAnimationFrame(step);
+ };
+ signal.addEventListener('abort',()=>{
+   cancel();cache=[];shown=null;viewer.destroy();dye(hero);wrap.remove();
+   box.classList.remove('hasSpin','showsSpin');
+ },{once:true});
+ return next=>{if(!signal.aborted){scene=next;update()}};
+}

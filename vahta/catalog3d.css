@@ -1,0 +1,35 @@
+#controls .avatar .catPortrait,
+#vaOverview .ovTile .catPortrait,
+#vaOverview .ovTile .catFigure,
+.vPick .vThumb canvas.catFigure,
+.vPick .vThumb canvas.catPortrait{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#poses .pose .catFigure{display:block;width:100%;height:100%;object-fit:contain}
+#poses .poseType .catFigure{display:block;width:36px;height:53px;object-fit:contain}
+.vPick[data-kind=outfit] .vThumb canvas.catFigure,.vPick[data-kind=pose] .vThumb canvas.catFigure{height:108px}
+.vPick[data-kind=face] .vThumb:has(.catPortrait){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.vPick .vImage.hasSpin .vBadge,.vPick .vImage.showsSpin #vScene,.vPick .vImage.showsSpin #vError{visibility:hidden}
+.vPick .vImage.hasSpin:not(.showsSpin) #vScene{box-sizing:border-box;padding-top:56px;background:#dfeaf4}
+.vPick .catSpin{position:absolute;inset:0;pointer-events:none;--inset:10px;--control:33px}
+.vPick .catModes{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:var(--inset);z-index:1;display:flex;gap:3px;padding:3px;background:#ffffffef;border-radius:12px;box-shadow:0 3px 14px #1a3b6017}
+.vPick .catSpin button{font-weight:770;font-size:.79rem;min-height:var(--control);border-radius:9px;gap:5px;padding:0 12px;color:#40546c}
+.vPick .catSpin button .ico{width:17px;height:17px;stroke-width:2}
+.vPick .catSpin button:hover{background:#e5edf6}
+.vPick .catSpin button[aria-pressed=true]{background:#182c46;color:white}
+.vPick .catVolume{position:absolute;inset:0;pointer-events:auto;background:radial-gradient(ellipse at 50% 77%,#f9fcff,#e2edf6 70%,#d1dfed)}
+.vPick .catMesh,.vPick .catWait{position:absolute;display:block;touch-action:none;cursor:grab;top:calc(var(--inset) + var(--control) + 6px);left:0;width:100%;height:calc(100% - var(--inset) - var(--control) - 6px);outline-offset:-4px}
+.vPick .catMesh:active{cursor:grabbing}
+.vPick .catWait{cursor:progress;pointer-events:none;opacity:.82}
+.vPick .catWait canvas{width:100%;height:100%;display:block;object-fit:contain}
+.vPick .catLoading{position:absolute;bottom:var(--inset);left:50%;max-width:95%;transform:translateX(-50%);background:#f8fbffed;box-shadow:0 2px 12px #20395418;border-radius:10px;padding:6px 12px;text-align:center;line-height:1.35;font-size:.8rem;font-weight:690;color:#1a3352}
+.vPick .catVolume button{position:absolute;bottom:var(--inset);background:#ffffffed;box-shadow:0 2px 12px #143b5c1a}
+.vPick .catVolume .catTurn{left:var(--inset);padding:0 9px}
+.vPick .catVolume .catHome{right:var(--inset);width:var(--control);padding:0}
+.vPick .catVolume .catTurn .ico{width:20px;height:20px}
+@media(max-width:760px){
+ .vPick .vImage.hasSpin:not(.showsSpin) #vScene{padding-top:48px}
+ .vPick .catSpin{--inset:7px;--control:29px}
+ .vPick .catSpin button{font-size:.72rem;padding:0 10px}
+ .vPick .catSpin button .ico{width:15px;height:15px}
+ .vPick[data-kind=outfit] .vThumb canvas.catFigure,.vPick[data-kind=pose] .vThumb canvas.catFigure{height:91px}
+ .vPick .catLoading{font-size:.76rem}
+}

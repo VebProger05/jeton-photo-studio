@@ -1,9 +1,9 @@
-import {get,draw,resources,surface,png} from './art.mjs?v=studio5';
-import {companies} from './catalog.mjs?v=studio5';
-import {title} from './data.mjs?v=studio5';
-import {dye} from './model.mjs?v=studio5';
-import {prepare,render} from '../figure-view.mjs?v=polar1';
-import {texture} from '../figure-files.mjs';
+import {get,draw,resources,surface,png} from './art.mjs?v=studio6';
+import {companies} from './catalog.mjs?v=studio6';
+import {title} from './data.mjs?v=studio6';
+import {dye} from './model.mjs?v=studio6';
+import {prepare,render} from '../figure-view.mjs?v=studio6';
+import {texture} from '../figure-files.mjs?v=studio6';
 import {zipSync} from '../vendor/solid/fflate.mjs';
 
 export async function preload(h){
@@ -33,7 +33,7 @@ export function postcard(canvas,r,message){
  c.font='800 '+H*.046+'px Manrope, sans-serif';
  c.fillText(r.cast.map(a=>a.name.trim()||'Вахтовик').join('  ·  '),w/2,H*.906,w*.88);
  c.font='600 '+H*.028+'px Manrope, sans-serif';
- c.fillText([companies[s.company]?.[0],s.group.length?'Бригада':title(s)].filter(Boolean).join('  ·  '),w/2,H*.957,w*.88);
+ c.fillText([companies[s.company]?.[0]||s.customCompany,s.group.length?'Бригада':title(s)].filter(Boolean).join('  ·  '),w/2,H*.957,w*.88);
  c.restore();
 }
 // Four consistent orthographic views for manual import or comparison.

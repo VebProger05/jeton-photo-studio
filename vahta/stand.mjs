@@ -1,14 +1,17 @@
 // Dimensions in mm. The first ring and spindle are one part, the third
 // has a blind socket. There is no separate axle plate under the three rings.
-import {mountFigure} from './mount.mjs?v=studio5';
-import {companies} from './catalog.mjs?v=studio5';
-import {inkId} from '../workwear.mjs';
-import {stl} from '../figure-files.mjs';
+import {mountFigure} from './mount.mjs?v=studio6';
+import {companies} from './catalog.mjs?v=studio6';
+import {inkId} from '../workwear.mjs?v=studio6';
+import {stl} from '../figure-files.mjs?v=studio6';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
 const radial=.35, ledge=.30, axial=.50, engagement=3;
-const bottom=5, middle=7, upper=7, spindle=25, bore=spindle+radial;
-const levels=[0,bottom,bottom+middle], rise=levels[2]+upper, diameter=96;
+// Equal-height steps, measured over the bottom rim of each ring.
+export const ringHeight=7, diameters=Object.freeze([104,96,88]);
+const [diameter]=diameters, [baseR,centerR,topR]=diameters.map(d=>d/2);
+const bottom=ringHeight, middle=ringHeight, upper=ringHeight, spindle=25, bore=spindle+radial;
+const levels=[0,bottom,bottom+middle], rise=levels[2]+upper;
 const axleTop=levels[2]+engagement, socket=engagement+axial;
 // Keep the original case on every surface, including the exported solids.
 // Only map punctuation without its own outline in stencil-glyphs.json.
@@ -129,26 +132,27 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
   const {company,name,site,note}=spec;
   const lines={site:typeset(font,site),company:typeset(font,company),name:typeset(font,name)};
   const wordAngles={site:[],company:[],name:[]};
-  const engravingRadius=44.4;
+  const engravingRadius=baseR-3.6;
   const layout=note?layoutNote(font,note,engravingRadius):null;
   const turn=path=>new CS([path],'EvenOdd').revolve(192);
   // Bearing tracks are part of the specified overall heights, not extra shims.
   const races=h=>[40.5,29.5].flatMap(r=>[
     [r+.95,h-ledge],[r+.60,h],[r-.60,h],[r-.95,h-ledge]
   ]);
+  // The text starts one millimetre in from the outer radius. The tangent
+  // relief (0.63 mm) and both chamfers thus stay within the nominal diameter.
+  const wall=R=>[
+    [R-.30,0],[R,.30],[R,.51],[R-.25,.76],[R-1,.76],
+    [R-1,6.02],[R-.78,6.24],[R-.78,6.48],[R-1,ringHeight-ledge]
+  ];
   const base=turn([
-    [0,0],[47.60,0],[48,.40],[48,.74],[47.70,1.04],[46.7,1.04],[46.7,4.24],
-    [46.91,4.45],[46.91,4.60],[46.81,4.70],...races(bottom),
+    [0,0],...wall(baseR),...races(bottom),
     [spindle+.28,bottom-ledge],[spindle,bottom-.02],
     [spindle,axleTop-.42],[spindle-.42,axleTop],[0,axleTop]
   ]);
-  const wall=(r,h)=>[
-    [bore+.44,0],[r-.35,0],[r,.35],[r,h-1.05],
-    [r+.25,h-.8],[r+.25,h-.52],[r+.03,h-ledge]
-  ];
-  const center=turn([...wall(46,middle),...races(middle),
+  const center=turn([[bore+.44,0],...wall(centerR),...races(middle),
     [bore+.36,middle-ledge],[bore,middle-ledge-.36],[bore,.44]]);
-  const top=turn([...wall(45.25,upper),[44.98,upper],[0,upper],
+  const top=turn([[bore+.44,0],...wall(topR),[topR-1.3,upper],[0,upper],
     [0,socket],[bore,socket],[bore,.44]]);
   const cutter=layout?engrave(CS,layout,engravingRadius):null;
   function part(body,r,h,key,attempt=0) {
@@ -156,7 +160,7 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
     if(key)wordAngles[key].length=0;
     const raised=key&&lines[key].length;
     const low=key==='site';
-    const text=raised?lettering(CS,lines[key],r,low?2.64:3.15,low?2.86:4.85,wordAngles[key]):[];
+    const text=raised?lettering(CS,lines[key],r,3.39,4.75,wordAngles[key]):[];
     if(attempt)for(let i=0;i<text.length;i++)text[i]=text[i].rotate([0,0,[0,.13,-.19,.35][attempt]]);
     let object=raised?M.union([main,...text]).simplify(.003):main;
     if(low&&cutter)object=object.subtract(cutter);
@@ -173,7 +177,7 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
         // Flat caps span the axis. A triangle's centre can lie inside the
         // bore even when all three vertices are on the outer edge.
         const radii=[a,b,c].map(p=>Math.hypot(vertices[p],vertices[p+1]));
-        const bevel=Math.min(...radii)>r-.56&&(z>h-(low?.76:1.06)||low&&z<=1.04);
+        const bevel=Math.min(...radii)>r-.56&&(z>6.02&&z<h-.001||z<=.761);
         const metal=low?z>bottom:Math.max(...radii)<bore+.5 && (key!=='name'||z<=socket);
         colors[i/3]=engraved?(low&&z<.8?light:key==='company'?light:ivory):
           (bevel?band:metal?steel:dark);
@@ -187,9 +191,9 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
     return mesh;
   }
   const parts=[
-    part(base,46.70,bottom,'site'),
-    part(center,46,middle,'company'),
-    part(top,45.25,upper,'name')
+    part(base,baseR-1,bottom,'site'),
+    part(center,centerR-1,middle,'company'),
+    part(top,topR-1,upper,'name')
   ];
   return {...spec,wordAngles,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels};
 }
@@ -296,7 +300,7 @@ export async function standZip(kit,figure){
     'Среднее кольцо — '+kit.company,
     'Нижнее кольцо — '+(kit.site||'без надписи'),
     kit.note?'На дне нижнего кольца — «'+kit.note+'». Глубина гравировки '+f(groove)+' мм.':'Дно без гравировки.',
-    'Высота колец снизу вверх 5 + 7 + 7 = '+rise+' мм. Диаметр по нижней кромке '+diameter+' мм.',
+    'Три кольца по '+ringHeight+' мм. Высота подставки '+rise+' мм. Диаметры снизу вверх по нижней кромке каждого кольца — Ø'+diameters.join(', Ø')+' мм. Ширина каждой ступени 4 мм.',
     'Фигурка с круглым основанием '+f(kit.height)+' мм. Высота сборки '+f(kit.totalHeight)+' мм.',
     'Печатайте отдельно в миллиметрах, масштаб 100 %. STL содержит геометрию без цвета.',
     '',

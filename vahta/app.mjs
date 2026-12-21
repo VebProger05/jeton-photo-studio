@@ -1,20 +1,24 @@
-import {mountPanels} from './panels.mjs?v=studio5';
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio5';
-import {openCutout} from './cutout.mjs?v=studio5';
-import {mountMascot} from './mascot.mjs?v=studio5';
-import {openStand} from './pedestal.mjs?v=studio5';
-import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio5';
-import {openGuide} from './guide.mjs?v=studio5';
-import {icons,icon} from './icons.mjs?v=studio5';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio5';
-import {surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio5';
-import {makeViewer} from '../figure-view.mjs?v=polar1';
-import {explode} from './parts.mjs?v=studio5';
-import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio5';
-import {storyTile} from './story-art.mjs?v=studio5';
-import {photoHint} from './portrait-detail.mjs';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio5';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio5';
+import {mountPanels} from './panels.mjs?v=studio6';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio6';
+import {openCutout} from './cutout.mjs?v=studio6';
+import {mountMascot} from './mascot.mjs?v=studio6';
+import {openStand} from './pedestal.mjs?v=studio6';
+import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio6';
+import {openGuide} from './guide.mjs?v=studio6';
+import {icons,icon} from './icons.mjs?v=studio6';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio6';
+import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio6';
+import {makeViewer} from '../figure-view.mjs?v=studio6';
+import {explode} from './parts.mjs?v=studio6';
+import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio6';
+import {catalogTile} from './catalog3d.mjs?v=studio6';
+import {openResume} from './resume.mjs?v=studio6';
+import {openSong} from './song.mjs?v=studio6';
+import {orgName,orgKey,orgChoices,poseList,codeFor} from './collection.mjs?v=studio6';
+import {missingGlyph} from './stand.mjs?v=studio6';
+import {photoHint} from './portrait-detail.mjs?v=studio6';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio6';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio6';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -65,6 +69,7 @@ function confirmBox(header,msg,label,fn){
 let typed,stamp;
 function set(change,typing=''){
  const now=performance.now();
+ if('company' in change&&!('customCompany' in change))change={...change,customCompany:''};
  if(('pose' in change||'photo' in change||'face' in change)&&!('cutout' in change))change={...change,cutout:null};
  if('place' in change&&!('background' in change))change={...change,background:null};
  if(!typing||typed!==typing||now-stamp>1000){
@@ -85,7 +90,7 @@ function painting(){
  const w=stage.clientWidth,H=stage.clientHeight,k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
  const W=Math.round(w*k),Y=Math.round(H*k);if(scene.width!==W||scene.height!==Y){scene.width=W;scene.height=Y}
  const top=w<710?56:Math.max(67,H*.085),bottom=w<710?53:Math.max(80,H*.108);
- arrange(scene,res,{...cam,top:top*k,bottom:bottom*k});
+ arrange(scene,res,{...cam,top:top*k,bottom:bottom*k,right:(($('mascot').querySelector('.bearCaption')?.offsetWidth||0)+w*.013+4)*k});
 }
 function frame(){cancelAnimationFrame(redrawFrame);redrawFrame=requestAnimationFrame(painting)}
 new ResizeObserver(frame).observe(stage);
@@ -184,11 +189,19 @@ function choice(parent,k,label,cl,img,fn){
 function select(id,key){for(const b of $(id).querySelectorAll('button'))pressed(b,b.dataset.value===String(key))}
 for(const [i,[id,name]]of Object.entries(places).entries()){
  const e=choice('places',id,name,'place',id,()=>pickPanel('background',i));
- const label=document.createElement('span');label.textContent=name;e.append(label);
+ const label=document.createElement('span');label.textContent=name;e.append(label);e.dataset.code=codeFor('background',i);
 }
 const ownBg=choice('places','own','Свой фон','place',null,()=>pickPanel('background','own'));
+ownBg.dataset.code=codeFor('background',Object.keys(places).length);
 ownBg.innerHTML='<img alt=""><span>Свой фон</span>';
-heads.slice(0,5).forEach((name,i)=>choice('faces',i,name,'avatar','person'+i,()=>pickPanel('face',i)));
+heads.slice(0,5).forEach((name,i)=>{
+ const b=choice('faces',i,name,'avatar',null,()=>pickPanel('face',i));
+ b.dataset.code=codeFor('face',i);
+ if(i)b.append(catalogTile(h.pose,i));
+});
+const ownFace=choice('faces','own','Своё лицо','avatar',null,()=>pickPanel('face'));
+ownFace.dataset.code='C6';
+let shownPhoto;
 for(const [key,label]of Object.entries(jobs))$('job').add(new Option(label[0],key));
 for(const [id,list,prop] of [['tints',coats,'tint'],['hats',hats,'hat']]){
  $(id).innerHTML='<span class="lbl">'+(id==='tints'?'Костюм':'Каска')+'</span>';
@@ -208,7 +221,7 @@ function poseStrip(){
  $('poses').dataset.type=type;$('poses').replaceChildren();
  for(const [key,name] of Object.entries(poses)){
  if(byPose[key]||outfit(key)!==type)continue;
- const e=choice('poses',key,name,type==='winter'?'pose':'poseType',key,()=>pickPanel('pose',key));
+ const e=choice('poses',key,name,type==='winter'?'pose':'poseType',null,()=>pickPanel('pose',key));e.append(catalogTile(key));e.dataset.code=codeFor('pose',poseList.findIndex(o=>o.id===key));
  if(type!=='winter'){e.append(name);e.disabled=true;e.style.opacity=1}
  }
  }
@@ -222,7 +235,7 @@ function display(){
  for(const id of ['name','otherJob','job','height'])if($(id).value!==String(h[id]))$(id).value=h[id];
  $('otherJob').hidden=h.job!=='other';$('outfit').value=outfit(h.pose);
  $('mm').textContent=h.height+' мм';$('heroName').querySelector('h2').textContent=h.name.trim()||'Вахтовик';
- $('jobLabel').textContent=title(h);$('orgLabel').textContent=companies[h.company]?.[0]||'';
+ $('jobLabel').textContent=title(h);$('orgLabel').textContent=orgName(h);
  showSelection();
  $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
  $('heroName').classList.toggle('longName',h.name.length>11);
@@ -233,14 +246,19 @@ function display(){
  if(!mode)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  $('heroName').classList.toggle('multi',!!h.group.length&&!mode);
- select('faces',h.photo?-1:h.face);select('places',h.background?'own':h.place);select('tints',h.tint);select('hats',h.hat);
- previewRow('strip',5);previewRow('places',3);
+ select('faces',h.photo||h.face>=5?'own':h.face);select('places',h.background?'own':h.place);select('tints',h.tint);select('hats',h.hat);
+ if(h.cutout){$('storyName').textContent='Своя поза';select('strip','own')}
+ previewRow('strip',4);previewRow('places',4);previewRow('faces',4);
+ $('placesCount').textContent=Object.keys(places).length+Number(!!h.background);
+ $('faceCount').textContent=5+Number(!!h.photo||h.face>=5);
+ $('poseCount').textContent=poseList.length+Number(!!h.cutout);
+ const orgs=orgChoices(h);
+ $('orgCode').textContent=codeFor('company',orgs.findIndex(o=>o.id===orgKey(h)))+' / '+orgs.length;
  for(const k of ['company','job','outfit']){
-   const text=$(k).selectedOptions[0]?.textContent||'Выбрать';
+   const text=k==='company'&&h.customCompany?h.customCompany:$(k).selectedOptions[0]?.textContent||'Выбрать';
    const b=$(k+'Picker');b.querySelector('span').textContent=text;b.title=text;
  }
  $('ownInfo').hidden=!h.cutout;
- if(h.cutout){$('storyName').textContent='Своя поза';select('strip','own')}
  $('upload').classList.toggle('hasPhoto',!!h.photo);
  $('adjust').hidden=$('photoState').hidden=!h.photo;
  $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
@@ -301,7 +319,7 @@ async function shelf(group=false){
  function renderCards(){
  if(signal.aborted)return;
  const query=$('needle').value.toLowerCase().trim(),cards=$('cards');cards.replaceChildren();
- const list=all.filter(a=>(a.name+' '+title(a)+' '+poses[a.pose]+' '+(companies[a.company]?.[0]||'')).toLowerCase().includes(query));
+ const list=all.filter(a=>(a.name+' '+title(a)+' '+poses[a.pose]+' '+(orgName(a)||'')).toLowerCase().includes(query));
  $('empty').hidden=!!list.length;$('empty').querySelector('p').textContent=query?'По этому запросу никого не нашли.':'Соберите героя и нажмите «Сохранить».';
  if(group){$('applyGroup').textContent='В кадр · '+(1+chosen.length);$('solo').disabled=!chosen.length}
  for(const a of list){
@@ -311,7 +329,7 @@ async function shelf(group=false){
  const b=div.firstChild,bg=b.querySelector('img');
  if(a.image)bg.src=a.image;else thumb(a).then(x=>bg.src=x).catch(()=>{});
  b.setAttribute('aria-label',a.name);if(group)pressed(b,j!==-1);
- div.querySelector('strong').textContent=a.name;div.querySelector('small').textContent=[companies[a.company]?.[0],byPose[a.pose]?.label||title(a)].filter(Boolean).join(' · ');
+ div.querySelector('strong').textContent=a.name;div.querySelector('small').textContent=[orgName(a),byPose[a.pose]?.label||title(a)].filter(Boolean).join(' · ');
  b.onclick=()=>{
  if(!group)return openHero(a);
  if(j>=0)chosen.splice(j,1);
@@ -461,7 +479,7 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. Под каждым разделом есть кнопка загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>В каталоге восемь разделов от A до H. Буква обозначает раздел, цифра — номер варианта. Например, D1 открывает сцену с Мишуткой. Нажмите на фигурку, чтобы рассмотреть её в 3D. В верхнем меню можно создать и сохранить интерактивное резюме. Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. В разделе A можно вписать свою организацию. Для разделов B–H есть кнопки загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -551,24 +569,29 @@ function storyChange(story){
 function chooseStory(story){
  clearCam();set(storyChange(story));
 }
-function tile(story,compact){
- const b=document.createElement('button');
- b.type='button';b.className='storyTile';b.dataset.value=story.id;
- b.title=story.label;b.setAttribute('aria-label',story.label);
- pressed(b,h.pose===story.id);
- const canvas=surface(264,304);canvas.setAttribute('aria-hidden','true');b.append(canvas);
- if(!compact){const name=document.createElement('span');name.textContent=story.label;b.append(name)}
- storyTile(story.i).then(img=>{
-   const ctx=canvas.getContext('2d'),scale=Math.min(255/img.width,294/img.height);
-   ctx.imageSmoothingQuality='high';
-   ctx.drawImage(img,(264-img.width*scale)/2,300-img.height*scale,img.width*scale,img.height*scale);
- }).catch(()=>{canvas.remove();if(compact)b.textContent=story.label});
- b.onclick=()=>pickPanel('pose',story.i);
- return b;
+function tile({id,i,label},n){
+ const b=choice('strip',id,label,'storyTile',null,()=>pickPanel('pose',i));
+ b.dataset.code=codeFor('pose',n);b.append(catalogTile(id));return b;
+}
+function ownCompany(){
+ const signal=dialog('Своя организация',`
+  <label class="rowlabel" for="ownOrg">Название организации</label>
+  <input id="ownOrg" type="text" maxlength="42" placeholder="Например, ГСП-Сервис" autocomplete="organization">
+  <p class="hint">Название появится рядом с именем героя и на среднем кольце. Надпись на кольце можно изменить отдельно в разделе «Подставка».</p>
+  <div class="foot"><button class="btn" id="orgBack">К списку</button><button class="btn primary" id="orgApply">Применить</button></div>`);
+ const input=$('ownOrg');input.value=h.customCompany||'';input.focus();
+ button('orgBack',()=>pickPanel('company'));
+ button('orgApply',()=>{
+   const value=input.value.trim().replace(/\s+/gu,' ');
+   if(!value)return warn('Введите название организации.');
+   if(missingGlyph(value))return warn('Для надписи на кольце выберите буквы, цифры и обычные знаки препинания.');
+   close();set({company:'',customCompany:value,companyText:value});
+ });
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('orgApply').click()},{signal});
 }
 function catalog(){pickPanel('pose')}
 function pickPanel(type,index,hero=h){
- choosePanel({type,index,hero,dialog,warn,close,tell,storyChange,upload:requestPhoto,openCutout:ownPose,
+ choosePanel({type,index,hero,dialog,warn,close,tell,ownCompany,storyChange,upload:requestPhoto,openCutout:ownPose,
    choose(fields){
      if(type==='pose')clearCam();
      set(fields);
@@ -585,6 +608,11 @@ function ownPose(){
 let dialogTicket=0;
 async function openSection(type,index){
  const ticket=++dialogTicket;
+ if(type==='resume')return openResume({dialog,icon,hero:h});
+ if(type==='song')return openSong({dialog,icon,hero:h,upload:index==='upload'});
+ if(type==='company'&&index==='upload')return ownCompany();
+ if(type==='face'&&index==='own')return pickPanel('face');
+ if(type==='card'&&index==='audio')type='audio';
  if(index==='upload'){
    if(type==='card')return pickOwnCard({dialog,download,icon,warn,png,hero:h,thumb});
    const sample=['audio','hello','newyear'].indexOf(type);
@@ -598,10 +626,10 @@ async function openSection(type,index){
  const signal=dialog(type==='catalog'?'Каталог':'Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
    if(type==='catalog'){
-     const {openOverview}=await import('./overview.mjs?v=studio5');
+     const {openOverview}=await import('./overview.mjs?v=studio6');
      if(!signal.aborted&&ticket===dialogTicket)openOverview({dialog,icon,hero:h,open:openSection});
    }else if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio5');
+     const {openSamples}=await import('./samples.mjs?v=studio6');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -609,13 +637,25 @@ async function openSection(type,index){
 for(const b of document.querySelectorAll('[data-section]')){
  b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openSection(b.dataset.section);
 }
+button('resumeNav',()=>openSection('resume'));
 button('menuCatalog',()=>openSection('catalog'));
 for(const [key,type] of Object.entries({allPlaces:'background',allFaces:'face',allStories:'pose',companyPicker:'company',jobPicker:'job',outfitPicker:'outfit'}))button(key,()=>pickPanel(type));
 let previousStory='';
 function showSelection(){
  const story=byPose[h.pose];
  if(!$('strip').childElementCount){
-   $('strip').append(...[byPose.hug,...stories.slice(0,-1)].map(s=>tile(s,true)));
+   poseList.forEach(tile);
+   const own=choice('strip','own','Своя поза','storyTile',null,()=>pickPanel('pose','own'));
+   own.dataset.code=codeFor('pose',poseList.length);own.append(new Image());
+ }
+ const cut=$('strip').lastElementChild.firstChild;
+ if(h.cutout&&cut.getAttribute('src')!==h.cutout)cut.src=h.cutout;
+ if(!h.cutout)cut.removeAttribute('src');
+ if(shownPhoto!==(h.photo||h.face)){
+   shownPhoto=h.photo||h.face;
+   if(h.photo)ownFace.replaceChildren(patch(h.photo));
+   else if(h.face>=5){const face=new Image();face.alt='';face.src='art/person'+h.face+'.webp';ownFace.replaceChildren(face)}
+   else ownFace.replaceChildren();
  }
  select('strip',h.pose);$('storyName').textContent=poses[h.pose];
  if(story)previousStory=story.id;
@@ -625,10 +665,7 @@ function showSelection(){
  original.title=label;original.setAttribute('aria-label',label);
  if(original.dataset.story!==h.pose){
    original.dataset.story=h.pose;
-   if(story){
-     const ref=h.pose;
-     thumb({...h,photo:null,face:0,cutout:null,background:null}).then(url=>{if(original.dataset.story===ref)original.firstChild.src=url}).catch(()=>{});
-   }else original.firstChild.src='art/person0.webp';
+   original.replaceChildren(catalogTile(h.pose,0));
  }
 }
 button('catalog',catalog);
@@ -654,7 +691,7 @@ function assistant(){
      if(d.company&&d.company!==h.company)d.companyText='';
      toggle(false);clearCam();set(d);return;
    }
-   const acts={stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
+   const acts={resume:()=>openSection('resume'),song:()=>openSection('song'),stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
     settings:()=>$('settings').click(),export:exportsDialog,shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
     spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>output('project')};
    if(Object.hasOwn(acts,action))return acts[action]();
@@ -663,7 +700,7 @@ function assistant(){
 function mascotDialog(){
  const s=h;
  const signal=dialog('Мишутка · талисман «Вахты»',
- '<div class="bearView"><img id="bearImg" src="art/bear.webp" alt="Медвежонок Мишутка в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
+ '<div class="bearView"><img id="bearImg" alt="Медвежонок Мишутка в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
  '<button class="btn primary" id="bearHug">'+icon('users')+'В обнимку с Мишуткой</button>'+
  '<button class="btn" id="bearScene" '+(s.pose==='hug'?'hidden':'')+'>'+icon(s.mascot?'minus':'plus')+(s.mascot?'Убрать со сцены':'Добавить на сцену')+'</button>'+
  '<button class="btn" id="bearCardBtn">'+icon('picture')+'Открытка с Мишуткой</button>'+
@@ -671,6 +708,7 @@ function mascotDialog(){
  '<div class="bearTools"><button class="btn" id="bearSTL">'+icon('download')+'STL</button><button class="btn" id="bearMF">'+icon('download')+'3MF в цвете</button></div>'+
  '<p class="hint">В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. В режиме 3D можно рассмотреть точную форму файла перед скачиванием.</p>');
  const picture=$('bearImg'),canvas=$('bear3d'),loading=$('bearLoad'),spin=$('spinBear'),height=$('bearHeight');
+ get('bear').then(img=>{if(!signal.aborted)picture.src=img.toDataURL?.()||img.src}).catch(()=>{picture.src='art/bear.webp'});
  let v;
  height.value=bearSize;height.onchange=()=>bearSize=+height.value;
  button('bearHug',()=>{close();chooseStory(byPose.hug);if(!mode)toggle(true)});

@@ -1,14 +1,15 @@
 // The three examples share a recorded soundtrack clock. The portrait never
 // leaves the browser. No microphone, recording permission or remote TTS.
-import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio5';
-import {dye,prepare3D} from './model.mjs?v=studio5';
-import {prepare,render} from '../figure-view.mjs?v=polar1';
-import {texture} from '../figure-files.mjs';
+import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio6';
+import {dye,prepare3D} from './model.mjs?v=studio6';
+import {prepare,render} from '../figure-view.mjs?v=studio6';
+import {texture} from '../figure-files.mjs?v=studio6';
 import {align} from '../portrait.mjs?v=north2';
-import {byPose} from './catalog.mjs?v=studio5';
-import {restoreStory} from './story-art.mjs?v=studio5';
-import {palette} from '../workwear.mjs';
+import {byPose} from './catalog.mjs?v=studio6';
+import {restoreStory} from './story-art.mjs?v=studio6';
+import {palette} from '../workwear.mjs?v=studio6';
 
+const codes=['E5','F1','G1'];
 const samples=[
  {label:'Открытка со звуком',name:'Открытка',seconds:6,art:'newyear4',words:'Друзья, с праздником! Пусть дома всегда ждут и любят.'},
  {label:'Привет с вахты',name:'Приветствие',seconds:4,art:'camp',words:'Привет!'},
@@ -269,7 +270,7 @@ export function openSamples({dialog,icon,warn,index=0,hero,upload}){
  const signal=dialog('Поздравления со звуком',`
  <div id="sampleBox" role="region" aria-label="Образцы поздравлений">
   <div class="sampleChoice" role="group" aria-label="Выберите образец">
-   ${samples.map((s,i)=>`<button type="button" aria-label="${s.label}" data-sample="${i}"><img src="art/${s.art}.webp" alt=""><span>${s.name}</span></button>`).join('')}
+   ${samples.map((s,i)=>`<button type="button" aria-label="${s.label}" data-code="${codes[i]}" data-sample="${i}"><img src="art/${s.art}.webp" alt=""><span>${s.name}</span></button>`).join('')}
   </div>
   <div class="sampleStage">
    <canvas id="sampleCanvas" width="1280" height="720"></canvas>
@@ -346,7 +347,7 @@ export function openSamples({dialog,icon,warn,index=0,hero,upload}){
   const active=()=>!controller.signal.aborted;
   const report=s=>{if(active())loading.textContent=s};
   choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-  $('sampleNumber').textContent='Образец '+(i+1)+' из 3';
+  $('sampleNumber').textContent=codes[i]+' · '+(i+1)+' из 3';
   $('sampleTitle').textContent=record.label;
   canvas.setAttribute('aria-label',record.label+'. '+record.words);
   canvas.setAttribute('aria-busy','true');

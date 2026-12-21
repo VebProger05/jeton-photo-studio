@@ -1,5 +1,5 @@
-import {palette,inkId} from './workwear.mjs';
-import {finishes,isFace,texture} from './figure-files.mjs';
+import {palette,inkId} from './workwear.mjs?v=studio6';
+import {finishes,isFace,texture} from './figure-files.mjs?v=studio6';
 import {clamp} from './portrait.mjs?v=north2';
 
 // Indexed mesh rasterizer for phones and machines without hardware WebGL.

@@ -1,3 +1,4 @@
+import {markHelmet} from './mishutka.mjs?v=studio6';
 // Source coordinates in the original sheets. Entries are:
 // crop, portrait (cx,cy,w,h,roll,yaw), helmet (cx,cy,w,h,roll),
 // and the fabric and helmet emblems to neutralise for other colourways.
@@ -144,7 +145,7 @@ export async function storyTile(i){
   const task=(async()=>{
    const img=await load(i),[[x,y,r,b]]=frames[i],w=r-x,h=b-y;
    const tile=canvas(w,h),ctx=tile.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(img,x,y,w,h,0,0,w,h);if(i!==24)isolate(ctx,i);return tile;
+   ctx.drawImage(img,x,y,w,h,0,0,w,h);if(i===24)markHelmet(ctx,true);else isolate(ctx,i);return tile;
   })();
   tiles.set(i,task);task.catch(()=>tiles.delete(i));
  }
@@ -165,6 +166,28 @@ function region(d,w,h,x0,y0,[cx,cy,W,H,a=0],fn){
 const hardHats=[[1.14,.52,.07],null,[1.12,.84,.08],[.13,.35,.77],[.96,.13,.11]];
 const monograms={gsp:"ГСП",rosneft:'РН',surgut:'СНГ',lukoil:'ЛК',novatek:'НТ',gazneft:'ГПН',transgas:'ТГ',transneft:'ТН'};
 export const suitTones=[null,[2.94,1.15,.18],[.54,1.32,1.16],[.84,.91,1.02],[2.46,.42,.46],[3.04,2.19,.21],[.16,1.73,1.83]];
+// The two jackets in the hug share identical dyes in the source image.
+// A silhouette follows the cub's lifted sleeve, waist and both legs, keeping
+// the worker's hand and the arm behind the shoulder outside the mask.
+let cubMask;
+function cubAlpha(w,h){
+ if(!cubMask){
+  const c=canvas(w,h).getContext('2d',{willReadFrequently:true});
+  c.translate(390,265);
+  c.fill(new Path2D(`
+   M304 -15 L235 75 Q185 56 165 114 L169 177
+   Q125 255 185 306 L173 311 Q152 305 130 323 L119 395
+   Q88 358 48 360 L43 376 L19 380 L14 405 L4 410 L5 460
+   L30 482 L77 495 Q76 507 104 517 Q125 538 147 544
+   L142 577 L136 594 L131 643 L140 654 L140 697
+   L149 721 L149 743 L154 763 L150 814 L167 843
+   L153 944 L173 990 L164 1093 L570 1093 L570 489
+   L446 465 Q413 440 443 345 Q450 319 427 321
+   Q453 296 455 268 L476 242 L477 225 L561 214 L560 -15 Z`));
+  cubMask=c.getImageData(0,0,w,h).data;
+ }
+ return cubMask;
+}
 function dress(c,i,h){
  const [[x0,y0],,hat,marks]=frames[i],{width:w,height:H}=c.canvas;
  const tint=suitTones[h.tint],tone=hardHats[h.hat],clean=h.company!=='gazprom';
@@ -179,11 +202,12 @@ function dress(c,i,h){
   });
  }
  if(tint){
+  const shield=i===24?cubAlpha(w,H):null;
   for(let j=0;j<d.length;j+=4){
-   if(!d[j+3])continue;
+   if(!d[j+3]||shield?.[j+3]===255)continue;
    const [r,g,b]=[d[j],d[j+1],d[j+2]],diff=b-r;
    if(diff<9||b-g<6)continue;
-   const t=clamp((diff-9)/29)*clamp((b-g-6)/12)*clamp((.82*b-r)/(.18*b)),l=.16*r+.54*g+.30*b;
+   const t=(shield?1-shield[j+3]/255:1)*clamp((diff-9)/29)*clamp((b-g-6)/12)*clamp((.82*b-r)/(.18*b)),l=.16*r+.54*g+.30*b;
    for(let k=0;k<3;k++){
     let channel=tint[k];
     const v=l<80?l*channel:80*channel+(l-80)*(255-80*channel)/175;

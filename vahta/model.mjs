@@ -1,13 +1,13 @@
-import {restoreStory} from './story-art.mjs?v=studio5';
-import {byPose} from './catalog.mjs?v=studio5';
-import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio5';
-import {palette,inkId} from '../workwear.mjs';
-import {prepare,render} from '../figure-view.mjs?v=polar1';
-import {texture,stl,mf} from '../figure-files.mjs';
+import {restoreStory} from './story-art.mjs?v=studio6';
+import {byPose} from './catalog.mjs?v=studio6';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio6';
+import {palette,inkId} from '../workwear.mjs?v=studio6';
+import {prepare,render} from '../figure-view.mjs?v=studio6';
+import {texture,stl,mf} from '../figure-files.mjs?v=studio6';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
-import {enhance} from './portrait-detail.mjs';
-import {note} from './parts.mjs?v=studio5';
-import {coats,hats,title} from './data.mjs?v=studio5';
+import {enhance} from './portrait-detail.mjs?v=studio6';
+import {note} from './parts.mjs?v=studio6';
+import {coats,hats,title} from './data.mjs?v=studio6';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 export function dye(h){
  const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);
@@ -21,7 +21,7 @@ export function dye(h){
 export function prepareBear(signal){
  return new Promise((ok,no)=>{
    signal.throwIfAborted();
-   const w=new Worker(new URL('print-worker.mjs?v=polar1',import.meta.url),{type:'module'});
+   const w=new Worker(new URL('print-worker.mjs?v=studio6',import.meta.url),{type:'module'});
    const done=()=>{w.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel)};
    const cancel=()=>{done();no(new DOMException('Cancelled','AbortError'))};
    const error=()=>{done();no(Error('Не удалось собрать талисман. Обновите страницу и повторите попытку.'))};
@@ -50,7 +50,7 @@ export async function prepare3D(h,signal,report){
  signal.throwIfAborted();
  report('Собираем корпус и голову…');
  const result=await new Promise((ok,no)=>{
- const w=new Worker(new URL('print-worker.mjs?v=polar1',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('print-worker.mjs?v=studio6',import.meta.url),{type:'module'});
  const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
  const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
  const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};

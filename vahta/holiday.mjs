@@ -1,4 +1,4 @@
-const themes=['Наша команда','Вахтовый посёлок','За общим столом','Полярное сияние'];
+import {themes} from './collection.mjs?v=studio6';
 const width=1536,height=864;
 const font='650 43px Manrope,Arial,sans-serif';
 const freshCrop=()=>({zoom:100,x:50,y:50});
@@ -8,7 +8,7 @@ export function holidayTiles(row,choose){
  themes.forEach((label,i)=>{
   const tile=document.createElement('button'),img=new Image();
   img.alt='';img.src='art/newyear'+(i+1)+'.webp';
-  tile.title=label;tile.setAttribute('aria-label','Открытка «'+label+'»');tile.append(img);
+  tile.dataset.code='E'+(i+1);tile.title=tile.dataset.code+' · '+label;tile.setAttribute('aria-label','Открытка «'+label+'»');tile.append(img);
   tile.onclick=()=>choose(i);row.append(tile);
  });
 }
@@ -191,7 +191,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
   const revision=++version;
   selected=i;photo=null;enabled();$('warning').hidden=true;
   rows.querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(k===i)));
-  $('postCaption').textContent=(i+1)+' / '+cardCount()+' · '+(themes[i]||'Своя открытка');
+  $('postCaption').textContent=(i===themes.length?'E6':'E'+(i+1))+' · '+(themes[i]||'Своя открытка');
   canvas.setAttribute('aria-busy','true');
   try{
    if(i<themes.length&&!artwork.has(i))artwork.set(i,decode(rows.children[i].firstChild.src));
@@ -255,7 +255,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
    if(signal.aborted||revision!==bgVersion)return;
    custom=image;bgCrop=freshCrop();setCrop('postBgCrop',bgCrop);
    const existing=rows.children[themes.length],button=existing||document.createElement('button');
-   button.setAttribute('aria-label','Своя открытка');
+   button.dataset.code='E6';button.setAttribute('aria-label','Своя открытка');
    button.replaceChildren(image);
    button.onclick=()=>select(themes.length);
    if(!existing){

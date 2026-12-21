@@ -1,15 +1,18 @@
 // «Мишутка» — independent one-piece miniature. Z-up, flat footprint at Z=0.
 // Pigment IDs are retained across all unions, including the face and paw pads.
-import {inkId} from '../workwear.mjs';
+import {mPath,mRadius} from './mishutka.mjs?v=studio6';
+import {inkId} from '../workwear.mjs?v=studio6';
 
 // In the paired pose, pass the individual coloured solids to the same union
 // as the figure. The cub's helmet stays below the detachable head joint.
 export function bear(lib,mount=null) {
-  const {Manifold:M,Mesh}=lib;
+  const {Manifold:M,Mesh,CrossSection:CS}=lib;
   const {sin,cos,PI,abs,sign}=Math;
   const solids=[],inks=new Map();
   let head=false;
+  const cubPigments={coat:'cubCoat',dark:'cubTrim',jeans:'cubJeans'};
   function add(c,obj){
+    c=cubPigments[c]||c;
     if(head)obj=obj.translate([0,0,-67]).rotate(mount?[-3,-7,-4]:[-5,10,0]).translate([.59,-.23,67.28]);
     if(mount){
       mount(c,obj.scale([.73,.73,.73]).translate([26.6,-4.85,5.38]));
@@ -44,6 +47,7 @@ export function bear(lib,mount=null) {
     for(let i=1;i<n-1;i++)t.push(0,i+1,i,end,end+i,end+i+1);
     const m=new M(new Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:new Uint32Array(t)}));
     add(c,orient?orient(m):m);
+    return m;
   }
   // Dark plinth, a bronze rim, and an irregular bank of wind-blown snow.
   if(!mount){
@@ -190,7 +194,7 @@ export function bear(lib,mount=null) {
   oval('steel',-1.11,-22.41,64.79,1.02,.31,.35,20,-5);
 
   // Domed safety helmet with three reinforcement ribs and a wide rolled peak.
-  form('orange',[
+  const dome=form('orange',[
     [72.27,16.28,15.02,0,-.54],[72.69,17.54,16.43,0,-.83],[73.57,17.52,16.52,0,-.89],
     [74.08,16.67,15.25,0,-.31],[76.84,16.46,15.13],[80.02,15.69,14.55],
     [82.81,14.29,13.45],[85.11,12.24,11.56],[87.12,9.04,9.22],[88.32,5.03,5.4],[88.76,1,1]
@@ -198,6 +202,13 @@ export function bear(lib,mount=null) {
   oval('orange',0,-5.43,73.04,17.28,14.95,1.14,60);
   for(const k of [-1,0,1])oval('orange',k*5.52,-.03,79.71,1.44,14.37-abs(k)*.78,9.72-abs(k)*.77,48);
 
+
+  // Cut the rounded stroke from an offset dome so that even the upper
+  // ends follow the hard hat. It is embedded in the shell and survives STL.
+  const pen=CS.circle(mRadius,24);
+  const runs=mPath.slice(1).map((p,i)=>CS.hull([pen.translate(mPath[i]),pen.translate(p)]));
+  const mask=CS.union(runs).simplify(.015).extrude(12).rotate([90,0,0]).translate([0,-7.2,79.48]);
+  add('cubMark',dome.translate([0,-.94,0]).intersect(mask));
 
   if(mount)return;
   const merged=M.union(solids).simplify(.008);

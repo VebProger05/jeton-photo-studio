@@ -1,11 +1,13 @@
-import {storyScene} from './vahta/sculpt-scenes.mjs?v=pair1';
+import {storyScene} from './vahta/sculpt-scenes.mjs?v=studio6';
 // Millimetres at nominal size. Colours survive boolean operations by original ID.
 export const pigments={
   base:[33,48,68], trim:[203,166,107], name:[250,217,154], boot:[40,45,54], sole:[24,31,42],
   jeans:[30,73,125], knee:[34,52,80], coat:[29,96,175], dark:[20,62,121], piping:[69,138,209],
   strip:[199,218,230], glove:[42,54,67], steel:[145,164,179], screen:[92,153,167],
   wood:[194,112,48], orange:[232,100,32], brick:[154,57,32], white:[237,240,236],
-  hair:[58,39,32], skin:[202,149,116], cap:[245,244,227], zip:[38,42,45]
+  hair:[58,39,32], skin:[202,149,116], cap:[245,244,227], zip:[38,42,45],
+  // Dedicated pigments stay fixed when the worker changes colours.
+  cubCoat:[30,73,170], cubTrim:[17,43,105], cubJeans:[28,62,136], cubMark:[11,43,101]
 };
 export const palette=Object.values(pigments);
 export const inkId=name=>Object.keys(pigments).indexOf(name);

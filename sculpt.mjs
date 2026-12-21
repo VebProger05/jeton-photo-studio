@@ -1,5 +1,5 @@
-import {band,helmet,beanie,inkId} from './workwear.mjs?v=pair1';
-import {bear} from './vahta/bear.mjs?v=pair1';
+import {band,helmet,beanie,inkId} from './workwear.mjs?v=studio6';
+import {bear} from './vahta/bear.mjs?v=studio6';
 import moduleFactory from './vendor/solid/manifold.mjs';
 import {faceField,clamp} from './portrait.mjs?v=north3';
 const {cos,sin,PI,abs,sqrt}=Math;

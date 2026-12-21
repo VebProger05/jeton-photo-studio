@@ -1,7 +1,8 @@
-import {limit,outfit} from './data.mjs?v=studio5';
-import {cachedFace,cachedStory} from './faces.mjs?v=studio5';
+import {markHelmet} from './mishutka.mjs?v=studio6';
+import {limit,outfit} from './data.mjs?v=studio6';
+import {cachedFace,cachedStory} from './faces.mjs?v=studio6';
 import {analyze} from '../portrait.mjs?v=north2';
-import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio5';
+import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio6';
 
 // [centre of helmet, top, width, chin, soles], local to each transparent illustration.
 const dims={cross:[335,8,218,274,1530],hips:[301,14,166,209,1221],hello:[317,14,166,209,1222],tablet:[285,9,170,212,1234],hammer:[301,10,170,211,1234],weld:[314,6,175,216,1248],cook:[307,9,144,216,1248]};
@@ -12,7 +13,11 @@ export function get(id){
  if(!images.has(id)){
    const p=new Promise((ok,no)=>{
      const i=new Image();
-     i.onload=()=>ok(i);
+     i.onload=()=>{
+       if(id!=='bear')return ok(i);
+       const bear=surface(i.width,i.height),c=bear.getContext('2d');
+       c.drawImage(i,0,0);markHelmet(c,false);ok(bear);
+     };
      i.onerror=()=>no(Error('Не удалось открыть иллюстрацию. Обновите страницу.'));
      i.src=new URL('art/'+id+'.webp',import.meta.url).href;
    });
@@ -181,30 +186,35 @@ export function backdrop(c,img,w,H){
  const offset=img.src?.includes('taiga.webp')?1:.5;
  c.drawImage(img,(w-bw)*offset,(H-bh)*.55,bw,bh);
 }
-export function draw(canvas,res,{top=0,bottom=0,zoom=1,px=0,py=0}={}){
+export function draw(canvas,res,{top=0,bottom=0,right=0,zoom=1,px=0,py=0}={}){
  const w=canvas.width,H=canvas.height,c=canvas.getContext('2d',{alpha:false}),{bg,bodies,cast}=res;
  c.imageSmoothingQuality='high';backdrop(c,bg,w,H);
  const n=bodies.length,stories=cast.map(h=>!!h.cutout||storyIndex(h.pose)>=0),collection=stories.some(Boolean);
- const room=cast[0].mascot&&cast[0].pose!=='hug'?w-Math.min(w*.22,(H-top-bottom)*.35):w;
+ // Only the editor reserves a margin for the assistant. Keep the hero
+ // centred when it already fits, and leave exports at the original scale.
+ const area=w-right;
+ const room=cast[0].mascot&&cast[0].pose!=='hug'?area-Math.min(area*.22,(H-top-bottom)*.35):area;
  const order=n===3?[1,0,2]:n===2?[0,1]:[0];
  const widths=bodies.map((a,i)=>(stories[i]?a.width/a.height:.47)*(i?.90:1));
  const width=widths.reduce((a,b)=>a+b,0),base=Math.max(1,Math.min(H-top-bottom,room*(collection?.94/width:n===3?.71:n===2?1.04:1.87)));
  const center=H-bottom-(H-top-bottom-base)*.35;
+ const half=collection?width/2:n===3?.64:n===2?.46:.22;
+ const cxRoom=room/2+(right?Math.max(0,Math.min(right/2,room/2-base*half)):0);
  for(let i=n-1;i>=0;i--){
    const a=bodies[i],[cx,t,,,foot]=stories[i]?[a.width/2,0,0,0,a.height]:dims[cast[i].pose];
    const z=base*zoom*(i?.90:1),s=z/(foot-t);
    const dist=base*zoom*(n===3?.41:.222);
    const left=order.slice(0,order.indexOf(i)).reduce((a,k)=>a+widths[k],0);
    const offset=collection?(left+widths[i]/2-width/2)*base*zoom:(n===3?(!i?0:i===1?-1:1):n===2?(i?1:-1):0)*dist;
-   const x=room/2+offset+px*w;
+   const x=cxRoom+offset+px*w;
    const y=center-(i?base*.022:0)+py*H+(zoom-1)*base*.75;
    c.save();c.translate(x,y-z*(stories[i]?.018:0));c.scale(stories[i]?s*a.width*.6:z*.29,z*.042);
    const g=c.createRadialGradient(0,0,.02,0,0,1);g.addColorStop(0,'#111d35a6');g.addColorStop(.53,'#142b4d57');g.addColorStop(1,'#23364900');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
    c.drawImage(a,x-cx*s,y-foot*s,a.width*s,a.height*s);
  }
- const size=Math.min(w*.255,base*.47)*zoom;
- const edge=room/2+base*zoom*(collection?width/2:n===3?.64:n===2?.46:.22);
- return {x:Math.min(w-.42*size,edge+size*.31)+px*w,y:center+py*H+(zoom-1)*base*.75+size*.025,size};
+ const size=Math.min(area*.255,base*.47)*zoom;
+ const edge=cxRoom+base*zoom*half;
+ return {x:Math.min(area-.42*size,edge+size*.31)+px*w,y:center+py*H+(zoom-1)*base*.75+size*.025,size};
 }
 export async function thumb(h){
  const c=surface(296),ctx=c.getContext('2d'),a=await actor(h),b=await getBackground(h);

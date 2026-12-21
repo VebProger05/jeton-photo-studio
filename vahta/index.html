@@ -11,15 +11,18 @@
 <link rel="preload" as="font" href="../assets/Manrope.ttf" type="font/ttf" crossorigin>
 <link rel="preload" as="image" href="art/forest.webp">
 <link rel="preload" as="image" href="art/hug.webp">
-<link rel="stylesheet" href="style.css?v=studio5">
-<link rel="stylesheet" href="guide.css?v=studio5">
-<link rel="stylesheet" href="stand-v4.css?v=studio5">
-<link rel="stylesheet" href="holiday.css?v=studio5">
-<link rel="stylesheet" href="samples.css?v=studio5">
-<link rel="stylesheet" href="overview.css?v=studio5">
-<link rel="stylesheet" href="cutout.css?v=studio5">
-<link rel="stylesheet" href="selector.css?v=studio5">
-<link rel="stylesheet" href="panels.css?v=studio5">
+<link rel="stylesheet" href="style.css?v=studio6">
+<link rel="stylesheet" href="guide.css?v=studio6">
+<link rel="stylesheet" href="stand-v4.css?v=studio6">
+<link rel="stylesheet" href="holiday.css?v=studio6">
+<link rel="stylesheet" href="samples.css?v=studio6">
+<link rel="stylesheet" href="overview.css?v=studio6">
+<link rel="stylesheet" href="cutout.css?v=studio6">
+<link rel="stylesheet" href="selector.css?v=studio6">
+<link rel="stylesheet" href="panels.css?v=studio6">
+<link rel="stylesheet" href="resume.css?v=studio6">
+<link rel="stylesheet" href="song.css?v=studio6">
+<link rel="stylesheet" href="catalog3d.css?v=studio6">
 </head>
 <body>
 <header class="top">
@@ -28,6 +31,7 @@
     <button id="editorNav" aria-current="page"><i data-i="tune"></i>Конструктор</button>
     <button id="menuCatalog" title="Каталог" aria-label="Каталог" aria-haspopup="dialog"><i data-i="grid"></i><span>Каталог</span></button>
     <button id="shelf" aria-label="Мои герои"><i data-i="users"></i><span class="shelfText">Мои герои</span> <span id="count" hidden></span></button>
+    <button id="resumeNav" aria-label="Моё резюме" aria-haspopup="dialog" title="Моё резюме"><i data-i="file"></i><span>Моё резюме</span></button>
     <a class="home" href="../#home">Мастерская</a>
   </nav>
   <div class="topActions">
@@ -51,7 +55,7 @@
     <button id="zoomOut" aria-label="Отдалить" title="Отдалить"><i data-i="minus"></i></button>
     <button id="recenter" aria-label="Исходный вид" title="Исходный вид"><i data-i="center"></i></button>
   </div>
-  <button id="mascot" title="Спросить Мишутку" aria-label="Мишутка · Помощник" aria-haspopup="dialog"></button>
+  <button id="mascot" title="Мишутка — спроси меня, если сможешь" aria-label="Мишутка — спроси меня, если сможешь" aria-haspopup="dialog"></button>
   <button id="turntable" aria-label="Поворотная подставка" title="Поворотная подставка" class="glass btn" aria-haspopup="dialog"><i data-i="disks"></i>Подставка</button>
   <button id="rotate" class="rail glass hint360"><i data-i="spin"></i><span>Вращать в 3D</span></button>
   <div class="rail glass views" hidden id="views" role="group" aria-label="Ракурсы">
@@ -61,7 +65,7 @@
 </section>
 <aside id="controls" aria-label="Настройки героя">
   <section class="identity identityTop">
-    <div><label for="companyPicker">Организация</label>
+    <div><label for="companyPicker"><b id="orgCode">A</b> Организация</label>
      <div class="field"><select id="company" hidden></select><button id="companyPicker" class="vField" type="button" aria-label="Организация" aria-haspopup="dialog"><i data-i="building"></i><span></span><i data-i="down"></i></button></div>
     </div>
     <div><label for="name">Имя героя</label>
@@ -69,15 +73,15 @@
     </div>
   </section>
   <section class="block locations">
-    <div class="line"><h2><button class="vHeading" data-section="background"><b>1</b>Фон</button></h2>
-      <button class="link more" id="allPlaces" aria-haspopup="dialog">Все фоны<i data-i="down"></i></button></div>
+    <div class="line"><h2><button class="vHeading" data-section="background"><b>B</b>Фон</button></h2>
+      <button class="link more" id="allPlaces" aria-haspopup="dialog">Все фоны · <span id="placesCount">9</span><i data-i="down"></i></button></div>
     <div class="places" id="places" role="group" aria-label="Локация"></div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="background"><i data-i="upload"></i><span>Загрузить свой фон</span></button></div>
     <input type="file" id="backFile" accept="image/jpeg,image/png,image/webp" hidden>
   </section>
   <section class="block faceBlock">
-    <div class="line"><h2><button class="vHeading" data-section="face"><b>2</b>Лицо</button></h2>
-      <button class="link more" id="allFaces" aria-haspopup="dialog">Все лица<i data-i="down"></i></button></div>
+    <div class="line"><h2><button class="vHeading" data-section="face"><b>C</b>Лицо</button></h2>
+      <button class="link more" id="allFaces" aria-haspopup="dialog">Все лица · <span id="faceCount">5</span><i data-i="down"></i></button></div>
     <div class="faces" role="group" aria-label="Выбор лица" id="faces"></div>
     <div class="vUploadBar"><button class="btn up panelLoad" id="upload"><i data-i="upload"></i><span>Загрузить своё фото</span></button>
       <button class="btn" hidden id="adjust" title="Подправить посадку лица" aria-label="Подправить посадку лица"><i data-i="crop"></i></button></div>
@@ -89,39 +93,47 @@
     </div>
   </section>
   <section class="block stories">
-    <div class="line"><h1><button class="vHeading" data-section="pose"><b>3</b>Поза</button></h1><span id="storyName" aria-live="polite"></span><button class="link more" id="allStories" aria-haspopup="dialog">Все позы<i data-i="down"></i></button></div>
+    <div class="line"><h1><button class="vHeading" data-section="pose"><b>D</b>Поза</button></h1><span id="storyName" aria-live="polite"></span><button class="link more" id="allStories" aria-haspopup="dialog">Все позы · <span id="poseCount">32</span><i data-i="down"></i></button></div>
     <div class="strip" id="strip" aria-label="Все сюжеты" role="group"></div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="pose"><i data-i="upload"></i><span>Загрузить свою позу</span></button></div>
     <p id="ownInfo" class="hint" hidden>Своя поза видна на иллюстрации. Для 3D и печати используется выбранная ранее поза.</p>
   </section>
   <section class="block season">
-    <div class="line"><h2><button class="vHeading" data-section="card"><b>4</b>Открытка с текстом</button></h2><button class="link more" id="holiday">Открыть <i data-i="down"></i></button></div>
+    <div class="line"><h2><button class="vHeading" data-section="card"><b>E</b>Открытки с текстом</button></h2><button class="link more" id="holiday">Открыть <i data-i="down"></i></button></div>
     <div class="seasonRow" id="cardsRow"></div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="card"><i data-i="upload"></i><span>Загрузить свою открытку</span></button></div>
   </section>
   <section class="block panelDemo" aria-labelledby="section-audio">
-    <div class="line"><h2 id="section-audio"><button class="vHeading" data-section="audio"><b>5</b>Открытка со звуком</button></h2><small class="panelDuration">Образец · 0:06</small></div>
+    <div class="line"><h2 id="section-audio"><button class="vHeading" data-section="audio"><b>E</b>Открытка со звуком</button></h2><small class="panelDuration">Образец · 0:06</small></div>
     <div class="seasonRow">
-      <button type="button" data-preview="audio" aria-haspopup="dialog" aria-label="Открыть образец открытки со звуком"><img src="art/newyear4.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
+      <button type="button" data-code="E5" data-preview="audio" aria-haspopup="dialog" aria-label="Открыть образец открытки со звуком"><img src="art/newyear4.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
       <span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span>
     </div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="audio" aria-label="Загрузить своё фото для открытки со звуком"><i data-i="upload"></i><span>Загрузить своё фото</span></button></div>
   </section>
   <section class="block panelDemo" aria-labelledby="section-hello">
-    <div class="line"><h2 id="section-hello"><button class="vHeading" data-section="hello"><b>6</b>Мини-ролик «Привет!»</button></h2><small class="panelDuration">Образец · 0:04</small></div>
+    <div class="line"><h2 id="section-hello"><button class="vHeading" data-section="hello"><b>F</b>Ролик «Привет!»</button></h2><small class="panelDuration">Образец · 0:04</small></div>
     <div class="seasonRow">
-      <button type="button" data-preview="hello" aria-haspopup="dialog" aria-label="Открыть образец мини-ролика «Привет!»"><img src="art/camp.webp" alt=""><img class="panelHero" src="art/hello.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
+      <button type="button" data-code="F1" data-preview="hello" aria-haspopup="dialog" aria-label="Открыть образец мини-ролика «Привет!»"><img src="art/camp.webp" alt=""><img class="panelHero" src="art/hello.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
       <span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span>
     </div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="hello" aria-label="Загрузить своё фото для мини-ролика «Привет!»"><i data-i="upload"></i><span>Загрузить своё фото</span></button></div>
   </section>
   <section class="block panelDemo" aria-labelledby="section-newyear">
-    <div class="line"><h2 id="section-newyear"><button class="vHeading" data-section="newyear"><b>7</b>С Новым годом!</button></h2><small class="panelDuration">Образец · 0:09</small></div>
+    <div class="line"><h2 id="section-newyear"><button class="vHeading" data-section="newyear"><b>G</b>Новогодний фильм</button></h2><small class="panelDuration">Образец · 0:09</small></div>
     <div class="seasonRow">
-      <button type="button" data-preview="newyear" aria-haspopup="dialog" aria-label="Открыть образец новогоднего ролика"><img src="art/newyear1.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
+      <button type="button" data-code="G1" data-preview="newyear" aria-haspopup="dialog" aria-label="Открыть образец новогоднего ролика"><img src="art/newyear1.webp" alt=""><span class="panelPlay" aria-hidden="true"></span></button>
       <span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span>
     </div>
     <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="newyear" aria-label="Загрузить своё фото для новогоднего ролика"><i data-i="upload"></i><span>Загрузить своё фото</span></button></div>
+  </section>
+  <section class="block panelDemo" aria-labelledby="section-song">
+    <div class="line"><h2 id="section-song"><button class="vHeading" data-section="song"><b>H</b>Песня на свои стихи</button></h2><small class="panelDuration">Караоке</small></div>
+    <div class="seasonRow">
+      <button type="button" data-code="H1" data-preview="song" aria-haspopup="dialog" aria-label="Одна дорога · караоке"><img src="art/camp.webp" alt=""><span class="musicBadge" aria-hidden="true">♫</span></button>
+      <span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span><span class="panelBlank" aria-hidden="true"></span>
+    </div>
+    <div class="vUploadBar"><button class="btn panelLoad" type="button" data-load="song"><i data-i="upload"></i><span>Загрузить свои стихи</span></button></div>
   </section>
   <div class="panelShortcut"><button type="button" id="panelJump"><span>Открытки и ролики</span><i data-i="down"></i></button></div>
 </aside>
@@ -172,6 +184,6 @@
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=studio5"></script>
+<script type="module" src="app.mjs?v=studio6"></script>
 </body>
 </html>
