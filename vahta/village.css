@@ -1,0 +1,92 @@
+#modal.villageOpen{width:min(1160px,calc(100vw - 28px));max-height:95vh;max-height:95dvh;background:#fff;scrollbar-width:thin}
+#modal.villageOpen .dialogHead{padding:12px 15px 10px 22px;z-index:6}
+#modal.villageOpen #inner{padding:0}
+#vaVillage{color:#132747;--vTeal:#007162;--vNight:#163159;--vLine:#dee6ef}
+#vaVillage *{min-width:0}
+#vaVillage button{gap:6px;min-height:38px;line-height:1.35;border-radius:10px;font-size:.86rem;padding:7px 12px;font-weight:740}
+#vaVillage button .ico{width:17px;height:17px}
+#vaVillage .vTools,#vaVillage .vBar{display:flex;align-items:center;gap:8px;padding:10px 18px;border-block:1px solid var(--vLine);background:#f3f7fb}
+#vaVillage .vTools button,#vaVillage .vBar button{background:white;border:1px solid var(--vLine)}
+#vaVillage .vTools [data-act=book]{margin-left:auto}
+#vaVillage .vTools span{color:var(--vTeal);font-size:.8rem;font-variant-numeric:tabular-nums}
+#vaVillage .vTools button:hover,#vaVillage .vBar button:hover,#vaVillage .vOptions button:hover{border-color:#96aec8;background:#f6faff}
+#vaVillage .vTools button[aria-pressed=true],#vaVillage .vBar button[aria-pressed=true]{background:var(--vNight);color:white}
+#vaVillage .vBody{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(326px,1fr);align-items:center}
+#vaVillage .vMap{position:relative;overflow:hidden;border-radius:0;isolation:isolate}
+#vaVillage .vTerrain{position:relative;transition:transform-origin 1.45s,transform 1.35s}
+#vaVillage .vFlying .vTerrain{transform:scale(1.1)}
+#vaVillage .vIllustration{width:100%;height:auto;display:block;aspect-ratio:840/680;background:#142855}
+#vaVillage .vMap button{position:absolute;transform:translate(-50%,-50%);gap:6px;font-size:clamp(.71rem,1.15vw,.88rem);background:#11284ff5;box-shadow:0 3px 10px #06184e50;color:white;padding:5px 10px 5px 5px;min-height:31px;isolation:isolate;border:1px solid #ffffff92;border-radius:30px}
+#vaVillage .vMap button:before{content:"";position:absolute;inset:-75% 0 -12%}
+#vaVillage .vMap button:after{content:"";position:absolute;bottom:100%;left:50%;height:10px;width:1px;background:white}
+#vaVillage .vMap b,#vaVillage .vList b{display:inline-grid;place-items:center;font-variant-numeric:tabular-nums;width:23px;height:23px;border-radius:50%;font-size:.7rem;line-height:1.2;background:#e7f2ff;color:#193960}
+#vaVillage .vMap button:hover,#vaVillage .vMap button[aria-pressed=true]{background:#fff;border-color:white;color:#172f52;box-shadow:0 0 0 3px #f7803a,0 3px 16px #60230f77;z-index:1}
+#vaVillage .vMap button[aria-pressed=true] b{color:white;background:#c93e04}
+#vaVillage .vPanel{align-self:stretch;overflow:auto;scrollbar-width:thin;max-height:min(52vw,620px);border-left:1px solid var(--vLine)}
+#vaVillage .vPadded{padding:clamp(16px,2.1vw,26px)}
+#vaVillage .vOver{color:var(--vTeal);font-size:.79rem;font-weight:780;line-height:1.45}
+#vaVillage .vScene{display:block;width:100%;height:clamp(140px,15vw,210px);object-fit:cover}
+#vaVillage .vPanel video{display:block;width:100%;margin-top:17px;background:#132747;border-radius:12px;max-height:260px}
+#vaVillage .vPanel h3{font-size:clamp(1.29rem,1.8vw,1.62rem);line-height:1.26;letter-spacing:-.035em;margin:6px 0 0}
+#vaVillage .vPanel p{font-size:.93rem;line-height:1.6;color:#435573}
+#vaVillage .vAction{width:100%;color:white;background:#d24405;border-radius:12px;margin-top:20px;min-height:46px;font-size:.9rem;white-space:normal}
+#vaVillage .vAction:hover{background:#bd3d04}
+#vaVillage .vOptions{display:grid;gap:8px;margin-top:21px}
+#vaVillage .vOptions button{padding:12px 14px;background:#f5f8fc;border:1px solid var(--vLine);text-align:left;justify-content:flex-start;font-size:.92rem;white-space:normal}
+#vaVillage .vOptions button.vRight{opacity:1;background:#e4f8f2;color:#046551;border-color:#7fd4b5}
+#vaVillage .vOptions.vList{gap:5px}
+#vaVillage .vOptions.vList button{padding:5px 11px;gap:10px;font-size:.84rem}
+#vaVillage .vList b{background:#d2edea;color:#135951}
+#vaVillage .vPanel p.vFeedback{font-size:.84rem;margin-top:15px}
+#vaVillage [data-act=read]{margin-top:12px}
+#vaVillage .vBar{border-bottom:0}
+#vaVillage .vPos{font-size:.88rem;font-weight:700;font-variant-numeric:tabular-nums;margin:0 6px}
+#vaVillage .vBar [data-act=next],#vaVillage .vBar [data-act=prev]{font:1.75rem/1 Arial;padding:0;width:42px}
+#vaVillage .vBar [data-act=next]{margin-right:auto}
+#vaVillage .vBar [aria-pressed]:before{content:'';height:8px;width:8px;border-radius:50%;background:#adbaca}
+#vaVillage .vBar [aria-pressed=true]:before{background:#64f2d9}
+@media(max-width:940px){
+ #vaVillage .vTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 12px;gap:5px}
+ #vaVillage .vTools [data-act=book]{margin-left:0}
+ #vaVillage .vBody{grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr)}
+ #vaVillage .vPanel{max-height:46vw}
+ #vaVillage .vPanel .vScene{height:102px}
+ #vaVillage .vPanel p{font-size:.85rem}
+}
+@media(max-width:760px){
+ #modal.villageOpen{width:min(560px,calc(100vw - 12px));max-height:97vh;max-height:97dvh;border-radius:17px}
+ #modal.villageOpen .dialogHead{padding:6px 10px 6px 15px}
+ #vaVillage{display:flex;flex-direction:column}
+ #vaVillage .vBody{display:contents}
+ #vaVillage .vPanel{border:0;max-height:none;order:3}
+ #vaVillage .vPanel .vScene{display:none}
+ #vaVillage .vTools,#vaVillage .vBar{padding:7px 10px;gap:5px}
+ #vaVillage .vBar{border-bottom:1px solid var(--vLine);order:2}
+ #vaVillage .vTools button,#vaVillage .vBar button{font-size:clamp(.68rem,3.3vw,.88rem);padding:5px;gap:4px;min-height:34px}
+ #vaVillage .vMap button{font-size:clamp(.6rem,2.9vw,.78rem);gap:4px;min-height:25px;padding:3px 7px 3px 3px}
+ #vaVillage .vMap b{font-size:.58rem;width:18px;height:18px}
+ #vaVillage .vMap button:after{height:4px}
+ #vaVillage .vBar [data-act=prev],#vaVillage .vBar [data-act=next]{width:34px}
+ #vaVillage .vBar .vPos{font-size:.76rem;margin:0}
+ #vaVillage .vPadded{padding:15px}
+ #vaVillage .vAction{margin-top:12px}
+ #vaVillage .vOptions{margin-top:12px}
+}
+@media(max-width:400px){#vaVillage .vTools .ico{display:none}#vaVillage .vBar [aria-pressed]:before{display:none}}
+@media(prefers-reduced-motion:reduce){#vaVillage .vFlying .vTerrain{transform:none}#vaVillage .vTerrain{transition:none}}
+#vaVillage .vIllustration g[data-stop]{cursor:pointer}
+#vaVillage .vIllustration g[data-stop]:hover{filter:brightness(1.08)}
+@media(min-width:941px){
+ #modal.villageOpen{width:min(1160px,calc(100vw - 28px),max(912px,calc(180dvh - 350px)))}
+ #vaVillage .vPanel{max-height:clamp(370px,calc(95dvh - 185px),620px)}
+}
+@media(min-width:941px) and (max-height:765px){
+ #vaVillage .vPanel .vScene{height:clamp(108px,19dvh,154px)}
+ #vaVillage .vPadded{padding:18px}
+ #vaVillage .vPanel p{font-size:.87rem}
+ #vaVillage .vPanel h3{font-size:1.3rem}
+}
+@media(max-width:400px){
+ #vaVillage .vMap button{gap:2px;font-size:.61rem;padding-inline:2px 5px}
+ #vaVillage .vMap b{width:16px;height:16px;font-size:.56rem}
+}

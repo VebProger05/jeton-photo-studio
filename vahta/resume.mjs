@@ -1,4 +1,4 @@
-import {title as jobTitle} from './data.mjs?v=studio6';
+import {title as jobTitle} from './data.mjs?v=studio7';
 
 // The downloaded document has no scripts or network dependencies. The preview
 // and standalone page share the same markup, styling and disclosure widgets.
@@ -9,6 +9,13 @@ const paperStyle=`
 .cvRange{position:absolute;inset:auto 0 0;width:100%;height:100%;z-index:-1}
 .cvPortrait{width:80px;height:80px;flex-shrink:0;border-radius:50%;border:3px solid #ffffff85;background:#dae8f1;color:#1c4462;display:grid;place-items:center;object-fit:cover;font:bold 29px/1 Arial,sans-serif}
 .cvPortrait svg{width:35px;height:35px}
+.cvPaper .cvMovie{display:block;width:38%;max-width:230px;height:auto;max-height:254px;object-fit:contain;border-radius:11px;background:#122b3d;flex:none}
+.cvPaper .cvCover:has(.cvMovie){padding:17px;gap:15px}
+.cvPaper .cvCover:has(.cvMovie) .cvPortrait{display:none}
+@media(max-width:470px){
+ .cvPaper .cvCover:has(.cvMovie){display:grid;grid-template-columns:1fr}
+ .cvPaper .cvMovie{width:100%;max-width:100%;max-height:235px}
+}
 .cvPaper .cvPerson{min-width:0;flex:1}
 .cvPaper .cvName{font-weight:800;font-size:1.55em;line-height:1.18;letter-spacing:-.038em;margin:0;color:white}
 .cvRole{margin-top:7px;line-height:1.36;font-weight:600;color:#c4e6f9}
@@ -43,6 +50,8 @@ const paperStyle=`
 @media print{
  @page{size:auto;margin:15mm}
  .cvPaper{font:11pt/1.45 Arial,sans-serif;border:0;border-radius:0;box-shadow:none;overflow:visible}
+ .cvPaper .cvMovie{display:none}
+ .cvPaper .cvCover:has(.cvMovie) .cvPortrait{display:grid}
  .cvCover{background:white;padding:0 0 15px;border-bottom:1.5pt solid #31506d}
  .cvPaper .cvName,.cvPaper .cvRole{color:#152f4c}
  .cvPaper .cvOnPaper{display:block}
@@ -55,9 +64,53 @@ const paperStyle=`
 }`;
 
 const key='vahta.resume.v1';
-let sessionDraft=null;
+// Drafts live on this device. Each video is stored with its form in a single transaction.
+const parts={bio:'О себе',jobs:'Опыт работы',skills:'Навыки',education:'Образование',training:'Курсы и допуски',languages:'Языки',hobbies:'Увлечения'};
+const freshId=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random();
+let sessionBook;
+function persist(write){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('vahta-resumes',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('drafts',{keyPath:'id'});
+  req.onerror=()=>reject(req.error);
+  req.onblocked=()=>reject(new Error('busy'));
+  req.onsuccess=()=>{
+   const db=req.result;
+   try{
+    const tx=db.transaction('drafts',write?'readwrite':'readonly');
+    const store=tx.objectStore('drafts');
+    const task=write?write(store):store.getAll();
+    tx.oncomplete=()=>resolve(task.result);
+    tx.onabort=()=>reject(tx.error);
+   }catch(err){reject(err)}finally{db.close()}
+  };
+ });
+}
+async function readBook(){
+ const page={list:[],active:'',dirty:new Set(),unavailable:false};
+ try{
+  page.list=(await persist()).filter(d=>d?.id&&Array.isArray(d.order)&&Array.isArray(d.jobs));
+  page.list.sort((a,b)=>b.updated-a.updated);
+ }catch{page.unavailable=true}
+ try{
+  if(localStorage.getItem(key)&&!page.list.some(d=>d.id==='legacy'))page.list.push({...readDraft(),id:'legacy'});
+ }catch{}
+ if(!page.list.length)page.list.push(empty());
+ page.active=page.list[0].id;
+ return page;
+}
+const maxVideo=32*1024*1024;
+function embedded(blob){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=reject;
+  reader.readAsDataURL(blob);
+ });
+}
+
 const emptyJob=()=>({position:'',company:'',period:'',duties:''});
-const empty=()=>({name:'',role:'',city:'',email:'',phone:'',availability:'',bio:'',skills:'',education:'',training:'',photo:'',jobs:[emptyJob()]});
+const empty=()=>({id:freshId(),order:Object.keys(parts),extra:[],video:null,languages:'',hobbies:'',name:'',role:'',city:'',email:'',phone:'',availability:'',bio:'',skills:'',education:'',training:'',photo:'',jobs:[emptyJob()]});
 const clean=s=>String(s??'').trim();
 const esc=s=>clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -78,13 +131,13 @@ const mountains=`<svg class="cvRange" aria-hidden="true" viewBox="0 0 500 145" p
  <path fill="#fcb476" d="m374 13 2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/>
 </svg>`;
 function readDraft(){
- if(sessionDraft)return sessionDraft;
+
  const data=empty();
  try{
   const saved=JSON.parse(localStorage.getItem(key));
   if(!saved||!Array.isArray(saved.jobs))return data;
   for(const name of Object.keys(data)){
-   if(name==='jobs'||typeof saved[name]!=='string')continue;
+   if(typeof data[name]!=='string'||name==='id'||typeof saved[name]!=='string')continue;
    if(name==='photo'){
     if(/^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(saved.photo)&&saved.photo.length<500000)data.photo=saved.photo;
    }else data[name]=saved[name].slice(0,2000);
@@ -107,10 +160,10 @@ function experience(job,i){
  return '<div class="cvPoint">'+(header&&body?
   `<details data-index="${i}" ${i===0?'open':''}><summary><span>${header}</span><span class="cvChevron">${svg('m6 9 6 6 6-6')}</span></summary>${body}</details><div class="cvOnPaper">${flat}</div>`:flat)+'</div>';
 }
-function paper(data,editing=false){
+function paper(data,editing=false,clip=''){
  const name=clean(data.name);
  const initials=Array.from(name.split(/\s+/).slice(0,2),s=>Array.from(s)[0]).join('').toUpperCase();
- const portrait=data.photo?`<img alt="" class="cvPortrait" src="${data.photo}">`:`<div class="cvPortrait" aria-hidden="true">${esc(initials)||svg(symbols.person)}</div>`;
+ const portrait=data.photo?`<img alt="" class="cvPortrait" src="${esc(data.photo)}">`:`<div class="cvPortrait" aria-hidden="true">${esc(initials)||svg(symbols.person)}</div>`;
  const phone=clean(data.phone).replace(/[\s()-]/g,'');
  const email=clean(data.email);
  const contacts=contact('pin',data.city)+contact('clock',data.availability)+
@@ -119,27 +172,33 @@ function paper(data,editing=false){
  const skills=[...new Set(data.skills.split(/[,;\n]+/).map(clean).filter(Boolean))];
  const jobs=data.jobs.map(experience).join('');
  const hint=(tab,label)=>editing?`<button type="button" class="cvJump" data-jump="${tab}">${svg('M12 5v14M5 12h14')}${label}</button>`:'';
+ const content={
+  bio:clean(data.bio)?bio(data.bio):hint(0,'Рассказать о себе'),
+  jobs:jobs||hint(1,'Добавить место работы'),
+  skills:skills.length?'<ul class="cvChips">'+skills.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':hint(2,'Добавить навыки')
+ };
+ const sections=data.order.map(id=>{
+  if(Object.hasOwn(parts,id))return heading(parts[id],content[id]??(clean(data[id])?bio(data[id]):''));
+  const item=data.extra.find(v=>v.id===id);
+  return item&&clean(item.text)?heading(esc(item.title)||'Дополнительно',bio(item.text)):'';
+ });
  return `<article class="cvPaper">
-  <div class="cvCover">${mountains}${portrait}<div class="cvPerson">
+  <div class="cvCover">${mountains}${clip?`<video class="cvMovie" aria-label="Видеовизитка" controls playsinline preload="metadata" src="${esc(clip)}"></video>`:''}${portrait}<div class="cvPerson">
    <h1 class="cvName">${esc(name)||'Имя и фамилия'}</h1>
    <div class="cvRole">${esc(data.role)||'Желаемая должность'}</div>
   </div></div>
   <div class="cvSections">
    ${contacts?'<div class="cvBlock cvContacts">'+contacts+'</div>':''}
-   ${heading('О себе',clean(data.bio)?bio(data.bio):hint(0,'Рассказать о себе'))}
-   ${heading('Опыт работы',jobs||hint(1,'Добавить место работы'))}
-   ${heading('Навыки',skills.length?'<ul class="cvChips">'+skills.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':hint(2,'Добавить навыки'))}
-   ${heading('Образование',clean(data.education)?bio(data.education):'')}
-   ${heading('Курсы и допуски',clean(data.training)?bio(data.training):'')}
+   ${sections.join('')}
   </div>
  </article>`;
 }
-function standalone(data){
- return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(data.name)} — ${esc(data.role)}</title><style>
+function standalone(data,clip=''){
+ return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(data.name)} — ${esc(data.role)}</title><style>
  body{margin:0 auto;max-width:780px;padding:clamp(10px,4vw,36px);background:#edf3f7}
  ${paperStyle}
  @media print{body{margin:0;padding:0;max-width:none;background:white}}
- </style></head><body>${paper(data)}</body></html>`;
+ </style></head><body>${paper(data,false,clip)}</body></html>`;
 }
 function portrait(source){
  const box=document.createElement('canvas'),size=384;
@@ -160,17 +219,22 @@ const field=(key,label,max,placeholder='',rows=0,mode='text')=>{
  const props=`data-field="${key}" maxlength="${max}" placeholder="${placeholder}"`;
  return `<label class="cvField"><span>${label}</span>${rows?`<textarea ${props} rows="${rows}"></textarea>`:`<input type="text" inputmode="${mode}" ${props}>`}</label>`;
 };
-function download(data){
+function download(data,clip){
  const link=document.createElement('a');
- const url=URL.createObjectURL(new Blob([standalone(data)],{type:'text/html;charset=utf-8'}));
+ const url=URL.createObjectURL(new Blob([standalone(data,clip)],{type:'text/html;charset=utf-8'}));
  link.href=url;link.download='Резюме-'+clean(data.name).replace(/[^\p{L}\p{N}-]+/gu,'-').slice(0,70)+'.html';
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
 
 export function openResume({dialog,icon,hero}){
- const signal=dialog('Моё резюме',`
+ const signal=dialog('Мои резюме',`
   <style>${paperStyle}</style>
   <div id="vaCV" data-view="edit">
+   <div class="cvShelf">
+    <select id="cvList" aria-label="Выбрать резюме" disabled><option>Загрузка…</option></select>
+    <button id="cvNew" class="btn" disabled>${icon('plus')}Новое</button>
+    <button id="cvCopy" class="btn" title="Создать копию резюме" aria-label="Создать копию резюме" disabled>${icon('copy')}</button>
+   </div>
    <div class="cvSwitch" role="group" aria-label="Режим работы">
     <button data-view="edit" aria-pressed="true">${icon('tune')}Анкета</button>
     <button data-view="see" aria-pressed="false">${icon('file')}Просмотр</button>
@@ -178,7 +242,7 @@ export function openResume({dialog,icon,hero}){
    <div class="cvWorkspace">
     <div class="cvForm">
      <div class="cvTabs" role="group" aria-label="Разделы резюме">
-      ${['Профиль','Опыт','Навыки'].map((s,i)=>`<button data-tab="${i}" aria-pressed="${i===0}">${icon(['user','case','check'][i])}${s}</button>`).join('')}
+      ${['Профиль','Опыт','Навыки','Видео','Блоки'].map((s,i)=>`<button data-tab="${i}" aria-pressed="${i===0}">${icon(['user','case','check','movie','grid'][i])}${s}</button>`).join('')}
      </div>
      <div id="cvFields">
       <div data-step="0">
@@ -188,6 +252,7 @@ export function openResume({dialog,icon,hero}){
         <button id="cvNoPhoto" hidden aria-label="Убрать фото" title="Убрать фото">${icon('close')}</button>
         <button id="cvHero" aria-label="Взять данные из героя" title="Взять имя, профессию и загруженное фото героя из конструктора">${icon('user')}Из героя</button>
        </div>
+       <button class="cvShortcut" id="cvVideoJump">${icon('movie')}Записать или добавить видео</button>
        ${field('name','Имя и фамилия',90)}
        ${field('role','Желаемая должность',100)}
        <div class="cvPair">${field('city','Город',80)}${field('availability','График',80,'Например, 30/30')}</div>
@@ -202,6 +267,26 @@ export function openResume({dialog,icon,hero}){
        ${field('skills','Навыки через запятую',600,'Например, чтение чертежей, работа с нивелиром',3)}
        ${field('education','Образование',900,'Учебное заведение, специальность и год выпуска',4)}
        ${field('training','Курсы и допуски',900,'Квалификация, категория, срок действия',4)}
+       ${field('languages','Языки',400,'Укажите уровень владения',2)}
+       ${field('hobbies','Увлечения',400,'Что вам нравится делать вне работы?',2)}
+      </div>
+      <div data-step="3" hidden>
+       <p class="cvHelp">Представьтесь и расскажите о своём опыте. Видео займёт место фото в шапке резюме. При печати останется фото.</p>
+       <video id="cvMonitor" playsinline hidden></video>
+       <div id="cvClock" hidden>00:00</div>
+       <div class="cvQuick">
+        <button id="cvRecord">${icon('camera')}Записать видео</button>
+        <button id="cvStop" hidden>Остановить</button>
+        <button id="cvPick">${icon('upload')}Загрузить видео</button>
+        <input hidden type="file" id="cvClip" accept="video/webm,video/mp4,video/quicktime">
+        <button id="cvRemoveClip" hidden>${icon('trash')}Убрать видео</button>
+       </div>
+       <div class="cvHelp">Запись до 60 секунд с камерой и микрофоном. Для загрузки подойдёт MP4, WebM или MOV до 32 МБ. Видео войдёт в скачанный HTML.</div>
+      </div>
+      <div data-step="4" hidden>
+       <p class="cvHelp">Расставьте разделы в удобном порядке. Пустые блоки останутся только в редакторе.</p>
+       <div id="cvBlocks"></div>
+       <button id="cvAddBlock" class="btn">${icon('plus')}Добавить свой блок</button>
       </div>
       <div class="cvNote">${icon('lock')}Черновик можно сохранить в этом браузере. На сервер данные не отправляются.</div>
      </div>
@@ -214,21 +299,29 @@ export function openResume({dialog,icon,hero}){
    <div id="cvFeedback" role="status" hidden></div>
    <div class="cvFooter">
     <button class="btn" id="cvSave" title="Сохранить черновик в этом браузере">${icon('save')}Сохранить</button>
-    <button class="btn" id="cvClear" aria-label="Очистить анкету и удалить черновик" title="Очистить анкету и удалить черновик">${icon('trash')}</button>
+    <button class="btn" id="cvClear" aria-label="Удалить выбранное резюме" title="Удалить выбранное резюме">${icon('trash')}</button>
     <button class="btn" id="cvPrint" aria-label="Печать" title="Печать или сохранение в PDF">${svg(symbols.print)}<span>Печать</span></button>
     <button class="btn primary" id="cvDownload" title="Скачать интерактивное резюме в виде HTML-файла">${icon('download')}Скачать HTML</button>
    </div>
    <div class="cvClearBar" hidden>
-    <strong>Очистить анкету и удалить сохранённый черновик?</strong>
+    <strong>Удалить это резюме вместе с видео?</strong>
     <button class="btn" id="cvCancel">Отмена</button><button class="btn" id="cvDelete">Удалить</button>
    </div>
   </div>`,true);
  const root=document.getElementById('vaCV'),modal=root.closest('dialog');
  modal.classList.add('resumeOpen');
  const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
- let data=readDraft(),uploadId=0;
+ let data=empty(),book,uploadId=0,clipId=0,clipUrl='',recorder,stream,clock,busy=false,pending=false;
+ const list=$('#cvList'),monitor=$('#cvMonitor');
+ root.addEventListener('play',e=>{
+  for(const v of all('video'))if(v!==e.target&&!v.srcObject)v.pause();
+ },true);
+ root.inert=true;
  const stage=$('.cvStage'),fields=$('#cvFields'),preview=$('#cvPreview'),feedback=$('#cvFeedback');
  signal.addEventListener('abort',()=>{
+  ++clipId;
+  stopCamera();
+  releaseClip();
   modal.classList.remove('resumeOpen');
   // Escape cancels native dialogs without the application's close button.
   root.remove();
@@ -237,22 +330,28 @@ export function openResume({dialog,icon,hero}){
   feedback.textContent=text;feedback.hidden=!text;feedback.classList.toggle('cvError',err);
  }
  function mode(k){
+  if(k==='see'){finish();monitor.pause();stage.scrollTop=0}
+  else preview.querySelector('video')?.pause();
   root.dataset.view=k;
+  draw();
   all('button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===k)));
   modal.scrollTop=0;
  }
  function tab(index){
+  if(index!==3){finish();monitor.pause()}
   all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tab===index)));
   all('[data-step]').forEach(b=>b.hidden=+b.dataset.step!==index);
   fields.scrollTop=0;mode('edit');message();
  }
  function draw(){
   const viewed=new Map([...preview.querySelectorAll('details')].map(e=>[e.dataset.index,e.open]));
-  preview.innerHTML=paper(data,true);
+  const old=preview.querySelector('video');
+  preview.innerHTML=paper(data,root.dataset.view==='edit',clipUrl);
+  if(clipUrl&&old?.src===clipUrl)preview.querySelector('video').replaceWith(old);
   for(const d of preview.querySelectorAll('details'))if(viewed.has(d.dataset.index))d.open=viewed.get(d.dataset.index);
  }
  function changed(){
-  sessionDraft=data;message();draw();
+  book.dirty.add(data.id);refreshList();message();draw();
  }
  function jobs(){
   $('#cvJobList').innerHTML=data.jobs.map((j,i)=>`
@@ -269,15 +368,17 @@ export function openResume({dialog,icon,hero}){
   for(const input of all('.cvWork [data-field]'))input.value=data.jobs[+input.closest('.cvWork').dataset.job][input.dataset.field];
  }
  function photoButton(){
-  $('#cvAddPhoto').innerHTML=(data.photo?'<img alt="" src="'+data.photo+'">':icon('camera'))+(data.photo?'Сменить фото':'Добавить фото');
+  $('#cvAddPhoto').innerHTML=(data.photo?'<img alt="" src="'+esc(data.photo)+'">':icon('camera'))+(data.photo?'Сменить фото':'Добавить фото');
   $('#cvNoPhoto').hidden=!data.photo;
  }
  function populate(){
   for(const input of all('[data-step="0"] [data-field],[data-step="2"] [data-field]'))input.value=data[input.dataset.field];
-  photoButton();jobs();draw();stage.scrollTop=0;
+  photoButton();jobs();blocks();draw();stage.scrollTop=0;
  }
  root.addEventListener('input',e=>{
   const input=e.target,k=input.dataset.field;if(!k)return;
+  const extra=input.closest('[data-extra]');
+  if(extra){data.extra.find(v=>v.id===extra.dataset.extra)[k]=input.value;changed();return}
   const job=input.closest('.cvWork');
   (job?data.jobs[+job.dataset.job]:data)[k]=input.value;
   changed();
@@ -324,23 +425,196 @@ export function openResume({dialog,icon,hero}){
   data.jobs.push(emptyJob());jobs();changed();
   $('.cvWork:last-child [data-field]').focus();
  };
- $('#cvSave').onclick=()=>{
-  try{
-   localStorage.setItem(key,JSON.stringify(data));sessionDraft=null;
-   message('Черновик сохранён в этом браузере.');
-  }catch{message('Браузер не смог сохранить черновик. Скачайте резюме в HTML.',true)}
+ function refreshList(){
+  list.replaceChildren(...book.list.map((d,i)=>{
+   const caption=[d.name,d.role].map(clean).filter(Boolean).join(' · ')||'Без названия';
+   return new Option((i+1)+'. '+caption+(book.dirty.has(d.id)?' •':''),d.id);
+  }));
+  list.value=data.id;
+ }
+ function state(){
+  const locked=busy||pending;
+  for(const b of all('#cvList,#cvNew,#cvCopy,#cvSave,#cvClear,#cvDownload,#cvPrint,#cvDelete,#cvCancel,#cvPick,#cvRemoveClip,#cvRecord'))b.disabled=locked;
+  $('#cvStop').hidden=!(recorder?.state==='recording');
+  $('#cvPick').hidden=$('#cvRecord').hidden=pending;
+  $('#cvRemoveClip').hidden=!data.video||pending;
+  $('#cvClock').hidden=$('#cvStop').hidden;
+ }
+ function blocks(){
+  const html=data.order.map((id,i)=>{
+   const item=data.extra.find(e=>e.id===id);
+   const title=item?'Свой блок':parts[id];
+   return `<div class="cvSectionRow" ${item?'data-extra="'+esc(id)+'"':''}>
+    <div class="cvSectionBar"><strong>${esc(title)}</strong>
+    ${item?`<button data-remove-block="${i}" aria-label="Удалить блок ${i+1}">${icon('trash')}</button>`:''}
+    <button data-up="${i}" aria-label="Поднять блок ${i+1}" ${!i?'disabled':''}>${icon('down')}</button>
+    <button data-down="${i}" aria-label="Опустить блок ${i+1}" ${i+1===data.order.length?'disabled':''}>${icon('down')}</button>
+    </div>
+    ${item?field('title','Заголовок',80,'Например, проекты')+field('text','Описание',1600,'',3):''}
+   </div>`;
+  });
+  $('#cvBlocks').innerHTML=html.join('');
+  for(const el of all('[data-extra] [data-field]'))el.value=data.extra.find(v=>v.id===el.closest('[data-extra]').dataset.extra)[el.dataset.field];
+  $('#cvAddBlock').hidden=data.extra.length>=10;
+ }
+ $('#cvAddBlock').onclick=()=>{
+  const item={id:freshId(),title:'',text:''};
+  data.extra.push(item);data.order.push(item.id);blocks();changed();
+  $('#cvBlocks .cvSectionRow:last-child input').focus();
  };
+ $('#cvBlocks').onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  const a=btn.dataset,order=data.order;
+  if(a.removeBlock!==undefined){
+   const [id]=order.splice(+a.removeBlock,1);
+   data.extra=data.extra.filter(v=>v.id!==id);blocks();changed();return;
+  }
+  const i=+(a.up??a.down),j=i+(a.up!==undefined?-1:1);
+  if(!order[i]||!order[j])return;
+  [order[i],order[j]]=[order[j],order[i]];blocks();changed();
+  const row=$('#cvBlocks').children[j];
+  row.querySelector('button:enabled')?.focus({preventScroll:true});
+  row.scrollIntoView({block:'nearest'});
+ };
+ function select(id){
+  ++uploadId;++clipId;data=book.list.find(d=>d.id===id)||book.list[0];
+  book.active=data.id;$('.cvFooter').hidden=false;$('.cvClearBar').hidden=true;
+  refreshList();showClip();populate();tab(0);
+ }
+ list.onchange=()=>select(list.value);
+ function add(d){
+  book.list.push(d);select(d.id);changed();$('[data-field="name"]').focus();
+ }
+ $('#cvNew').onclick=()=>add(empty());
+ const snapshot=()=>({...data,order:[...data.order],jobs:data.jobs.map(j=>({...j})),extra:data.extra.map(block=>({...block}))});
+ $('#cvCopy').onclick=()=>add({...snapshot(),id:freshId()});
+ $('#cvSave').onclick=async()=>{
+  const draft=data;
+  busy=true;state();book.dirty.delete(draft.id);
+  try{
+   if(book.unavailable)throw new Error('Unavailable');
+   const entry={...snapshot(),updated:Date.now()};
+   await persist(store=>store.put(entry));
+   if(draft.id==='legacy'){try{localStorage.removeItem(key)}catch{}}
+   refreshList();
+   message(book.dirty.has(draft.id)?'Есть новые изменения. Нажмите «Сохранить» ещё раз.':'Резюме сохранено в этом браузере.');
+  }catch{book.dirty.add(draft.id);refreshList();message('Браузер не смог сохранить резюме. Скачайте его в HTML.',true)}
+  finally{busy=false;state()}
+ };
+ function releaseClip(){
+  monitor.pause();monitor.srcObject=null;monitor.removeAttribute('src');monitor.load();
+  if(clipUrl)URL.revokeObjectURL(clipUrl);
+  clipUrl='';
+ }
+ function showClip(){
+  releaseClip();monitor.hidden=!data.video;
+  monitor.muted=false;monitor.controls=true;
+  if(data.video){clipUrl=URL.createObjectURL(data.video);monitor.src=clipUrl}
+  $('#cvVideoJump').innerHTML=icon('movie')+(data.video?'Открыть видеовизитку':'Записать или добавить видео');
+  state();
+ }
+ function setClip(clip){
+  data.video=clip;showClip();changed();
+  if(clip)message('Видео вставлено в резюме. Нажмите «Сохранить», чтобы оставить его в браузере.');
+ }
+ $('#cvVideoJump').onclick=()=>tab(3);
+ $('#cvRemoveClip').onclick=()=>{++clipId;setClip(null)};
+ $('#cvPick').onclick=()=>$('#cvClip').click();
+ $('#cvClip').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(!/^video\/(mp4|webm|quicktime)$/i.test(file.type)||file.size>maxVideo){
+   message('Выберите MP4, WebM или MOV до 32 МБ.',true);return;
+  }
+  const id=++clipId;
+  pending=true;state();message('Проверяем видео…');
+  const probe=document.createElement('video'),url=URL.createObjectURL(file);
+  try{
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(reject,12000);
+    probe.onloadedmetadata=()=>{clearTimeout(timer);probe.videoWidth?resolve():reject()};
+    probe.onerror=()=>{clearTimeout(timer);reject()};
+    probe.preload='metadata';probe.src=url;
+   });
+   if(!signal.aborted&&id===clipId)setClip(file);
+  }catch{if(!signal.aborted&&id===clipId)message('Не удалось открыть видео. Попробуйте MP4 с кодеком H.264 или WebM.',true)}
+  finally{probe.removeAttribute('src');probe.load();URL.revokeObjectURL(url);pending=false;state()}
+ };
+ function stopCamera(){
+  clearInterval(clock);
+  if(recorder?.state==='recording')recorder.stop();
+  stream?.getTracks().forEach(t=>t.stop());stream=null;
+ }
+ function finish(){
+  if(recorder?.state==='recording')stopCamera();
+  if(pending&&!recorder&&monitor.srcObject===null&&$('#cvRecord').dataset.waiting){
+   ++clipId;pending=false;delete $('#cvRecord').dataset.waiting;state();message();
+  }
+ }
+ $('#cvStop').onclick=finish;
+ $('#cvRecord').onclick=async()=>{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+   message('Запись недоступна в этом браузере. Снимите видео на телефон и загрузите файл.',true);return;
+  }
+  const id=++clipId;
+  pending=true;state();message('Разрешите доступ к камере и микрофону. Запись начнётся сразу.');
+  $('#cvRecord').dataset.waiting='yes';
+  try{
+   const live=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:720},height:{ideal:720},facingMode:'user'},audio:true});
+   if(signal.aborted||clipId!==id){live.getTracks().forEach(t=>t.stop());return}
+   delete $('#cvRecord').dataset.waiting;
+   stream=live;
+   for(const track of live.getTracks())track.addEventListener('ended',()=>{if(live===stream)stopCamera()},{once:true});
+   monitor.hidden=false;monitor.muted=true;monitor.controls=false;
+   monitor.srcObject=stream;monitor.play().catch(()=>{});
+   const mimeType=['video/webm;codecs=vp8,opus','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+   const r=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:1650000});
+   recorder=r;
+   const chunks=[];let failed=false;
+   r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   r.onerror=()=>{failed=true;stopCamera()};
+   r.onstop=()=>{
+    stopCamera();recorder=null;pending=false;
+    if(signal.aborted||id!==clipId)return;
+    const clip=new Blob(chunks,{type:(r.mimeType||chunks[0]?.type||mimeType||'video/webm').split(';')[0]});
+    if(failed||!clip.size||clip.size>maxVideo){
+     showClip();message('Не удалось сохранить запись. Попробуйте более короткое видео.',true);return;
+    }
+    setClip(clip);
+   };
+   r.start(1000);state();message();
+   const start=Date.now();
+   $('#cvClock').textContent='Запись 00:00';
+   clock=setInterval(()=>{
+    const n=Math.floor((Date.now()-start)/1000);
+    $('#cvClock').textContent='Запись 00:'+String(n).padStart(2,'0');
+    if(n>=60)stopCamera();
+   },250);
+  }catch{
+   if(signal.aborted||id!==clipId)return;
+   delete $('#cvRecord').dataset.waiting;
+   stopCamera();recorder=null;pending=false;showClip();
+   message('Не удалось включить камеру и микрофон. Проверьте разрешения или загрузите видео с устройства.',true);
+  }
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
  function clearing(active){
   $('.cvFooter').hidden=active;$('.cvClearBar').hidden=!active;
   $(active?'#cvCancel':'#cvClear').focus();message();
  }
  $('#cvClear').onclick=()=>clearing(true);
  $('#cvCancel').onclick=()=>clearing(false);
- $('#cvDelete').onclick=()=>{
-  let failed=false;
-  try{localStorage.removeItem(key)}catch{failed=true}
-  ++uploadId;sessionDraft=null;data=empty();populate();clearing(false);tab(0);
-  message(failed?'Браузер не дал доступ к сохранённому черновику.':'Анкета очищена.',failed);
+ $('#cvDelete').onclick=async()=>{
+  const doomed=data;
+  busy=true;state();
+  try{
+   if(!book.unavailable)await persist(store=>store.delete(doomed.id));
+   if(doomed.id==='legacy'){try{localStorage.removeItem(key)}catch{}}
+   book.list=book.list.filter(d=>d!==doomed);book.dirty.delete(doomed.id);
+   if(!book.list.length)book.list.push(empty());
+   book.active=book.list[0].id;
+   if(!signal.aborted){clearing(false);select(book.active);message('Резюме удалено.')}
+  }catch{message('Не удалось удалить резюме в браузере.',true)}
+  finally{busy=false;state()}
  };
  function ready(){
   const k=['name','role'].find(k=>!clean(data[k]));
@@ -350,7 +624,18 @@ export function openResume({dialog,icon,hero}){
   }
   return true;
  }
- $('#cvDownload').onclick=()=>{if(ready()){download(data);message('Откройте скачанный HTML в браузере. Разделы с опытом работы можно раскрывать.')}};
+ $('#cvDownload').onclick=async()=>{
+  if(!ready())return;
+  busy=true;state();
+  try{
+   const content=snapshot();
+   const raw=content.video?await embedded(content.video):'';
+   if(signal.aborted)return;
+   download(content,raw);
+   message('Откройте скачанный файл в браузере.'+(raw?' Видео уже внутри.':''));
+  }catch{message('Не удалось создать файл. Попробуйте видео меньшего размера.',true)}
+  finally{busy=false;state()}
+ };
  $('#cvPrint').onclick=()=>{
   if(!ready())return;
   const frame=document.createElement('iframe');
@@ -365,5 +650,10 @@ export function openResume({dialog,icon,hero}){
   frame.srcdoc=standalone(data);
   document.body.append(frame);
  };
- populate();
+ sessionBook??=readBook();
+ sessionBook.then(value=>{
+  if(signal.aborted)return;
+  book=value;select(book.active);root.inert=false;
+  if(book.unavailable)message('Постоянное хранилище недоступно. Скачайте резюме в HTML до обновления страницы.',true);
+ });
 }

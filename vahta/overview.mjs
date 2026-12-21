@@ -1,9 +1,9 @@
-import {entriesFor,sectionLetter,companyTile} from './collection.mjs?v=studio6';
-import {catalogTile} from './catalog3d.mjs?v=studio6';
+import {entriesFor,sectionLetter,companyTile} from './collection.mjs?v=studio7';
+import {catalogTile} from './catalog3d.mjs?v=studio7';
 
 const addLabels={
  company:'Своя организация',background:'Загрузить свой фон',face:'Загрузить своё фото',
- pose:'Загрузить свою позу',card:'Загрузить свою открытку',audio:'Своё фото для открытки со звуком',
+ pose:'Загрузить свою модель',card:'Загрузить свою открытку',audio:'Своё фото для открытки со звуком',
  hello:'Загрузить своё фото',newyear:'Загрузить своё фото',song:'Загрузить свои стихи'
 };
 const svg=(d,filled=false)=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="'+(filled?'currentColor':'none')+'"><path d="'+d+'"/></svg>';
@@ -53,7 +53,7 @@ export function openOverview({dialog,icon,hero,open}){
     <button data-target="company">${icon('building')}Организация</button>
     <button data-target="background">${icon('picture')}Фон</button>
     <button data-target="face">${icon('user')}Лицо</button>
-    <button data-target="pose">${icon('users')}Поза</button>
+    <button data-target="pose">${icon('users')}Модель</button>
     <button data-target="card">${icon('picture')}Открытка</button>
     <button data-target="audio">${icon('picture')}Со звуком</button>
     <button data-target="hello">${icon('movie')}Ролик</button>

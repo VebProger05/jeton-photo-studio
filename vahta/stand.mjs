@@ -1,9 +1,9 @@
 // Dimensions in mm. The first ring and spindle are one part, the third
 // has a blind socket. There is no separate axle plate under the three rings.
-import {mountFigure} from './mount.mjs?v=studio6';
-import {companies} from './catalog.mjs?v=studio6';
-import {inkId} from '../workwear.mjs?v=studio6';
-import {stl} from '../figure-files.mjs?v=studio6';
+import {mountFigure} from './mount.mjs?v=studio7';
+import {companies} from './catalog.mjs?v=studio7';
+import {inkId} from '../workwear.mjs?v=studio7';
+import {stl} from '../figure-files.mjs?v=studio7';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
 const radial=.35, ledge=.30, axial=.50, engagement=3;

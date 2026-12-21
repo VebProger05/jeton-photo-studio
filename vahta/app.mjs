@@ -1,24 +1,27 @@
-import {mountPanels} from './panels.mjs?v=studio6';
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio6';
-import {openCutout} from './cutout.mjs?v=studio6';
-import {mountMascot} from './mascot.mjs?v=studio6';
-import {openStand} from './pedestal.mjs?v=studio6';
-import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio6';
-import {openGuide} from './guide.mjs?v=studio6';
-import {icons,icon} from './icons.mjs?v=studio6';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio6';
-import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio6';
-import {makeViewer} from '../figure-view.mjs?v=studio6';
-import {explode} from './parts.mjs?v=studio6';
-import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio6';
-import {catalogTile} from './catalog3d.mjs?v=studio6';
-import {openResume} from './resume.mjs?v=studio6';
-import {openSong} from './song.mjs?v=studio6';
-import {orgName,orgKey,orgChoices,poseList,codeFor} from './collection.mjs?v=studio6';
-import {missingGlyph} from './stand.mjs?v=studio6';
-import {photoHint} from './portrait-detail.mjs?v=studio6';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio6';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio6';
+import {mountStudio} from './studio.mjs?v=studio7';
+import {openMap} from './orgs.mjs?v=studio7';
+import {openVillage} from './village.mjs?v=studio7';
+import {mountPanels} from './panels.mjs?v=studio7';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio7';
+import {openCutout} from './cutout.mjs?v=studio7';
+import {mountMascot} from './mascot.mjs?v=studio7';
+import {openStand} from './pedestal.mjs?v=studio7';
+import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio7';
+import {openGuide} from './guide.mjs?v=studio7';
+import {icons,icon} from './icons.mjs?v=studio7';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio7';
+import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio7';
+import {makeViewer} from '../figure-view.mjs?v=studio7';
+import {explode} from './parts.mjs?v=studio7';
+import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio7';
+import {catalogTile} from './catalog3d.mjs?v=studio7';
+import {openResume} from './resume.mjs?v=studio7';
+import {openSong} from './song.mjs?v=studio7';
+import {orgName,orgKey,orgChoices,poseList,codeFor} from './collection.mjs?v=studio7';
+import {missingGlyph} from './stand.mjs?v=studio7';
+import {photoHint} from './portrait-detail.mjs?v=studio7';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio7';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio7';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -228,7 +231,7 @@ function poseStrip(){
  select('poses',h.pose);$('currentPose').textContent=type==='winter'?poses[h.pose]:'';
  $('tints').hidden=type!=='winter';$('hats').hidden=type==='cook'||helmetFor(h)==='beanie';
  
- $('simple').hidden=type!=='winter';$('simple').textContent=byPose[h.pose]?'Базовые позы':'К сюжетам';
+ $('simple').hidden=type!=='winter';$('simple').textContent=byPose[h.pose]?'Базовые модели':'К сюжетам';
  $('poses').parentElement.hidden=!!byPose[h.pose];
 }
 function display(){
@@ -247,7 +250,7 @@ function display(){
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  $('heroName').classList.toggle('multi',!!h.group.length&&!mode);
  select('faces',h.photo||h.face>=5?'own':h.face);select('places',h.background?'own':h.place);select('tints',h.tint);select('hats',h.hat);
- if(h.cutout){$('storyName').textContent='Своя поза';select('strip','own')}
+ if(h.cutout){$('storyName').textContent='Своя модель';select('strip','own')}
  previewRow('strip',4);previewRow('places',4);previewRow('faces',4);
  $('placesCount').textContent=Object.keys(places).length+Number(!!h.background);
  $('faceCount').textContent=5+Number(!!h.photo||h.face>=5);
@@ -264,6 +267,8 @@ function display(){
  $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
 
  $('upload').querySelector('span').textContent=h.photo?'Заменить фото':'Загрузить своё фото';
+ $('upload').title=$('upload').querySelector('span').textContent;
+ $('upload').setAttribute('aria-label',$('upload').title);
  poseStrip();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;if(mode)sculpt();else picture();
 }
 for(const id of ['name','otherJob'])$(id).oninput=e=>set({[id]:e.target.value},id);
@@ -356,7 +361,7 @@ async function shelf(group=false){
  if(group){
  button('solo',()=>{chosen.length=0;renderCards()});button('applyGroup',()=>{close();clearCam();set({group:chosen})});
  }else{
- button('new',()=>{close();clearCam();set({...initial(),name:'',face:1,pose:'hips'});$('editorNav').click();$('name').focus()});
+ button('new',()=>{close();clearCam();set({...initial(),name:'',face:1,pose:'hips'});$('editorNav').click();$('settings').click();$('name').focus()});
  button('import',()=>$('project').click());
  }
  renderCards();
@@ -475,11 +480,11 @@ button('brief',()=>{
  if(signal.aborted)return;
  $('applyBrief').disabled=false;$('briefInfo').textContent='Поддерживаются элементы из каталога конструктора.';
  }
- if(!Object.keys(d).length)return warn('Не нашли такой вариант. Добавьте профессию, позу или место из списка.');
+ if(!Object.keys(d).length)return warn('Не нашли такой вариант. Добавьте профессию, модель или место из списка.');
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>В каталоге восемь разделов от A до H. Буква обозначает раздел, цифра — номер варианта. Например, D1 открывает сцену с Мишуткой. Нажмите на фигурку, чтобы рассмотреть её в 3D. В верхнем меню можно создать и сохранить интерактивное резюме. Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. Нажмите «Каталог» или выберите раздел слева. В разделе A можно вписать свою организацию. Для разделов B–H есть кнопки загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Поза» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая поза. Дополнительные позы, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны поза и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Поза, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>В каталоге восемь разделов от A до H. Буква обозначает раздел, цифра — номер варианта. Например, D1 открывает сцену с Мишуткой. Нажмите на фигурку, чтобы рассмотреть её в 3D. В верхнем меню можно создать и сохранить интерактивное резюме. Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. В меню «Конструктор» откройте «Каталог» или выберите раздел рядом с героем. В разделе A можно вписать свою организацию. Для разделов B–H есть кнопки загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Модель» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая модель. Дополнительные модели, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Чтобы сменить имя, откройте настройки по кнопке с шестерёнкой. Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны модель и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Модель, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -488,8 +493,8 @@ const choices=[
  ['stand','disks','Фигурка с подставкой · ZIP','Три кольца и фигурка на круглой площадке · 4 STL'],
  ['frame','picture','Сцена · PNG','Весь кадр без кнопок, 2160 × 1440 пикселей'],
  ['cutout','users','Герой без фона · PNG','Персонаж на прозрачном фоне'],
- ['holiday','picture','Открытка с текстом · PNG','Зимняя иллюстрация или фото, портрет и ваше поздравление'],
- ['card','picture','Открытка с Мишуткой · PNG','Ваш герой и талисман с личным пожеланием'],
+ ['holiday','picture','Открытка со звуком · HTML','Иллюстрация, портрет и голосовое поздравление'],
+ ['card','picture','Иллюстрация с Мишуткой · PNG','Ваш герой и талисман с личным пожеланием'],
  ['pair','cube','Голова и корпус · ZIP','Два файла STL для раздельной печати, размеры и зазоры'],
  ['head','cube','Только голова · STL','Портрет с гнездом для крепления'],
  ['body','cube','Только корпус · STL','Фигурка на подставке со штифтом'],
@@ -500,7 +505,7 @@ const choices=[
  ['project','folder','Проект · .vahta','Герой и бригада для другого устройства']
 ];
 function exportsDialog(){
- dialog('Экспорт',(h.cutout?'<p class="hint">Для 3D и видеопоздравления используется поза «'+poses[h.pose]+'». Свой силуэт доступен в PNG и проекте.</p>':'')+'<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
+ dialog('Экспорт',(h.cutout?'<p class="hint">Для 3D и видеопоздравления используется модель «'+poses[h.pose]+'». Свой силуэт доступен в PNG и проекте.</p>':'')+'<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
  for(const [k] of choices)button('out_'+k,()=>{
  if(k==='holiday')return holidayDialog();
  if(k==='card')return cardDialog();
@@ -610,7 +615,7 @@ async function openSection(type,index){
  const ticket=++dialogTicket;
  if(type==='resume')return openResume({dialog,icon,hero:h});
  if(type==='song')return openSong({dialog,icon,hero:h,upload:index==='upload'});
- if(type==='company'&&index==='upload')return ownCompany();
+ if(type==='company'&&index==='upload')return pickPanel('company','upload');
  if(type==='face'&&index==='own')return pickPanel('face');
  if(type==='card'&&index==='audio')type='audio';
  if(index==='upload'){
@@ -626,10 +631,10 @@ async function openSection(type,index){
  const signal=dialog(type==='catalog'?'Каталог':'Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
    if(type==='catalog'){
-     const {openOverview}=await import('./overview.mjs?v=studio6');
+     const {openOverview}=await import('./overview.mjs?v=studio7');
      if(!signal.aborted&&ticket===dialogTicket)openOverview({dialog,icon,hero:h,open:openSection});
    }else if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio6');
+     const {openSamples}=await import('./samples.mjs?v=studio7');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -645,7 +650,7 @@ function showSelection(){
  const story=byPose[h.pose];
  if(!$('strip').childElementCount){
    poseList.forEach(tile);
-   const own=choice('strip','own','Своя поза','storyTile',null,()=>pickPanel('pose','own'));
+   const own=choice('strip','own','Своя модель','storyTile',null,()=>pickPanel('pose','own'));
    own.dataset.code=codeFor('pose',poseList.length);own.append(new Image());
  }
  const cut=$('strip').lastElementChild.firstChild;
@@ -691,7 +696,7 @@ function assistant(){
      if(d.company&&d.company!==h.company)d.companyText='';
      toggle(false);clearCam();set(d);return;
    }
-   const acts={resume:()=>openSection('resume'),song:()=>openSection('song'),stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
+   const acts={...extraTools,resume:()=>openSection('resume'),song:()=>openSection('song'),stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
     settings:()=>$('settings').click(),export:exportsDialog,shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
     spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>output('project')};
    if(Object.hasOwn(acts,action))return acts[action]();
@@ -699,7 +704,7 @@ function assistant(){
 }
 function mascotDialog(){
  const s=h;
- const signal=dialog('Мишутка · талисман «Вахты»',
+ const signal=dialog('Мишутка · талисман «Вахтовика»',
  '<div class="bearView"><img id="bearImg" alt="Медвежонок Мишутка в каске"><canvas id="bear3d" tabindex="0" hidden aria-label="Вращайте талисман мышью или пальцем"></canvas><button id="spinBear" class="btn">'+icon('cube')+'В 3D</button><span id="bearLoad" hidden role="status"></span></div>'+
  '<button class="btn primary" id="bearHug">'+icon('users')+'В обнимку с Мишуткой</button>'+
  '<button class="btn" id="bearScene" '+(s.pose==='hug'?'hidden':'')+'>'+icon(s.mascot?'minus':'plus')+(s.mascot?'Убрать со сцены':'Добавить на сцену')+'</button>'+
@@ -765,4 +770,10 @@ function standDialog(){
  });
 }
 
+const extraTools=mountStudio({dialog,modal,icon,close,tell,warn,download,getHero:()=>h,
+  applyName:(name,job)=>set(job?{name,job:'other',otherJob:job}:{name}),companies:()=>pickPanel('company'),models:()=>pickPanel('pose'),
+  map:()=>openMap({hero:h,dialog,warn,close,choose:fields=>set(fields),tell}),
+  village:()=>openVillage({dialog,modal,icon,tell}),guide:assistant,
+  saveHero:()=>save(),shelf:()=>shelf(),render:()=>{frame();viewer.draw()}
+});
 sync();display();

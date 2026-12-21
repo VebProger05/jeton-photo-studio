@@ -1,7 +1,7 @@
-import {band,helmet,beanie,inkId} from './workwear.mjs?v=studio6';
-import {bear} from './vahta/bear.mjs?v=studio6';
+import {band,helmet,beanie,inkId} from './workwear.mjs?v=studio7';
+import {bear} from './vahta/bear.mjs?v=studio7';
 import moduleFactory from './vendor/solid/manifold.mjs';
-import {faceField,clamp} from './portrait.mjs?v=north3';
+import {faceField,clamp} from './portrait.mjs?v=studio7';
 const {cos,sin,PI,abs,sqrt}=Math;
 const TAU=2*PI,sgn=(x,p)=>Math.sign(x)*Math.pow(abs(x),p);
 const within=(a,b,x)=>a+(b-a)*x;
@@ -12,7 +12,7 @@ function profile(rows,z) {
   return a.slice(1).map((v,j)=>within(v,b[j+1],u));
 }
 function labelGeometry(text,font) {
-  const name=text.trim().normalize('NFC').replace(/\s+/gu,' ').toUpperCase();
+  const name=text.trim().normalize('NFC').replace(/\s+/gu,' ');
   if(!name)return [];
   const chars=Array.from(name);
   if(chars.length>20)throw Error('На подставке поместится до 20 знаков.');
@@ -46,8 +46,8 @@ export async function engine(){
 // A worker handles one complete union, then closes and releases its WASM heap.
 export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left',clothes='armor',hair='knot',name='Александр'}={}) {
   const {Manifold:M,Mesh,CrossSection:CS}=lib;
-  const field=faceField(reference,photo),solids=[];
   const work=['polar','signal','shirt'].includes(clothes),inks=new Map();
+  const field=faceField(reference,photo,work),solids=[];
   let mirrorBody=false,paint='base';
   const mark=x=>{paint=x};
   function solid(m){

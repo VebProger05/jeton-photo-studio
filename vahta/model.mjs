@@ -1,27 +1,47 @@
-import {restoreStory} from './story-art.mjs?v=studio6';
-import {byPose} from './catalog.mjs?v=studio6';
-import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio6';
-import {palette,inkId} from '../workwear.mjs?v=studio6';
-import {prepare,render} from '../figure-view.mjs?v=studio6';
-import {texture,stl,mf} from '../figure-files.mjs?v=studio6';
+import {byPose} from './catalog.mjs?v=studio7';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio7';
+import {palette,inkId} from '../workwear.mjs?v=studio7';
+import {prepare,render} from '../figure-view.mjs?v=studio7';
+import {texture,stl,mf} from '../figure-files.mjs?v=studio7';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
-import {enhance} from './portrait-detail.mjs?v=studio6';
-import {note} from './parts.mjs?v=studio6';
-import {coats,hats,title} from './data.mjs?v=studio6';
+import {enhance} from './portrait-detail.mjs?v=studio7';
+import {note} from './parts.mjs?v=studio7';
+import {coats,hats,title} from './data.mjs?v=studio7';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
+const tones=new WeakMap();
+function portraitTone(input){
+ if(tones.has(input.points))return tones.get(input.points);
+ const {points,pixels}=decode(input),samples=[];
+ // A centre-biased sample of the two cheeks matches ears and neck to
+ // skin tone, excluding hair, the eyes and the mouth.
+ for(const idx of [50,280,205,425,101,330]){
+   const [x,y]=points[idx];
+   for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
+     const u=Math.round(x)+i,v=256-Math.round(y)+j;
+     if(u<0||v<0||u>=256||v>=256)continue;
+     const k=(u+v*256)*4,r=pixels[k],g=pixels[k+1],b=pixels[k+2];
+     if(r<37||r>250||r<b*.93||r<g*.91)continue;
+     samples.push([r,g,b]);
+   }
+ }
+ samples.sort((a,b)=>(a[0]+a[1]*2+a[2])-(b[0]+b[1]*2+b[2]));
+ const rgb=samples[Math.floor(samples.length*.55)]||[202,149,116];
+ tones.set(input.points,rgb);
+ return rgb;
+}
 export function dye(h){
  const body=toRgb(h.pose==='weld'?'#78442c':h.pose==='cook'?'#384358':coats[h.tint][1]);
  for(const [k,f] of [['coat',1.25],['dark',.73],['jeans',.99],['piping',1.6],['knee',.58]]){
  palette[inkId(k)]=body.map(n=>Math.min(Math.round(n*f),255))}
  palette[inkId('cap')]=toRgb(hats[h.hat][1]);
- const skin=!h.photo&&({12:[113,71,54],39:[112,73,56],43:[175,113,80],33:[175,118,90],10:[178,118,88]})[h.face]||[202,149,116];
+ const skin=h.photo?portraitTone(h.photo):({12:[113,71,54],39:[112,73,56],43:[175,113,80],33:[175,118,90],10:[178,118,88]})[h.face]||[202,149,116];
  palette[inkId('skin')].splice(0,3,...skin);
  palette[inkId('hair')]=!h.photo&&[2,7,14,16,23,25,31,39,47,48].includes(h.face)?[138,135,125]:!h.photo&&[5,13,17,21,26,32,34,35,44].includes(h.face)?[144,85,47]:[57,38,32];
 }
 export function prepareBear(signal){
  return new Promise((ok,no)=>{
    signal.throwIfAborted();
-   const w=new Worker(new URL('print-worker.mjs?v=studio6',import.meta.url),{type:'module'});
+   const w=new Worker(new URL('print-worker.mjs?v=studio7',import.meta.url),{type:'module'});
    const done=()=>{w.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel)};
    const cancel=()=>{done();no(new DOMException('Cancelled','AbortError'))};
    const error=()=>{done();no(Error('Не удалось собрать талисман. Обновите страницу и повторите попытку.'))};
@@ -50,7 +70,7 @@ export async function prepare3D(h,signal,report){
  signal.throwIfAborted();
  report('Собираем корпус и голову…');
  const result=await new Promise((ok,no)=>{
- const w=new Worker(new URL('print-worker.mjs?v=studio6',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('print-worker.mjs?v=studio7',import.meta.url),{type:'module'});
  const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
  const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
  const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};
@@ -59,7 +79,6 @@ export async function prepare3D(h,signal,report){
  w.onmessage=({data})=>{done();data.error?no(Error(data.error)):ok(data)};
  w.postMessage({h:{name:h.name,pose:h.pose},photo});
  });
- if(!h.photo&&!h.face&&byPose[h.pose])restoreStory(result.full);
  return {...result,canonical,depthFallback};
 }
 export async function printFile(model,h,which){

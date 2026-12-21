@@ -1,0 +1,166 @@
+:root{--bar:114px;--headpad:clamp(18px,2vw,36px)}
+#mast{position:relative;z-index:8;background:white;height:var(--bar);box-shadow:0 1px 4px #0e29451a}
+.vsHead,.vsTools{height:54%;align-items:center;padding:0 var(--headpad)}
+.vsHead{display:grid;grid-template-columns:1fr auto 1fr;border-bottom:1px solid #e5eaf0;color:#102b48}
+#invite{justify-self:start;text-align:left;gap:10px}
+#invite span{font-size:17px;font-weight:830;line-height:1.12;letter-spacing:.005em}
+#invite small{display:block;font-size:9px;font-weight:720;letter-spacing:.08em;margin-top:5px;color:#506178}
+#invite:hover span,#register:hover{color:var(--accent)}
+#wordmark{font-size:clamp(1.42rem,1.85vw,2.1rem);line-height:1;font-weight:840;letter-spacing:.1em;padding-left:.1em}
+#register{justify-self:end;max-width:98%;font-size:.9rem}
+#register span{overflow:hidden;text-overflow:ellipsis}
+#register .ico{box-sizing:content-box;background:#eff4fa;color:#153759;padding:8px;border-radius:50%;width:18px;height:18px}
+.vsTools{height:46%;display:flex;align-items:center;gap:clamp(4px,.55vw,15px);border-bottom:1px solid var(--line)}
+.vsActions{margin-left:auto;gap:7px;display:flex;align-items:center}
+.vsTools>button,.vsActions>button,#constructorBtn{min-height:37px;height:37px;padding:0 12px;border-radius:10px;gap:7px;font-size:.88rem;font-weight:730;line-height:1.1}
+.vsTools>button{color:#41556d}
+.vsTools .ico{width:18px;height:18px;stroke-width:2}
+#layout,#settings{padding:0;width:37px}
+#layout{margin-left:-7px}
+#layout .ico{width:22px;height:22px}
+.vsTools>button:hover,.vsActions>button:not(.primary):hover,#layout[aria-pressed=true]{background:#ecf1f7;color:#172e48}
+.vsMenu{position:relative}
+#constructorBtn{background:#132e4d;color:#fff;padding-inline:15px 11px}
+#constructorBtn .ico{width:16px}
+#constructorBtn[aria-expanded=true] .ico{transform:rotate(180deg)}
+#constructorBtn:hover{background:#21507a}
+#toolsList{position:absolute;display:grid;left:0;top:calc(100% + 6px);width:241px;max-height:calc(100dvh - var(--bar) - 12px);overflow-y:auto;overscroll-behavior:contain;padding:6px;background:#fff;border:1px solid #dce4ed;border-radius:14px;box-shadow:0 15px 38px #0d213933,0 3px 6px #0a26470d}
+#toolsList button{justify-content:flex-start;min-height:40px;gap:12px;padding:6px 12px;border-radius:9px;text-align:left;font-weight:690;color:#203750}
+#toolsList button:hover,#toolsList button:focus-visible{color:#ab3a06;background:#fff2ea;outline-offset:-2px}
+#toolsList button:nth-child(8),#tourHelp{margin-top:5px;border-top:1px solid var(--line)}
+#export{padding-inline:15px}#save{border:1px solid #dae1ea}
+#controls{
+ --panelTile:1.45;--gap:clamp(5px,.55vw,9px);
+ background:#f2f5f9;padding:var(--gap);scroll-padding-top:12px
+}
+#controls .identityTop,#controls .block{
+ padding:7px 11px 11px;margin:0;border:1px solid #dbe3ed;
+ border-radius:15px;background:#fff;box-shadow:0 1px 2px #18365305
+}
+#controls .block{margin-top:var(--gap)}
+#controls .identityTop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:10px}
+#controls .identityTop label{font-size:.9rem;font-weight:760;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#controls .identityTop .field{margin:0}
+#controls #stackLayout{border:1px solid #d9dfe5;border-radius:10px;width:42px;height:41px;background:#f4f7fa;color:#233e61}
+#controls #stackLayout[aria-pressed=true],#controls #stackLayout:hover{background:#183550;color:white}
+#controls .line{display:flex;justify-content:flex-start;align-items:center;gap:7px;min-height:32px}
+#controls .line .more{margin-left:auto;border-radius:9px;padding:3px 5px 3px 8px;min-width:36px;min-height:29px;gap:4px;font-size:.88rem;color:#445a73;flex:none;font-variant-numeric:tabular-nums}
+#controls .line .more:hover{color:#b54008;background:#fff3ec}
+#controls .line h2,#controls .line h1{font-size:.98rem}
+#controls .vUploadBar{display:flex;gap:3px;margin:0}
+#controls .line .vUploadBar .btn,#controls .line .vUploadBar #upload{
+ width:31px;height:30px;min-height:30px;border-radius:8px;border:0;background:#fff3ea;box-shadow:none;
+ color:#b5420b;margin:0;padding:0
+}
+#controls .vUploadBar .btn:hover,#controls .line .vUploadBar #upload:hover{background:#ffdfcc}
+#controls .vUploadBar .btn span{display:none}
+#controls #storyName{flex:1;text-align:right;letter-spacing:-.025em;font-weight:610;font-size:.72rem;color:#637186}
+#controls #places,#controls #faces,#controls #strip,#controls .seasonRow{margin-top:6px;gap:6px}
+#controls .panelShortcut{background:#f2f5f9;box-shadow:none;border-top:0}
+#controls #panelJump{height:36px;color:#334d6c;background:#f2f5f9;font-size:.81rem}
+#controls .storyTile canvas.catFigure{width:100%;height:100%}
+.vsProfile{display:grid;gap:14px}
+.vsProfile .foot{flex-wrap:wrap}
+.vsProfile p{color:#5c6e84;line-height:1.58;font-size:.93rem}
+.vsProfile label:not(.tick){font-size:.87rem;font-weight:710}
+.vsProfile input:not([type=checkbox]){margin-top:5px;display:block;width:100%}
+#modal:has(#otisk){width:min(1220px,98vw);max-height:97dvh}
+#modal:has(#otisk) #inner{padding:0}
+#otisk{border:none;display:block;width:100%;height:min(84dvh,calc(97dvh - 70px))}
+#modal:has(.vsInvite){width:min(900px,94vw);overflow:hidden auto;background:#0d2746}
+#modal:has(.vsInvite) .dialogHead{color:white;background:#0d2746;padding:12px 16px 10px 24px}
+#modal:has(.vsInvite) .dialogHead h2{font-size:1rem;letter-spacing:.04em}
+#modal:has(.vsInvite) #close:hover{background:#ffffff26}
+#modal:has(.vsInvite) #inner{padding:0}
+.vsInvite{display:grid;grid-template-columns:55fr 45fr;color:white}
+#vsPhoto{position:relative;overflow:hidden;min-height:365px}
+#vsPhoto img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+#vsPhoto .vsHug{object-fit:contain;padding:4%}
+.vsWords{align-self:center;padding:clamp(22px,3vw,45px)}
+.vsWords small{font-weight:800;letter-spacing:.13em;color:#98d9ff;font-size:.8rem}
+.vsWords h3{font-size:clamp(1.65rem,2.4vw,2.2rem);font-weight:800;letter-spacing:-.04em;line-height:1.17;margin:12px 0 16px}
+.vsWords p{line-height:1.58;font-size:1rem;color:#e1f1ff}
+.vsWords button{margin-top:23px}
+.vsPager{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:12px 20px;justify-content:center}
+.vsPager button{width:35px;height:34px;border-radius:8px}
+.vsPager button:hover{background:#ffffff19}
+.vsPager [data-step]{width:22px}
+.vsPager [data-step]:after{content:"";height:6px;background:#a3b7ce;width:6px;border-radius:5px}
+.vsPager [aria-pressed=true]:after{width:21px;background:#ff7638}
+#vsPlay{width:57px;margin-left:10px;color:#b3defd}
+#vsLeft svg{transform:rotate(90deg)}#vsRight svg{transform:rotate(-90deg)}
+@media(min-width:781px){
+ body.stacked:not(.full){background:#e7eef6;overflow:auto;height:auto}
+ .stacked #mast{position:sticky;top:0}
+ .stacked #workshop{display:flex;flex-direction:column;height:auto;width:min(100%,750px);margin:auto;box-shadow:0 8px 32px #172e4617}
+ .stacked #stage:not(.focus){position:sticky;top:var(--bar);height:clamp(350px,50dvh,570px);width:100%;z-index:3;--in:13px}
+ .stacked #stage:not(.focus) .heroName{display:none}
+ .stacked #controls{overflow:visible;--panelTile:1.7}
+ .stacked .panelShortcut{position:static}
+ .stacked #controls #panelJump{width:auto}
+ .stacked #stage:not(.focus) #mascot{max-width:92px}
+}
+@media(min-width:781px) and (max-height:825px){
+ :root{--bar:100px}
+ #controls{--panelTile:1.62;--gap:5px}
+ #controls .block{padding:5px 9px 8px}
+ #controls .identityTop{padding:7px 9px}
+ #controls #places,#controls #faces,#controls #strip,#controls .seasonRow{margin-top:3px}
+ #controls #stackLayout{height:37px}
+}
+@media(max-width:935px){.vsTools>button:not(#layout){padding-inline:7px}.vsTools>button,.vsActions>button,#constructorBtn{font-size:.82rem}#save span{display:none}#save{width:38px}}
+@media(max-width:780px){
+ :root{--bar:101px;--headpad:12px}
+ #mast{position:sticky;top:0}
+ #invite span{font-size:13px}#invite small{font-size:7px}#invite{gap:5px}#invite img{width:32px;height:32px}
+ #wordmark{font-size:1.2rem}
+ #register{font-size:.82rem;gap:5px}
+ #controls{padding:7px;--gap:7px;--panelTile:1.5}
+ #controls .identityTop{grid-template-columns:1fr}
+ #controls #stackLayout{display:none}
+ #mapNav span,#villageNav span{display:none}
+ .vsTools #layout,.vsTools #mapNav,.vsTools #villageNav{width:35px;min-height:35px;padding:0}
+ .vsActions{gap:4px}
+ .vsTools #layout{display:none}
+ #workshop #stage:not(.focus){height:clamp(305px,43svh,470px)}
+ #toolsList{width:min(255px,90vw)}
+ #constructorBtn{padding-inline:11px 7px}
+ #controls .line .vUploadBar .btn,#controls .line .vUploadBar #upload{width:35px;height:33px}
+ #controls #panelJump{height:45px}
+}
+@media(max-width:620px){
+ #register span{display:none}
+ .vsHead{grid-template-columns:1fr auto 1fr}
+ .vsInvite{grid-template-columns:1fr}
+ #vsPhoto{min-height:0;height:clamp(130px,29svh,245px)}
+ .vsWords{padding:18px 22px 10px}
+ .vsWords p{font-size:.94rem}
+ .vsWords h3{font-size:1.5rem;margin:7px 0 10px}
+ .vsWords button{margin-top:15px}
+}
+@media(max-width:515px){
+ :root{--headpad:9px}
+ #wordmark{font-size:1.02rem;letter-spacing:.065em}
+ #invite img{width:28px}
+ #invite span{font-size:11px}#invite small{font-size:5.95px;letter-spacing:.055em;margin-top:3px}
+ #export span{display:none}
+ #export,#save,#settings,.vsTools #mapNav,.vsTools #villageNav{padding:0;width:34px;height:35px;min-height:35px}
+ .vsActions,.vsTools{gap:3px}
+ #constructorBtn{font-size:.8rem;gap:4px}
+}
+@media(max-width:390px){
+ #wordmark{font-size:.92rem}#invite span{font-size:10px}#invite small{font-size:5px}
+ .vsTools,.vsActions{gap:2px}
+ #constructorBtn{padding-inline:8px 5px;font-size:.77rem}
+ #register .ico{padding:6px}
+}
+@media(max-width:350px){
+ #invite span{font-size:8px}#invite small{font-size:4px}
+ #invite img{width:23px}#wordmark{font-size:.84rem}
+ .vsTools #mapNav,.vsTools #villageNav,#settings{width:30px}
+ #controls .line h2,#controls .line h1{font-size:.86rem}
+ #controls .vHeading{gap:5px}
+}
+@media(max-height:590px){
+ #workshop #stage:not(.focus){position:relative;top:0}
+}

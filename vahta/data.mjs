@@ -1,7 +1,7 @@
-import {companies,stories,byPose,fromDescription} from './catalog.mjs?v=studio6';
+import {companies,stories,byPose,fromDescription} from './catalog.mjs?v=studio7';
 export const places={north:'Стройка',forest:'Зимний лес',camp:'Посёлок',taiga:'Тайга',pipes:'Газопровод',diner:'Столовая',port:'Порт',rig:'Буровая',pass:'Перевал'};
 export const poses={cross:'Руки скрещены',hips:'Руки на поясе',hello:'Приветствие',tablet:'Планшет',hammer:'Молоток',weld:'Сварочный щиток',cook:'Хлеб на подносе',...Object.fromEntries(stories.map(s=>[s.id,s.label]))};
-export {heads} from './faces.mjs?v=studio6';
+export {heads} from './faces.mjs?v=studio7';
 export const coats=[['Синий','#1c426d'],['Оранжевый','#ed6a21'],['Зелёный','#326059'],['Графит','#373e49'],['Красный','#a63737'],['Жёлтый','#dba20f'],['Бирюзовый','#047780']];
 export const hats=[['Оранжевая','#fa741b'],['Белая','#f5f5ee'],['Жёлтая','#f4be27'],['Синяя','#2465bc'],['Красная','#c83829']];
 export const jobs={

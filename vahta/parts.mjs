@@ -1,4 +1,4 @@
-import {helmetFor} from './catalog.mjs?v=studio6';
+import {helmetFor} from './catalog.mjs?v=studio7';
 // Both parts keep the assembled scale. The collar ends below z=73.2.
 export const CUT=73.33,PIN=2.26,DEPTH=3.13,GAP=.21;
 export function split(lib,mesh){
@@ -10,7 +10,7 @@ export function split(lib,mesh){
  const cylinder=(r,h)=>M.cylinder(h*k+.6,r*k,r*k,48).translate([0,0,CUT-.6]);
  const result=(solid,offset)=>{
  const pieces=solid.decompose().sort((a,b)=>b.volume()-a.volume());
- if(solid.status()!=='NoError'||!pieces.length||pieces.slice(1).some(t=>t.volume()>.001))throw Error('Не удалось отделить голову. Измените позу или портрет.');
+ if(solid.status()!=='NoError'||!pieces.length||pieces.slice(1).some(t=>t.volume()>.001))throw Error('Не удалось отделить голову. Измените модель или портрет.');
  const m=pieces[0].translate([0,0,-offset]).getMesh();
  return {vertices:m.vertProperties,triangles:m.triVerts,maxZ:mesh.maxZ,centerX:offset?0:mesh.centerX};
  };

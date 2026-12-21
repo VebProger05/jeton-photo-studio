@@ -71,3 +71,9 @@
  #songBox .songFoot span{text-align:center;font-size:.78rem}
  #songBox #songHelp{font-size:.82rem}
 }
+#songBox .verseRow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#songBox #songExample{font-size:.88rem;min-height:37px;padding-block:5px;min-width:0;flex:1}
+#songBox #songUndo{font-size:.77rem;max-width:115px}
+#songBox #songCompose{margin:6px 0;padding:6px 10px;min-height:38px;line-height:1.35;border-radius:9px;color:#173d61;background:#e8f3fa}
+#songBox #songCompose .ico{flex:none}
+#songBox #songHelp{margin-top:4px}

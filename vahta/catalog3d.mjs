@@ -1,9 +1,9 @@
 // The contact sheets are transparent renders of the same meshes as the
 // printable models. Use a single decode per sheet; build only the active mesh.
-import {byPose} from './catalog.mjs?v=studio6';
-import {dye,prepare3D} from './model.mjs?v=studio6';
-import {makeViewer} from '../figure-view.mjs?v=studio6';
-import {icon} from './icons.mjs?v=studio6';
+import {byPose} from './catalog.mjs?v=studio7';
+import {dye,prepare3D} from './model.mjs?v=studio7';
+import {makeViewer} from '../figure-view.mjs?v=studio7';
+import {icon} from './icons.mjs?v=studio7';
 
 const samples=['cross','hips','hello','tablet','hammer','weld','cook','bear'];
 const sheets=new Map();

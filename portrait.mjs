@@ -105,9 +105,26 @@ function soften(a,runs=1){
 }
 // Interpolate the landmark surface, filling the two eyes and mouth, which
 // are open in the reference topology. Edge blending joins it to the skull.
-export function faceField(reference,photo) {
+export function faceField(reference,photo,portraitCorrection=false) {
   const detailed=photo?.depth?.length===16384;
   const {map,width,profile}=align(photo?.points||reference.points,detailed);
+  const smooth=t=>clamp(t)**2*(3-2*clamp(t));
+  const p=photo?.points;
+  const turn=p&&portraitCorrection?(p[234][2]-p[454][2])/Math.max(1,p[454][0]-p[234][0]):0;
+  const repair=smooth((Math.abs(turn)-.19)/.50),far=Math.sign(turn);
+  // A profile hides landmarks on the far cheek. Stabilise those positions
+  // using their symmetric partners in the reference topology, but retain
+  // the original image coordinates for the visible part of the portrait.
+  if(repair){
+    const pairs=new Map(reference.points.map(([x,y,z],i)=>[[-x,y,z].join(','),i]));
+    const original=map.map(a=>a.slice());
+    for(let i=0;i<map.length;i++){
+      const other=original[pairs.get(reference.points[i].join(','))];
+      if(!other)continue;
+      const t=repair*(.14+.73*smooth((far*map[i][0]+1)/2));
+      for(let c=0;c<3;c++)map[i][c]+=t*((c?1:-1)*other[c]-map[i][c]);
+    }
+  }
   const grid=new Float32Array(N*N).fill(-100),coords=new Float32Array(N*N*2);
   const faces=reference.triangles;
   for(let i=0;i<faces.length;i+=3)fillGrid(grid,coords,[map[faces[i]],map[faces[i+1]],map[faces[i+2]]]);
@@ -124,8 +141,12 @@ export function faceField(reference,photo) {
     const rr=(x/(8.75*width))**2+((y-.15)/10.05)**2;
     weights[i]=clamp((1-rr)*4.5);
     if(photo){
-      const o=(Math.round(coords[2*i+1])*N+Math.round(coords[2*i]))*4;
-      for(let k=0;k<3;k++)tex[4*i+k]=photo.pixels[o+k];
+      const u=coords[2*i],v=coords[2*i+1],x0=Math.min(254,Math.floor(u)),y0=Math.min(254,Math.floor(v));
+      const fx=u-x0,fy=v-y0,o=(y0*N+x0)*4,d=photo.pixels;
+      for(let k=0;k<3;k++){
+        const j=o+k,h=j+N*4;
+        tex[4*i+k]=portraitCorrection?((1-fx)*d[j]+fx*d[j+4])*(1-fy)+((1-fx)*d[h]+fx*d[h+4])*fy:d[(Math.round(v)*N+Math.round(u))*4+k];
+      }
       light[i]=(.3*tex[4*i]+.58*tex[4*i+1]+.12*tex[4*i+2])/255;
       tex[4*i+3]=255;
     }
@@ -140,6 +161,48 @@ export function faceField(reference,photo) {
     dist[i]=Math.min(dist[i],1+Math.min(dist[i+1],dist[i+N]),diag+Math.min(dist[i+N+1],dist[i+N-1]));
     const t=clamp((dist[i]-2)/(profile?23:18));
     weights[i]*=t*t*(3-2*t);
+  }
+  if(photo&&portraitCorrection){
+    // Keep hard edges of hair, the background and clipped photo margins
+    // outside the blended portrait. Feather around the actual face mask.
+    for(let i=0;i<weights.length;i++){
+      const x=(i%N-128)/width,y=(i>>8)-126;
+      const rim=(x/99)**2+(y/114)**2;
+      const u=coords[i*2],v=coords[i*2+1];
+      weights[i]*=smooth((1-rim)*3.9)*smooth(Math.min(u,v,255-u,255-v)/9);
+    }
+    // Match only the occluded side. The weights fade at the centreline
+    // to avoid a mirror seam over the nose. Leave front-on faces intact.
+    if(repair)for(let y=0;y<N;y++)for(let x=1;x<128;x++){
+      const i=y*N+128+far*x,j=y*N+128-far*x;
+      if(!tex[j*4+3]||!tex[i*4+3])continue;
+      const t=repair*smooth(x/19)*smooth(weights[j]*3);
+      for(let k=0;k<3;k++)tex[i*4+k]+=t*(tex[j*4+k]-tex[i*4+k]);
+      light[i]+=t*(light[j]-light[i]);
+      grid[i]+=t*.67*(grid[j]-grid[i]);
+    }
+    // A hard side shadow must not become a black cavity in the relief.
+    // Require broad contrast across several features before compensating.
+    // A dark iris, mole or eyebrow on its own never triggers this pass.
+    let left=0,right=0;
+    for(let y=84;y<164;y+=2)for(let x=18;x<65;x+=2){
+      const i=y*N+128-x,j=i+2*x,w=Math.min(weights[i],weights[j]);
+      left+=w*light[i];right+=w*light[j];
+    }
+    const shaded=left<right?-1:1;
+    const contrast=smooth((.71-Math.min(left,right)/Math.max(1,left,right))/.42);
+    if(contrast){
+      const average=light.slice();soften(average,95);
+      for(let y=0;y<N;y++)for(let x=1;x<128;x++){
+        const i=y*N+128+shaded*x,j=y*N+128-shaded*x;
+        if(!tex[i*4+3]||!tex[j*4+3])continue;
+        const broad=smooth((.79-average[i]/Math.max(.08,average[j]))/.53);
+        const dark=smooth((.68-light[i]/Math.max(.08,light[j]))/.46);
+        const t=contrast*smooth(x/9)*smooth(weights[j]*3)*(.36*broad+.64*dark);
+        for(let k=0;k<3;k++)tex[i*4+k]+=t*(tex[j*4+k]-tex[i*4+k]);
+        light[i]+=t*(light[j]-light[i]);
+      }
+    }
   }
   soften(weights,24);soften(grid,detailed?20:5);
   // Intensity can be a weak cue without depth. When a depth map is present,

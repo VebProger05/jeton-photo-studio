@@ -1,0 +1,59 @@
+dialog.wide:has(.org7){width:min(950px,calc(100% - 20px))}
+.org7{display:grid;gap:14px;min-width:0;font-size:.94rem}
+.org7>*{min-width:0}
+.org7 .btn{font-size:.85rem;padding:8px 14px;min-height:40px}
+.orgHead,.orgActions,.orgGroups,.orgPalette,.orgRibbon,.orgTick,.orgCoords{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.orgHead>input{flex:1;min-width:min(220px,100%);height:43px}
+.orgHead button{white-space:normal}
+.orgGroups{gap:6px}
+.orgChip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);font-size:.79rem;background:var(--snow);padding:6px 11px;border-radius:30px}
+.orgChip[style]::before,.orgCard:before,.orgPalette>span:before,.orgPoint:before{content:'';display:block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--org);box-shadow:0 0 0 1px #19375816}
+.orgChip:hover{border-color:#a5b2c2}
+.orgChip[aria-pressed=true]{background:#182c42;color:#fff;border-color:#182c42}
+.orgGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.orgCard{display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid #dfe6ec;border-radius:14px;text-align:left;padding:13px 10px;min-height:81px;font-size:.87rem}
+.orgCard:before{width:6px;height:36px;border-radius:4px;position:relative}
+.orgCard[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--orange);border-color:var(--orange);background:#fff8f4}
+.orgCard:hover{background:#eff5fb}
+.orgCard>span{min-width:0;overflow-wrap:anywhere}
+.orgCard small,.org7 small{display:block;font-size:.76rem;color:#546880;font-weight:500}
+.orgCard .orgBadge{font-weight:750;font-size:.69rem;align-self:flex-start}
+.orgCard small:not(.orgBadge){margin-top:4px}
+.org7 .orgCount{font-weight:750;font-size:.88rem}
+.orgManage{border-top:1px solid var(--line);padding-top:12px}
+.org7 summary{cursor:pointer;font-size:.86rem;font-weight:700}
+.orgManage code{display:block;overflow-wrap:anywhere;font-size:.75rem;padding:12px;background:#f2f6fa;margin:12px 0;border-radius:10px}
+.orgRibbon{background:#f2f6fa;justify-content:space-between;padding:13px;border-radius:10px;border-left:5px solid var(--org)}
+.orgRibbon span{font-size:.78rem;color:var(--faded)}
+.orgPalette,.orgTick{font-size:.86rem}
+.orgPalette{gap:18px}
+.orgPalette>span{display:flex;gap:8px;align-items:center}
+.orgPalette>span::before{width:19px;height:19px;background:var(--piece)}
+.orgSource{color:#155d90;font-size:.87rem}
+.orgTick{flex-wrap:nowrap;overflow-wrap:anywhere}
+.orgTick input{flex:none;width:18px;height:18px;accent-color:var(--orange)}
+.orgForm{display:grid;gap:12px}
+.orgForm label{display:grid;gap:4px;font-weight:650;font-size:.85rem}
+.orgForm input,.orgForm select,.orgForm textarea{font-weight:500;font-size:16px}
+.orgCoords{margin:8px 0}
+.orgCoords label{flex:1;min-width:45%}
+.orgMap{position:relative;border-radius:16px;background:radial-gradient(ellipse at 60% 10%,#16878e80,transparent 60%),linear-gradient(140deg,#061d39,#284874);isolation:isolate;aspect-ratio:1000/578}
+.orgMap>svg{display:block;width:100%;height:auto;fill:#cee1ec;stroke:#fff;stroke-width:1.2;stroke-linejoin:round;opacity:.94}
+.orgPoint{position:absolute;transform:translate(-50%,-50%);height:24px;width:24px;display:grid;place-items:center}
+.orgPoint:before{height:16px;width:16px;border:2px solid white;box-shadow:0 1px 6px #1e395f99}
+.orgPoint span{position:absolute;background:#0d253f;display:none;white-space:normal;overflow-wrap:anywhere;color:white;width:max-content;max-width:150px;padding:6px 9px;font-weight:600;font-size:.75rem;bottom:27px;border-radius:8px;pointer-events:none}
+.orgPoint:hover,.orgPoint:focus,.orgPoint.on{z-index:2}
+.orgPoint:hover:before,.orgPoint:focus:before,.orgPoint.on:before{transform:scale(1.3);outline:2px solid #20354d}
+.orgPoint:hover span,.orgPoint:focus span,.orgPoint.on span{display:block}
+@media(max-width:740px){.orgGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.orgPoint{width:15px;height:15px}.orgPoint:before{width:12px;height:12px}.orgPoint span{display:none!important}.orgHead>input{flex-basis:100%}.orgHead button{flex:1}.orgHead .btn{padding:7px 5px}.orgCard{gap:7px;font-size:.82rem;min-height:70px}.org7{gap:10px}}
+@media(max-width:520px){.orgGrid{grid-template-columns:100%}.orgCard{min-height:58px;padding:9px}.orgForm{gap:9px}.orgCard .orgBadge{align-self:center;min-width:24px}.orgChip{font-size:.75rem;padding:6px 9px}.orgPoint:before{width:9px;height:9px;border-width:1px}.orgPoint{width:10px;height:10px}.org7 .btn{font-size:.8rem}.orgHead{gap:6px}}
+.orgCard,.orgActions button,.orgChip{white-space:normal;overflow-wrap:anywhere}
+.orgPoint:enabled:active{transform:translate(-50%,-50%) scale(.95)}
+.orgBrowse{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.orgBrowse button{font-size:.82rem;min-height:34px;color:#225984}
+.orgBrowse span{font-size:.81rem;font-weight:650;color:var(--faded)}
+.org7 .orgOrigin{overflow-wrap:anywhere;font-size:.77rem;color:var(--faded)}
+#modal:has(.org7) .dialogHead h2{overflow-wrap:anywhere;min-width:0}
+#modal:has(.org7) .dialogHead button{flex:none}
+.org7 .orgForm input[type=color]{height:34px;padding:3px;cursor:pointer;min-width:60px}
+.org7 .orgForm .orgTint{display:flex;align-items:center;gap:12px}

@@ -103,3 +103,35 @@
  #vaCV .cvFooter{position:sticky;bottom:0;background:#fff}
  #vaCV .cvForm{min-height:auto}
 }
+#vaCV .cvShelf{display:flex;align-items:center;gap:8px;padding:12px var(--cvPad);border-bottom:1px solid var(--line)}
+#vaCV .cvShelf select{flex:1;min-height:39px;padding:7px 11px;font-size:.9rem;text-overflow:ellipsis}
+#vaCV .cvShelf button{min-height:39px;padding:7px 11px;font-size:.87rem}
+#vaCV .cvTabs{margin-top:12px}
+#vaCV .cvTabs button{font-size:.82rem;line-height:1.3}
+#vaCV .cvTabs .ico{display:none}
+#vaCV .cvHelp{font-size:.88rem;line-height:1.52;margin:13px 0;color:#46617c}
+#vaCV .cvShortcut{color:#175589;font-size:.85rem}
+#vaCV .cvShortcut:hover{text-decoration:underline}
+#vaCV #cvMonitor{width:100%;max-height:244px;display:block;border-radius:12px;background:#162c45}
+#vaCV #cvStop,#vaCV #cvClock{color:#ae2820;font-weight:700}
+#vaCV #cvClock{font-size:.9rem;margin-top:9px;text-align:center}
+#vaCV .cvSectionBar{display:flex;align-items:center;gap:4px}
+#vaCV .cvSectionRow{border:1px solid #dbe4ec;padding:8px 10px;border-radius:12px;margin-bottom:6px}
+#vaCV .cvSectionBar strong{flex:1;font-size:.9rem}
+#vaCV .cvSectionBar button{background:#f0f5f9;border-radius:8px;width:33px;height:33px}
+#vaCV .cvSectionBar button:hover:enabled{background:#dae9f4}
+#vaCV .cvSectionBar [data-up] svg{transform:rotate(180deg)}
+#vaCV #cvAddBlock{width:100%;margin-top:6px}
+@media(max-width:840px){
+ #vaCV .cvShelf{padding-block:8px;gap:5px}
+ #vaCV .cvTabs{margin-top:0}
+ #vaCV .cvShelf select{font-size:16px;padding:5px}
+ #vaCV .cvShelf button{padding:7px;font-size:.79rem;gap:4px}
+ #vaCV .cvSwitch{margin-top:8px}
+}
+@media(max-width:390px){
+ #vaCV .cvTabs button{font-size:.74rem}
+}
+@media(max-width:340px){
+ #vaCV .cvTabs button{font-size:.68rem}
+}

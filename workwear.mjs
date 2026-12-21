@@ -1,4 +1,4 @@
-import {storyScene} from './vahta/sculpt-scenes.mjs?v=studio6';
+import {storyScene} from './vahta/sculpt-scenes.mjs?v=studio7';
 // Millimetres at nominal size. Colours survive boolean operations by original ID.
 export const pigments={
   base:[33,48,68], trim:[203,166,107], name:[250,217,154], boot:[40,45,54], sole:[24,31,42],

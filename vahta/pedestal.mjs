@@ -1,7 +1,7 @@
-import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio6';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio6';
-import {mountInscriptions} from './stand-library.mjs?v=studio6';
-import {companies} from './catalog.mjs?v=studio6';
+import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio7';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio7';
+import {mountInscriptions} from './stand-library.mjs?v=studio7';
+import {companies} from './catalog.mjs?v=studio7';
 
 const rotors=[
  ['name','Name','ФИО','Верхний диск · ФИО'],
@@ -10,6 +10,23 @@ const rotors=[
 ];
 const count=s=>Array.from(s).length;
 const notePresets=['Девиз','Благодарность','Без текста'];
+const thanks=[
+ 'Спасибо за отличную работу и внимательное отношение к делу.',
+ 'Благодарю за профессионализм, ответственность и результат.',
+ 'Спасибо за ваш труд, терпение и вовлечённость.',
+ 'Очень ценю вашу помощь и поддержку в работе.',
+ 'Спасибо за качественно выполненную задачу.',
+ 'Благодарю за оперативность и внимательность к деталям.',
+ 'Спасибо за вклад в общий результат.',
+ 'Ваша работа действительно важна для команды.',
+ 'Благодарю за инициативу и надёжность.',
+ 'Спасибо за то, что всегда можно рассчитывать на вас.',
+ 'Ценим ваш труд и вашу ответственность.',
+ 'Спасибо за спокойствие, профессионализм и точность.',
+ 'Благодарю за помощь в нужный момент.',
+ 'Спасибо за отличный результат и деловой подход.',
+ 'Ваш вклад очень заметен и важен.'
+];
 let cache;
 export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,icon,download,tell,warn,commit,restore}){
  const signal=dialog('Поворотная подставка',`
@@ -44,6 +61,10 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    <div id="notePresets" role="group" aria-label="Варианты гравировки">
     ${notePresets.map((label,i)=>`<button data-note="${i}">${label}</button>`).join('')}
    </div>
+   <select id="kitThanks" aria-label="Выбрать слова благодарности">
+    <option value="">Ещё 15 вариантов благодарности</option>
+    ${thanks.map((text,i)=>`<option value="${i}">${text}</option>`).join('')}
+   </select>
    <p class="hint bad" id="kitError" role="alert" hidden></p>
    <div id="kitLibrary">
     <button class="btn" id="kitRemember">${icon('save')}Сохранить надписи</button>
@@ -147,6 +168,8 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
    if(missing&&!issue)issue='Для знака «'+missing+'» нет контура. Замените его в выделенном поле.';
   });
   library.current(issue?null:shown);
+  const choice=thanks.indexOf(values[3]);
+  $('kitThanks').value=choice<0?'':String(choice);
   for(const b of presets)b.setAttribute('aria-pressed',String(values[3]===texts[b.dataset.note]));
   if(issue)return reject(issue+' Изменения не применены.');
   const fields={standName:values[0]===source.name?'':values[0],companyText:values[1]===brand?'':values[1],standSite:values[2],standNote:values[3]};
@@ -180,6 +203,10 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
   if(el!==note&&tab==='underside')changeTab('discs');
   update(420);
  };
+ $('kitThanks').onchange=e=>{
+  if(e.target.value==='')return;
+  note.value=thanks[+e.target.value];changeTab('underside');update(0);reveal();
+ };
  for(const b of presets)b.onclick=()=>{
   note.value=texts[b.dataset.note];changeTab('underside');update(0);reveal();
  };
@@ -191,7 +218,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  },{once:true});
  save.onclick=async()=>{
   if(!ready||saving)return;
-  const lock=on=>{saving=on;for(const e of [save,...inputs,...presets,$('kitBrowse')])e.disabled=on};
+  const lock=on=>{saving=on;for(const e of [save,...inputs,...presets,$('kitBrowse'),$('kitThanks')])e.disabled=on};
   lock(true);
   try{
    report('Проверяем детали для печати…');

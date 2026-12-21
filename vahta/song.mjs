@@ -6,7 +6,67 @@ const example=`Вдоль дороги дремлют ели,
 Мне от слов твоих тепло.`;
 const title='Одна дорога';
 const maxLines=32, maxChars=64;
-function instrumental(count,bpm){
+const verses=[
+ ['Одна дорога',example],
+ ['Напарнику',`В тот день метель мела стеной,
+И встал мотор на перевале.
+Спасибо, что остался ты со мной,
+Пока мы помощь вызывали.
+
+Давай приедем в этот край,
+Когда взойдут лесные травы.
+И снова заварим крепкий чай
+У нашей старой переправы.`],
+ ['Нашей смене',`Давно в посёлке гасят свет,
+На сопках тает луч заката.
+За добрый смех и за совет
+Спасибо вам, мои ребята.
+
+Пускай за окнами пурга
+И ночь полярная над нами,
+Мне эта смена дорога
+Людьми, делами и друзьями.`],
+ ['Тем, кто ждёт',`Здесь ночь полярная длинна,
+И вьюга заметает двери.
+А мне из вашего окна
+Светло на Крайнем Севере.
+
+Спасибо, что в родном краю
+Вы так тепло меня встречаете.
+Я ваши письма берегу,
+А вы об этом и не знаете.`]
+];
+// Fit a small transition model to the reference bell phrases. Sample
+// transitions on weak beats, favor chord tones on strong beats and land
+// on the tonic. Syllables set the note count, letters seed repeatable takes.
+function melodyFor(line,k,chords,phrases,take,last){
+ const steps=new Map(),scale=[66,67,69,71,73,74,76,78,79,81];
+ for(const phrase of phrases){
+  for(let i=1;i<phrase.length;i++){
+   const a=phrase[i-1],b=phrase[i];
+   if(a&&b)steps.set(a,[...(steps.get(a)||[]),b]);
+  }
+ }
+ let seed=take*197+17;
+ for(const ch of line)seed=Math.imul(seed^ch.codePointAt(0),16777619)>>>0;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const syllables=line.match(/[аеёиоуыэюяaeiouy]/giu)?.length||4;
+ const pulses=Math.max(3,Math.min(last?10:14,syllables));
+ let prev=phrases[k][0];
+ return Array.from({length:pulses},(_,i)=>{
+  const at=Math.round(i*(last?12:14)/(pulses-1))*.5;
+  const chord=chords[at>=4?1:0];
+  const tones=scale.filter(n=>chord.some(v=>(v-n)%12===0));
+  const pool=at%2===0?tones:(steps.get(prev)||scale);
+  const choices=pool.filter(n=>Math.abs(n-prev)<=5);
+  const list=choices.length?choices:tones;
+  const pitch=i===pulses-1&&last?74:list[Math.floor(random()*list.length)];
+  prev=pitch;
+  return [at,pitch];
+ });
+}
+function instrumental(words,bpm,take){
+ const count=words.length;
  const hz=22050,beat=60/bpm;
  const parts=[
    // Two voicings, each with a bass note and an arpeggio
@@ -48,6 +108,10 @@ function instrumental(count,bpm){
  }
  for(let line=0;line<count;line++){
    const k=line===count-1?3:line%4;
+   if(take){
+     for(const [at,pitch] of melodyFor(words[line],k,parts[k],tune,take,line===count-1))
+       strike('bell',pitch,line*8+at,at%2===0?.105:.077);
+   }
    for(let bar=0;bar<2;bar++){
      const notes=parts[k][bar],start=line*8+bar*4;
      strike('bass',notes[0],start,.17);
@@ -57,7 +121,7 @@ function instrumental(count,bpm){
      for(let i=0;i<(ending?4:8);i++)strike('key',notes[sequence[i]],start+i*.5+(i%2?.014:0),[.11,.05,.077,.049][i%4]);
      for(let i=0;i<4;i++){
        const note=tune[k][bar*4+i];
-       if(note!==null&&(!ending||!i))strike('bell',note,start+i,i%2?.076:.098);
+       if(!take&&note!==null&&(!ending||!i))strike('bell',note,start+i,i%2?.076:.098);
      }
    }
  }
@@ -181,14 +245,14 @@ async function karaoke(words,sound,name){
  };
  const [track,cover,css]=await Promise.all([
    asURI(sound),local('art/camp.webp').then(r=>r.blob()).then(asURI),
-   local('song.css?v=studio6').then(r=>r.text())
+   local('song.css?v=studio7').then(r=>r.text())
  ]);
  const style=css.split('/* editor */')[0].replace('url(art/camp.webp)','url('+cover+')');
  const content=JSON.stringify([words,track,name]).replace(/</g,'\\u003c');
  const html=`<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:">
- <title>Вахта · Караоке</title><style>
- *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:#0a1a31;display:grid;place-items:center;padding:16px;font:16px/1.45 system-ui,sans-serif}
+ <title>Вахтовик · Караоке</title><style>
+ *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:#0a1a31;display:grid;place-items:center;padding:16px;font:16px/1.45 Arial,sans-serif}
  button,input{cursor:pointer}button{border:0}main{width:min(720px,100%);min-width:0}input[type=range]{accent-color:#ff681f}
  ${style}</style>
  <main>${player}<noscript style="color:white">Для показа стихов включите JavaScript в браузере.</noscript></main>
@@ -227,7 +291,7 @@ function audioFile(file,signal){
 }
 
 // A draft survives closing the dialog, but never leaves this tab.
-let draft=example,bpm=88,custom=null;
+let draft=example,bpm=88,custom=null,take=0;
 export function openSong({dialog,icon,upload=false}){
  const signal=dialog('Песня на свои стихи',`
   <div id="songBox">
@@ -236,6 +300,13 @@ export function openSong({dialog,icon,upload=false}){
       <section>
         <div class="songLabel"><label for="songText">Слова песни</label>
          <button id="songImport">${icon('upload')}Загрузить TXT</button>
+        </div>
+        <div class="verseRow">
+         <select id="songExample" aria-label="Примеры стихов">
+         <option value="">Идеи для песни</option>
+         ${verses.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}
+         </select>
+         <button id="songUndo" hidden>Вернуть свой текст</button>
         </div>
         <textarea id="songText" rows="5" spellcheck="true" maxlength="2500" aria-describedby="songHelp" placeholder="Напишите по одной строке на каждый музыкальный фрагмент"></textarea>
         <div class="songMeta"><button id="songReset">${icon('reset')}Вернуть пример</button><span id="songAmount"></span></div>
@@ -250,6 +321,7 @@ export function openSong({dialog,icon,upload=false}){
           <option value="108">Бодро · 108 уд/мин</option>
         </select>
         <div id="songCustom" hidden><span></span><button aria-label="Убрать своё аудио" title="Убрать своё аудио">${icon('close')}</button></div>
+        <button id="songCompose" type="button">${icon('spark')}Сочинить мелодию по стихам</button>
         <p id="songHelp"></p>
         <div class="songLinks">
           <button type="button" id="songBacking">${icon('download')}Минус WAV</button>
@@ -266,7 +338,7 @@ export function openSong({dialog,icon,upload=false}){
  const box=document.getElementById('songBox'),get=id=>box.querySelector('#song'+id);
  const view=attach(box),poem=get('Text'),tempo=get('Tempo'),extra=get('Custom'),warning=get('Warning');
  let rendered=null,signature='',words,uri='',pending=0;
- const name=()=>custom?.name||title;
+ const name=()=>custom?.name||(take?'Моя мелодия · '+take:title);
  function report(message){
    warning.hidden=!message;warning.textContent=message;
    if(message)warning.scrollIntoView({block:'nearest'});
@@ -276,30 +348,49 @@ export function openSong({dialog,icon,upload=false}){
    const count=poem.value.split('\n').filter(s=>s.trim()).length;
    get('Amount').textContent=count+' / '+maxLines;
    tempo.hidden=!!custom;extra.hidden=!custom;
-   get('Backing').hidden=!!custom;
+   get('Backing').hidden=get('Compose').hidden=!!custom;
+   get('Compose').lastChild.textContent=take?'Другой вариант мелодии':'Сочинить мелодию по стихам';
    extra.querySelector('span').textContent=custom?.name||'';
-   get('Help').textContent=custom?'Слова сменяются через равные интервалы по всей длине вашей записи. Для своей песни загрузите запись с вокалом.':'Мелодия «Одна дорога» без вокала. Пойте по одной строке на два такта или добавьте свою запись с голосом.';
+   get('Help').textContent=custom?'Слова сменяются через равные интервалы по всей длине вашей записи. Для своей песни загрузите запись с вокалом.':take?'Мелодия подобрана в браузере по ритму строк. Музыка без вокала. Чтобы добавить голос, загрузите готовую запись.':'Мелодия «Одна дорога» без вокала. Пойте по одной строке на два такта или добавьте свою запись с голосом.';
    try{words=readLyrics(poem.value)}
    catch(e){
      view.pause();report(e.message);
-     for(const b of [get('Export'),get('Backing'),get('Words'),box.querySelector('.songPlay')])b.disabled=true;
+     for(const b of [get('Export'),get('Backing'),get('Words'),get('Compose'),box.querySelector('.songPlay')])b.disabled=true;
      return;
    }
-   for(const b of [get('Export'),get('Backing'),get('Words'),box.querySelector('.songPlay')])b.disabled=false;
-   const key=custom||words.length+'-'+bpm;
+   for(const b of [get('Export'),get('Backing'),get('Words'),get('Compose'),box.querySelector('.songPlay')])b.disabled=false;
+   const key=custom||JSON.stringify([take?words:words.length,bpm,take]);
    if(key!==signature){
-     signature=key;rendered=custom?.sound||instrumental(words.length,bpm);
+     signature=key;rendered=custom?.sound||instrumental(words,bpm,take);
      uri=URL.createObjectURL(rendered);
    }
    view.use(words,uri,name());
  }
  signal.addEventListener('abort',()=>view.cleanup(),{once:true});
  poem.value=draft;tempo.value=bpm;
- poem.oninput=()=>{draft=poem.value;update()};
+ let own=null;
+ const undo=get('Undo'),examples=get('Example');
+ examples.onchange=()=>{
+   if(!examples.value)return;
+   if(own===null)own=poem.value;
+   draft=poem.value=verses[+examples.value][1];undo.hidden=false;update();
+ };
+ undo.onclick=()=>{draft=poem.value=own;own=null;undo.hidden=true;examples.value='';update()};
+ let revise;
+ function edit(){
+  examples.value='';own=null;undo.hidden=true;draft=poem.value;clearTimeout(revise);
+  if(!take||custom)return update();
+  view.pause();
+  for(const b of [get('Export'),get('Backing'),get('Words'),get('Compose'),box.querySelector('.songPlay')])b.disabled=true;
+  revise=setTimeout(update,270);
+ }
+ signal.addEventListener('abort',()=>clearTimeout(revise),{once:true});
+ poem.oninput=edit;
+ get('Compose').onclick=()=>{take++;update()};
  tempo.onchange=()=>{bpm=Number(tempo.value);update()};
  get('Import').onclick=()=>get('Txt').click();
  get('Audio').onclick=()=>get('File').click();
- get('Reset').onclick=()=>{pending++;draft=poem.value=example;custom=null;bpm=88;tempo.value=bpm;update()};
+ get('Reset').onclick=()=>{pending++;poem.value=example;custom=null;take=0;bpm=88;tempo.value=bpm;edit()};
  extra.querySelector('button').onclick=()=>{pending++;custom=null;update()};
  get('Txt').onchange=async e=>{
    const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -311,7 +402,7 @@ export function openSong({dialog,icon,upload=false}){
      if(text.includes('\ufffd'))text=new TextDecoder('windows-1251').decode(bytes);
      if(text.includes('\x00'))throw Error('Сохраните стихи в текстовом файле в кодировке UTF-8.');
      readLyrics(text);
-     draft=poem.value=text;update();
+     poem.value=text;edit();
    }catch(e){if(!signal.aborted)report(e.message)}
  };
  get('File').onchange=async e=>{
@@ -323,14 +414,14 @@ export function openSong({dialog,icon,upload=false}){
      custom={sound,name:file.name};update();
    }catch(e){if(!signal.aborted&&pending===job)report(e.message)}
  };
- get('Backing').onclick=()=>save(rendered,'Одна дорога · '+bpm+'.wav');
+ get('Backing').onclick=()=>save(rendered,name()+' · '+bpm+'.wav');
  get('Words').onclick=()=>save(new Blob(['\uFEFF',draft.replace(/\n/g,'\r\n')],{type:'text/plain;charset=utf-8'}),'Слова песни.txt');
  get('Export').onclick=async()=>{
    const button=get('Export');
    button.disabled=true;report('');
    try{
      const file=await karaoke(words,rendered,name());
-     if(!signal.aborted)save(file,'Вахта · Караоке.html');
+     if(!signal.aborted)save(file,'Вахтовик · Караоке.html');
    }catch{if(!signal.aborted)report('Не удалось собрать караоке. Проверьте соединение и попробуйте ещё раз.')}
    finally{button.disabled=!!words&&get('Words').disabled}
  };

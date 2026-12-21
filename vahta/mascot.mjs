@@ -1,4 +1,4 @@
-import {mStroke,mRadius} from './mishutka.mjs?v=studio6';
+import {mStroke,mRadius} from './mishutka.mjs?v=studio7';
 // Мишутка is drawn here in articulated layers. His gaze and the tip of the
 // muzzle travel further than his ears as the head turns toward the pointer.
 let nextId=0;
@@ -97,8 +97,8 @@ export function mountMascot(button){
           <g data-joint="snout">
             <ellipse cy="159" cx="175" rx="41" ry="34" fill="#b17963" opacity=".14"/>
             <ellipse cy="157" cx="175" rx="41" ry="34" fill="url(#fur)"/>
-            <path d="M144 157Q175 167 206 157C191 196 160 196 144 157" fill="#3d161c"/>
-            <path d="M159 178Q162 168 175 172Q188 168 191 178Q176 192 159 178" fill="url(#tongue)"/>
+            <g data-joint="mouth"><path d="M144 157Q175 167 206 157C191 196 160 196 144 157" fill="#3d161c"/>
+            <path d="M159 178Q162 168 175 172Q188 168 191 178Q176 192 159 178" fill="url(#tongue)"/></g>
             <path d="M136 150C139 124 205 124 214 150Q202 171 175 161Q149 171 136 150" fill="url(#fur)"/>
             <path d="M143 157Q157 169 175 161Q192 169 207 157M175 161L175 151" fill="none" stroke="#3d161c" stroke-width="2.3"/>
             <path d="M153 139C153 123 197 123 197 139C197 146 186 156 175 156C164 156 153 146 153 139" fill="url(#nose)"/>
@@ -138,7 +138,9 @@ export function mountMascot(button){
   if(button.id==='mascot'){
     const tag=document.createElement('span');
     tag.className='bearCaption';
-    tag.innerHTML='<strong>Мишутка</strong>Спроси меня,<br>если сможешь';
+    tag.innerHTML='<strong>Мишутка</strong>Спроси меня,<br>если сможешь…';
+    button.title='Мишутка — спроси меня, если сможешь…';
+    button.setAttribute('aria-label',button.title);
     button.prepend(tag);
   }
   const parts={};

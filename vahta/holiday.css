@@ -96,3 +96,15 @@
  #modal .postSource #postUpload{font-size:.78rem;padding-inline:6px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){.postEditor #holidayCard{transition:none}}
+.postSound{padding:10px;background:#eff4f8;border-radius:14px}
+#postAudioLabel{display:block;color:#314762;font-size:.8rem;font-weight:650;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#postAudio{width:100%;height:39px;display:block;margin:6px 0 9px}
+#postAudio[hidden]{display:none}
+.postSound .postSource button{font-size:.81rem;padding:6px;min-height:38px;line-height:1.2}
+.postEditor #postRecord[aria-pressed=true]{background:#b42e1d}
+#postRecord:before{content:'';width:8px;height:8px;border-radius:50%;background:#c43423;flex:none}
+#postRecord[aria-pressed=true]:before{border-radius:2px;background:white}
+#postReset,#postImage{font-size:.8rem}
+.postEditor .postExport{margin-top:13px;padding-top:13px;flex-wrap:wrap;flex-direction:row;justify-content:space-between}
+.postEditor #holidaySave{width:100%}
+@media(min-width:881px) and (min-height:670px){.postEditor .postGallery{position:sticky;top:68px}}

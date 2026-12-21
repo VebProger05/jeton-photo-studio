@@ -1,4 +1,4 @@
-import {themes} from './collection.mjs?v=studio6';
+import {themes} from './collection.mjs?v=studio7';
 const width=1536,height=864;
 const font='650 43px Manrope,Arial,sans-serif';
 const freshCrop=()=>({zoom:100,x:50,y:50});
@@ -111,16 +111,129 @@ function cropTools(id,label,icon){
  </details>`;
 }
 
+// One track per postcard. Preview and export use the same bytes, never an
+// external URL. Recorded audio is discarded when its editor is closed.
+function asData(blob){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);
+ });
+}
+async function postcardFile(image,sound){
+ const [picture,music]=await Promise.all([asData(image),asData(sound)]);
+ // Both media types are hardcoded/allowlisted. All user text is rasterized,
+ // so the offline card has no executable code or external dependencies.
+ const html=`<!doctype html><html lang="ru"><head><meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src data:">
+ <title>Привет с вахты</title><style>
+ *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at top,#1a5169,#071b34 73%);color:white;font:600 16px/1.4 Arial,sans-serif;padding:14px}
+ main{width:min(100%,1080px);min-width:0;text-align:center}img{width:100%;max-height:77vh;max-height:77dvh;display:block;object-fit:contain;border-radius:18px}p{margin:14px 0 9px;color:#ffdf9e}audio{width:min(100%,540px);display:block;margin:auto}
+ </style></head><body><main><img src="${picture}" alt="Открытка с вахты"><p>Послушайте поздравление</p>
+ <audio controls preload="metadata" src="${music}">Откройте открытку в браузере со звуком.</audio></main></body></html>`;
+ return new Blob(['\uFEFF',html],{type:'text/html;charset=utf-8'});
+}
+const formats={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',webm:'audio/webm'};
+function attachVoice({$,signal,warn,changed,stopSlide}){
+ const player=$('postAudio'),record=$('postRecord'),file=$('postAudioFile'),load=$('postAddAudio'),reset=$('postReset'),label=$('postAudioLabel');
+ let capture,clock,src='',sound=null,pending=false,version=0,valid=false;
+ const release=()=>{clearInterval(clock);capture?.stream.getTracks().forEach(t=>t.stop());capture=null};
+ function state(wait=false){
+  pending=wait;
+  record.disabled=wait&&capture?.state!=='recording';
+  record.setAttribute('aria-pressed',String(capture?.state==='recording'));
+  record.textContent=capture?.state==='recording'?'Остановить':wait?'Подождите…':'Записать голос';
+  load.disabled=reset.disabled=wait;player.hidden=wait;
+  changed();
+ }
+ function setTrack(blob=null,title='Готовое поздравление · 6 с'){
+  player.pause();if(src)URL.revokeObjectURL(src);
+  sound=blob;reset.hidden=!blob;label.textContent=title;valid=false;
+  const current=++version;
+  player.oncanplay=player.onloadedmetadata=player.onloadeddata=()=>{
+   if(current!==version||valid)return;
+   valid=true;changed();
+  };
+  player.onerror=()=>{
+   if(current!==version||signal.aborted)return;
+   valid=false;changed();
+   warn(blob?'Запись не воспроизводится. Выберите другой файл или верните образец.':'Не удалось открыть образец. Загрузите своё аудио.');
+  };
+  src=blob?URL.createObjectURL(blob):'';
+  player.src=src||new URL('art/sample1.mp3',import.meta.url).href;
+  state();
+ }
+ player.onplay=stopSlide;
+ reset.onclick=()=>{setTrack();$('warning').hidden=true};
+ load.onclick=()=>file.click();
+ file.onchange=()=>{
+  const pick=file.files[0];file.value='';if(!pick)return;
+  const ext=pick.name.split('.').pop().toLowerCase();
+  if(!Object.hasOwn(formats,ext)||!pick.size||pick.size>12*1024*1024)return warn('Выберите файл MP3, M4A, WAV, OGG или WebM до 12 МБ.');
+  $('warning').hidden=true;setTrack(new Blob([pick],{type:formats[ext]}),pick.name);
+ };
+ record.hidden=!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder;
+ record.onclick=async()=>{
+  if(capture?.state==='recording'){capture.stop();state(true);return}
+  if(pending)return;
+  stopSlide();player.pause();$('warning').hidden=true;state(true);
+  let stream;
+  const before=label.textContent;
+  function failed(){
+   release();stream?.getTracks().forEach(t=>t.stop());
+   if(signal.aborted)return;
+   label.textContent=before;state();warn('Не удалось записать голос. Проверьте доступ к микрофону или загрузите аудиофайл.');
+  }
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(signal.aborted){stream.getTracks().forEach(t=>t.stop());return}
+   const mimeType=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+   const parts=[],rec=capture=new MediaRecorder(stream,mimeType?{mimeType}:{}),start=performance.now();
+   rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+   rec.onerror=failed;
+   rec.onstop=()=>{
+    if(signal.aborted||capture!==rec)return;
+    release();
+    const type=rec.mimeType.split(';')[0]||parts[0]?.type.split(';')[0];
+    const blob=new Blob(parts,{type});
+    if(!Object.values(formats).includes(type)||!blob.size||blob.size>12*1024*1024)return failed();
+    setTrack(blob,'Запись с микрофона');
+   };
+   rec.start();state(true);
+   const update=()=>{
+    const s=Math.floor((performance.now()-start)/1000);
+    label.textContent='Идёт запись · '+s+' / 60 с';
+    if(s>=60&&rec.state==='recording')rec.stop();
+   };
+   update();clock=setInterval(update,250);
+  }catch{failed()}
+ };
+ signal.addEventListener('abort',()=>{
+  version++;if(capture?.state==='recording')capture.stop();release();
+  player.pause();player.removeAttribute('src');player.load();if(src)URL.revokeObjectURL(src);
+ },{once:true});
+ setTrack();
+ return {
+  ready:()=>valid&&!pending,
+  async soundtrack(){
+   if(sound)return sound;
+   const response=await fetch(new URL('art/sample1.mp3',import.meta.url),{signal});
+   if(!response.ok)throw Error('Нет образца');
+   return new Blob([await response.blob()],{type:'audio/mpeg'});
+  }
+ };
+}
+
 // Keep the native file dialog in the originating click, including on iOS.
 export function pickOwnCard(options){
  openHoliday({...options,pick:true});
 }
 
 export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thumb,pick=false}){
- const signal=dialog('Новогодние открытки',`
+ const signal=dialog('Открытка со звуком',`
  <div class="postEditor">
   <div class="postGallery">
-   <canvas id="holidayCard" width="1536" height="864" aria-label="Предпросмотр новогодней открытки" tabindex="0"></canvas>
+   <canvas id="holidayCard" width="1536" height="864" aria-label="Предпросмотр открытки со звуком" tabindex="0"></canvas>
    <div class="postNav">
     <button id="postPrev" aria-label="Предыдущая открытка">${icon('down')}</button>
     <button id="postNext" aria-label="Следующая открытка">${icon('down')}</button>
@@ -153,8 +266,18 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
     <button id="postClear" aria-label="Убрать портрет" title="Убрать портрет">${icon('trash')}</button>
    </div>
    ${cropTools('postFaceCrop','Кадрировать портрет',icon)}
-   <span class="postPrivacy">${icon('lock')}Фото обрабатываются в браузере</span>
-   <div class="postExport"><button class="btn primary" id="holidaySave" disabled>${icon('download')}Скачать PNG</button><span id="holidaySize"></span></div>
+   <div class="postHeading"><span class="rowlabel">Звук открытки</span><button hidden class="link" id="postReset">Вернуть образец</button></div>
+   <div class="postSound">
+    <span role="status" id="postAudioLabel"></span>
+    <audio id="postAudio" preload="auto" controls aria-label="Послушать поздравление"></audio>
+    <div class="postSource">
+     <button id="postRecord">Записать голос</button>
+     <button id="postAddAudio">${icon('upload')}Аудиофайл</button>
+     <input type="file" id="postAudioFile" accept=".mp3,.m4a,.ogg,.wav,.webm" hidden>
+    </div>
+   </div>
+   <span class="postPrivacy">${icon('lock')}Открытка с аудио сохранится в одном HTML-файле. Его можно открыть в браузере без интернета.</span>
+   <div class="postExport"><button class="btn primary" id="holidaySave" disabled>${icon('download')}Скачать со звуком</button><button id="postImage" class="link">Иллюстрация PNG</button><span id="holidaySize"></span></div>
   </div>
  </div>`,true);
  const $=id=>document.getElementById(id);
@@ -164,7 +287,12 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
  let selected=-1,photo,version=0,timer=null,custom,side='left',person,portraitVersion=0,bgVersion=0,loadingBg=false,loadingPerson=false,saving=false;
  let bgCrop=freshCrop(),faceCrop=freshCrop();
  const cardCount=()=>themes.length+(custom?1:0);
- function enabled(){save.disabled=!photo||loadingBg||loadingPerson||saving}
+ let voice;
+ function enabled(){
+  $('postImage').disabled=!photo||loadingBg||loadingPerson||saving;
+  save.disabled=$('postImage').disabled||!voice?.ready();
+ }
+ voice=attachVoice({$,signal,warn,changed:enabled,stopSlide:()=>autoplay()});
  function render(){
   const customActive=selected===themes.length;
   $('postBgCrop').hidden=!customActive;
@@ -222,7 +350,7 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
  $('postNext').onclick=()=>step(1);
  play.onclick=()=>autoplay(timer===null);
  modal.addEventListener('keydown',e=>{
-  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.target.matches('input,textarea,select,audio')||e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
    e.preventDefault();step(e.key==='ArrowLeft'?-1:1);
   }
@@ -315,15 +443,19 @@ export function openHoliday({dialog,download,icon,warn,png,index=0,wish,hero,thu
  input.value=(wish||'').slice(0,160);
  input.onfocus=()=>autoplay();
  input.oninput=()=>{autoplay();render()};
- save.onclick=async()=>{
+ async function saveCard(withAudio){
   autoplay();saving=true;enabled();
   const number=selected+1;
   try{
-   const blob=await png(canvas);
-   if(!signal.aborted)download(blob,'Вахта-Новый-год-'+number+'.png');
-  }catch(e){if(!signal.aborted)warn(e.message)}
+   const picture=withAudio?new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error()),"image/jpeg",.95)):png(canvas);
+   const [image,sound]=await Promise.all([picture,withAudio?voice.soundtrack():null]);
+   const blob=withAudio?await postcardFile(image,sound):image;
+   if(!signal.aborted)download(blob,'Вахтовик-открытка-'+number+(withAudio?'.html':'.png'));
+  }catch{if(!signal.aborted)warn('Не удалось сохранить открытку. Попробуйте другую запись или иллюстрацию.')}
   finally{saving=false;enabled()}
- };
+ }
+ save.onclick=()=>saveCard(true);
+ $('postImage').onclick=()=>saveCard(false);
  signal.addEventListener('abort',()=>{
   clearInterval(timer);modal.classList.remove('postDialog');
   artwork.forEach(image=>image.close?.());artwork.clear();

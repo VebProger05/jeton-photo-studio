@@ -57,3 +57,4 @@
 .kitFit li{margin-block:5px}
 .kitOptions:has(.kitFit[open]){position:static}
 #kitSupport{color:#82430f;font-size:.83rem;margin:8px 0}
+#kitThanks{display:block;width:100%;min-width:0;max-width:100%;font-size:.85rem;font-weight:640;color:#204763;background-color:#f2f6fc;min-height:39px;padding-block:7px;margin-top:7px;text-overflow:ellipsis}

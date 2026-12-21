@@ -58,3 +58,58 @@
  .ngActions .ngAction{font-size:.82rem;padding:8px}
  .ngLog{padding-bottom:13px}
 }
+/* Keep the animated speaker in view as the conversation scrolls. */
+#north .ngHero{margin:0;flex:none}
+#north .ngHero.ngSmall{padding-block:7px;gap:8px}
+#north .ngHero.ngSmall .ngBear{max-width:70px}
+#north .ngHero.ngSmall .ngWelcome{font-size:.84rem;padding:7px 11px}
+#north .ngHero.ngSmall .ngWelcome strong{margin:0}
+#north .ngHero.ngSmall .ngWelcome span{display:none}
+#north .ngHero.ngSmall:has([data-speaking]) .ngWelcome strong::after{content:"  • • •";color:#1763b1}
+#north .ngBear[data-listening]{background:#f2f6ff40}
+#north .ngLog{padding-top:14px}
+#north .ngLog>.ngMine:nth-child(2){margin-top:0}
+#north .ngAsk input{min-width:0}
+.ngBar .ngAloud{width:34px}
+.ngAloud[aria-pressed=true]{background:#deedff;color:#065ab6}
+.ngMic{flex:none;width:44px;height:46px;border-radius:13px;background:#ebf3ff;color:#154c8c}
+.ngMic:hover{background:#d7e8fb}
+.ngMic[aria-pressed=true]{background:#bc371c;color:white}
+.ngVoiceNote{padding:9px var(--gutter);font-size:.82rem;color:#18385f;display:flex;gap:8px;align-items:center;flex:none;background:#dfedff}
+.ngVoiceNote span{flex:auto}
+.ngVoiceNote .ngBegin{border-radius:12px;padding:9px 12px;background:#174775;color:#fff;font-size:.82rem;flex:none}
+.ngDismiss{width:28px;height:32px;flex:none}
+.ngDismiss .ico{width:18px;height:18px}
+@media (max-width:410px){
+ .ngVoiceNote{flex-wrap:wrap;gap:5px}
+ .ngVoiceNote span{width:calc(100% - 35px)}
+ .ngVoiceNote .ngBegin{order:2}
+ #north .ngAsk{gap:5px}
+ #north .ngAsk input{padding-inline:9px}
+ .ngMic,.ngSend{width:40px}
+ .ngBar{right:47px;gap:1px}
+}
+@media (max-height:610px){
+ #north .ngHero{padding-block:6px}
+ #north .ngHero .ngBear{max-width:58px}
+ #north .ngHero .ngWelcome{font-size:.8rem;padding:7px}
+ #north .ngHero .ngWelcome span{display:none}
+ .ngVoiceNote{max-height:24dvh;overflow:auto}
+}
+@media (max-height:430px){
+ #north .ngHero{display:none}
+ #modal.northDialog{--head:45px}
+ .ngAsk{padding-block:5px}
+ #ngInfo{max-height:29dvh}
+}
+@media (prefers-reduced-motion:no-preference){
+ .ngBear[data-speaking] [data-joint="mouth"]{transform-origin:175px 158px;animation:ngVoice 465ms infinite alternate ease-in-out}
+ .ngBear[data-speaking] svg{transform-origin:50% 92%;animation:ngNod 1.55s infinite alternate ease-in-out}
+ .ngMic[aria-pressed=true]{animation:ngMicPulse .9s infinite alternate ease-in-out}
+}
+@keyframes ngVoice{
+ 0%,100%{transform:scaleY(.37)}21%{transform:scaleY(.9)}
+ 44%{transform:scaleY(.22)}78%{transform:scaleY(1.04)}
+}
+@keyframes ngNod{from{transform:rotate(-3deg)}to{transform:rotate(2deg)}}
+@keyframes ngMicPulse{from{box-shadow:0 0 0 1px #b9341c25}to{box-shadow:0 0 0 5px #b9341c25}}

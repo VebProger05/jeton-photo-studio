@@ -1,18 +1,19 @@
-import {icon} from './icons.mjs?v=studio6';
-import {companies,stories,byPose,categories,uniform} from './catalog.mjs?v=studio6';
-import {places,poses,heads,jobs,role} from './data.mjs?v=studio6';
-import {surface,thumb,patch} from './art.mjs?v=studio6';
-import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio6';
-import {sectionLetter,codeFor,orgKey} from './collection.mjs?v=studio6';
-import {arrange,preload} from './souvenir.mjs?v=studio6';
+import {openOrgs} from './orgs.mjs?v=studio7';
+import {icon} from './icons.mjs?v=studio7';
+import {stories,byPose,categories,uniform} from './catalog.mjs?v=studio7';
+import {places,poses,heads,jobs,role} from './data.mjs?v=studio7';
+import {surface,thumb,patch} from './art.mjs?v=studio7';
+import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio7';
+import {sectionLetter,codeFor} from './collection.mjs?v=studio7';
+import {arrange,preload} from './souvenir.mjs?v=studio7';
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt)e.textContent=txt;return e};
 const key=s=>s.toLowerCase().replaceAll('ё','е').trim();
 const id=s=>document.getElementById(s);
 const slotCount=25,portraitDB='vahta-portraits-1';
 const examples=['cross','hips','hello','tablet','hammer','weld','cook'];
-const titleByType={face:'Лицо',pose:'Поза и сюжет',background:'Фон',job:'Профессия',company:'Организация',outfit:'Экипировка'};
-const useLabel={face:'Выбрать лицо',pose:'Выбрать позу',background:'Выбрать фон',job:'Выбрать профессию',company:'Выбрать организацию',outfit:'Выбрать форму'};
+const titleByType={face:'Лицо',pose:'Модель',background:'Фон',job:'Профессия',company:'Организация',outfit:'Экипировка'};
+const useLabel={face:'Выбрать лицо',pose:'Выбрать модель',background:'Выбрать фон',job:'Выбрать профессию',company:'Выбрать организацию',outfit:'Выбрать форму'};
 let db;
 async function portraits(method='getAll',arg){
  db??=new Promise((yes,no)=>{
@@ -47,6 +48,7 @@ export async function readBackground(file){
 }
 
 export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,openCutout,storyChange,ownCompany}){
+ if(type==='company')return openOrgs({hero,index,dialog,close,warn,choose});
  const isPose=type==='pose',isFace=type==='face',isBg=type==='background',canUpload=isPose||isFace||isBg;
  const letter=sectionLetter(type);
  const signal=dialog((letter?letter+' · ':'')+titleByType[type],`
@@ -61,12 +63,11 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
       <button class="vPlay" id="vPlay" aria-label="Слайд-шоу" title="Слайд-шоу" aria-pressed="false"></button>
     </div>
     <button id="vApply" class="btn primary">${icon('check')}${useLabel[type]}</button>
-    ${canUpload?`<button class="btn pickUpload" id="vUpload">${icon('upload')}${isFace?'Загрузить своё фото':isPose?'Загрузить свою позу':'Загрузить свой фон'}</button>`:''}
+    ${canUpload?`<button class="btn pickUpload" id="vUpload">${icon('upload')}${isFace?'Загрузить своё фото':isPose?'Загрузить свою модель':'Загрузить свой фон'}</button>`:''}
    </div>
    <div class="vOptions">
-    ${isPose?`<input type="search" id="storySearch" aria-label="Найти позу или сюжет" placeholder="Поза, сюжет или профессия">
+    ${isPose?`<input type="search" id="storySearch" aria-label="Найти модель или сюжет" placeholder="Модель, сюжет или профессия">
       <div class="vChips" id="vChips" role="group" aria-label="Темы"></div>`:''}
-    ${type==='company'?'<button type="button" class="btn" id="customOrg">'+icon('plus')+(hero.customCompany?'Изменить организацию':'Своя организация')+'</button>':''}
     ${isFace?'<p class="vLabel">Готовые лица</p>':''}
     <div class="vTiles" id="vTiles" role="group" aria-label="Варианты"></div>
     <p id="vNone" class="hint" hidden>Совпадений нет. Выберите другую тему или измените запрос.</p>
@@ -74,8 +75,8 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
     <div id="vSlots" role="group" aria-label="Рамки для своих портретов"></div>
     <div id="vManage" hidden><button id="vChange">${icon('camera')}Заменить</button><button id="vRemove">${icon('trash')}Удалить</button></div>
     <p class="hint">Нажмите на пустую рамку, чтобы сохранить портрет в этом браузере. Фото не отправляется на сервер.</p>`:''}
-    ${isPose?'<p class="hint">Можно заменить героя на снимок в полный рост для иллюстрации. Для 3D выберите готовую позу.</p>':''}
-    ${isBg?'<p class="hint">Свой фон останется при смене позы. Чтобы вернуться к готовому фону, выберите его здесь.</p>':''}
+    ${isPose?'<p class="hint">Можно заменить героя на снимок в полный рост для иллюстрации. Для 3D выберите готовую модель.</p>':''}
+    ${isBg?'<p class="hint">Свой фон останется при смене модели. Чтобы вернуться к готовому фону, выберите его здесь.</p>':''}
     ${isFace||isPose?'<p class="vNote" id="vNote" hidden></p>':''}
    </div>
  </div>`,true);
@@ -95,13 +96,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    case 'pose':
      [byPose.hug,...stories.filter(s=>s.id!=='hug')].forEach(s=>add(s.i,s.label,storyChange(s),null,{story:s,category:s.cat}));
      examples.forEach(pose=>add(pose,poses[pose],{pose,cutout:null},'art/'+pose+'.webp',{category:4}));
-     if(hero.cutout)add('own','Своя поза',{cutout:hero.cutout},hero.cutout,{category:5});
-     break;
-   case 'company':
-     for(const [k,[label,,,color]] of [...Object.entries(companies),['',['Без компании',0,1,'#afbacb']]])
-       add(k,label,k===orgKey(hero)?{}:{...uniform(k),customCompany:'',companyText:''},null,{color});
-     if(hero.customCompany)add('own',hero.customCompany,{},null,{color:'#708aaa'});
-     id('customOrg').onclick=ownCompany;
+     if(hero.cutout)add('own','Своя модель',{cutout:hero.cutout},hero.cutout,{category:5});
      break;
    case 'job':
      for(const [job,[name]] of Object.entries(jobs)){
@@ -177,7 +172,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    const scene={...hero,...o.fields,group:[]};spin(scene);
    if(isPose||isFace){
      const note=id('vNote');note.hidden=!hero.cutout||!!scene.cutout;
-     note.textContent='Новая поза или лицо вернут фигурку вместо загруженного силуэта.';
+     note.textContent='Новая модель или лицо вернут фигурку вместо загруженного силуэта.';
    }
    const err=id('vError');err.hidden=true;
    view.style.opacity='.78';
@@ -280,7 +275,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    togglePlay(false);if(isPose)openCutout();else upload(isBg?{background:true}:{});
  };
  apply.onclick=()=>{if(current){const choice=current;close();choose(choice.fields,choice.k)}};
- const active={pose:hero.cutout?'own':byPose[hero.pose]?.i??hero.pose,face:hero.face,background:hero.background?'own':Object.keys(places).indexOf(hero.place),job:hero.job,company:orgKey(hero),outfit:id('outfit').value};
+ const active={pose:hero.cutout?'own':byPose[hero.pose]?.i??hero.pose,face:hero.face,background:hero.background?'own':Object.keys(places).indexOf(hero.place),job:hero.job,outfit:id('outfit').value};
  const selected=((index==null||String(index).startsWith('slot'))&&own)||choices.find(x=>x.k===(index??active[type]))||choices[0];
  focus(selected,false,true);
 }

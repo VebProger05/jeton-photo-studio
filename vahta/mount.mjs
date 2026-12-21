@@ -1,4 +1,4 @@
-import {inkId} from '../workwear.mjs?v=studio6';
+import {inkId} from '../workwear.mjs?v=studio7';
 
 // The authored soles pass into a plinth that tops out at Z=10.81. Keep the
 // remaining mesh in portrait space, including the UV coordinates of the face.

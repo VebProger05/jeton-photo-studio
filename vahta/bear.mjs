@@ -1,7 +1,7 @@
 // «Мишутка» — independent one-piece miniature. Z-up, flat footprint at Z=0.
 // Pigment IDs are retained across all unions, including the face and paw pads.
-import {mPath,mRadius} from './mishutka.mjs?v=studio6';
-import {inkId} from '../workwear.mjs?v=studio6';
+import {mPath,mRadius} from './mishutka.mjs?v=studio7';
+import {inkId} from '../workwear.mjs?v=studio7';
 
 // In the paired pose, pass the individual coloured solids to the same union
 // as the figure. The cub's helmet stays below the detachable head joint.

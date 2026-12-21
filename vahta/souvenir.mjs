@@ -1,9 +1,9 @@
-import {get,draw,resources,surface,png} from './art.mjs?v=studio6';
-import {companies} from './catalog.mjs?v=studio6';
-import {title} from './data.mjs?v=studio6';
-import {dye} from './model.mjs?v=studio6';
-import {prepare,render} from '../figure-view.mjs?v=studio6';
-import {texture} from '../figure-files.mjs?v=studio6';
+import {get,draw,resources,surface,png} from './art.mjs?v=studio7';
+import {companies} from './catalog.mjs?v=studio7';
+import {title} from './data.mjs?v=studio7';
+import {dye} from './model.mjs?v=studio7';
+import {prepare,render} from '../figure-view.mjs?v=studio7';
+import {texture} from '../figure-files.mjs?v=studio7';
 import {zipSync} from '../vendor/solid/fflate.mjs';
 
 export async function preload(h){

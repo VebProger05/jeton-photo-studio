@@ -1,4 +1,4 @@
-import {markHelmet} from './mishutka.mjs?v=studio6';
+import {markHelmet} from './mishutka.mjs?v=studio7';
 // Source coordinates in the original sheets. Entries are:
 // crop, portrait (cx,cy,w,h,roll,yaw), helmet (cx,cy,w,h,roll),
 // and the fabric and helmet emblems to neutralise for other colourways.

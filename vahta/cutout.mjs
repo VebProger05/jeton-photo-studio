@@ -52,7 +52,7 @@ function prepare(layer,rect){
  }
 }
 export function openCutout({dialog,icon,warn,back,apply}){
- const signal=dialog('Своя поза',`
+ const signal=dialog('Своя модель',`
  <section class="cutTool">
    <input type="file" hidden id="cutFile" accept="image/jpeg,image/png,image/webp">
    <button class="cutDrop" id="cutDrop">
@@ -90,9 +90,9 @@ export function openCutout({dialog,icon,warn,back,apply}){
      </div>
    </div>
    <p id="cutStatus" class="hint" role="status" hidden></p>
-   <p class="hint cutHint">Фото появится в иллюстрации. В 3D останется поза, выбранная в каталоге. Снимок обрабатывается в этом браузере.</p>
+   <p class="hint cutHint">Фото появится в иллюстрации. В 3D останется модель, выбранная в каталоге. Снимок обрабатывается в этом браузере.</p>
    <div class="foot between">
-    <button id="cutBack" class="btn">К позам</button>
+    <button id="cutBack" class="btn">К моделям</button>
     <button id="cutApply" class="btn primary" disabled>${icon('check')}Применить</button>
    </div>
  </section>`,true);

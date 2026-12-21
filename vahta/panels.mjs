@@ -14,19 +14,19 @@ export function mountPanels(openSection){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function syncJump(){
    const atEnd=controls.scrollHeight-controls.scrollTop-controls.clientHeight<12;
-   const showUp=!desktop.matches||atEnd||cards.getBoundingClientRect().top<controls.getBoundingClientRect().top+18;
+   const showUp=(!desktop.matches||document.body.classList.contains("stacked"))||atEnd||cards.getBoundingClientRect().top<controls.getBoundingClientRect().top+18;
    if(jump.dataset.up!==String(showUp)){
      jump.dataset.up=String(showUp);
      jump.querySelector('span').textContent=showUp?'К настройкам героя':'Открытки и ролики';
    }
-   jump.parentElement.hidden=desktop.matches&&controls.scrollHeight<=controls.clientHeight;
+   jump.parentElement.hidden=desktop.matches&&!document.body.classList.contains("stacked")&&controls.scrollHeight<=controls.clientHeight;
  }
  jump.onclick=()=>{
    const behavior=reduced.matches?'instant':'smooth';
    const up=jump.dataset.up==='true';
    const target=up?controls.querySelector('.identityTop'):cards;
    target.querySelector('button').focus({preventScroll:true});
-   if(!desktop.matches){window.scrollTo({top:0,behavior});return}
+   if((!desktop.matches||document.body.classList.contains("stacked"))){window.scrollTo({top:0,behavior});return}
    const top=up?0:target.getBoundingClientRect().top-controls.getBoundingClientRect().top+controls.scrollTop;
    controls.scrollTo({top,behavior});
  };

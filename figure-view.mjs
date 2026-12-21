@@ -1,5 +1,5 @@
-import {palette,inkId} from './workwear.mjs?v=studio6';
-import {finishes,isFace,texture} from './figure-files.mjs?v=studio6';
+import {palette,inkId} from './workwear.mjs?v=studio7';
+import {finishes,isFace,texture} from './figure-files.mjs?v=studio7';
 import {clamp} from './portrait.mjs?v=north2';
 
 // Indexed mesh rasterizer for phones and machines without hardware WebGL.
@@ -104,6 +104,20 @@ export function makeViewer(canvas) {
   const state={yaw:.22,pitch:.115,zoom:1,focus:false,material:'paint',colored:true};
   let mesh,frame,finish,changed=()=>{};
   const ctx=canvas.getContext('2d',{alpha:true}),buffer=document.createElement('canvas'),layer=buffer.getContext('2d');
+  // The stage toolbars wrap and change height when the editor is narrowed.
+  // Keep the label on the base and the helmet clear of both control rows,
+  // even when browser text zoom changes their height independently.
+  const stage=canvas.id==='model'?canvas.closest('#stage'):null;
+  const topBar=stage?.querySelector('.stageBar'),views=stage?.querySelector('#views');
+  function fitStage(){
+    if(!topBar||!views||views.hidden||!stage.clientHeight)return;
+    const rect=stage.getBoundingClientRect();
+    const top=Math.ceil(topBar.getBoundingClientRect().bottom-rect.top)+3;
+    const bottom=Math.ceil(rect.bottom-views.getBoundingClientRect().top)+4;
+    if(top<0||bottom<0||top+bottom>rect.height-80)return;
+    canvas.style.top=top+'px';
+    canvas.style.height='calc(100% - '+(top+bottom)+'px)';
+  }
   function paint(fast=false){
     if(!mesh||!canvas.clientWidth||!canvas.clientHeight)return;
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -168,6 +182,12 @@ export function makeViewer(canvas) {
   function zoom(k){state.focus=false;state.zoom=clamp(state.zoom*k,.58,2.9);draw();changed(state)}
   canvas.addEventListener('wheel',e=>{if(state.focus)return;e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-150,150)*.0015));},{passive:false});
   const observer=new ResizeObserver(()=>draw());observer.observe(canvas);
-  return {draw,paint,preset,zoom,turn(radians){state.yaw+=radians;draw(true)},destroy(){observer.disconnect();cancelAnimationFrame(frame);clearTimeout(finish);mesh=undefined},onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
+  let layout;
+  const bars=topBar&&views?new ResizeObserver(()=>{
+    cancelAnimationFrame(layout);
+    layout=requestAnimationFrame(fitStage);
+  }):null;
+  if(bars)for(const element of [stage,topBar,views])bars.observe(element);
+  return {draw,paint,preset,zoom,turn(radians){state.yaw+=radians;draw(true)},destroy(){observer.disconnect();bars?.disconnect();cancelAnimationFrame(layout);cancelAnimationFrame(frame);clearTimeout(finish);mesh=undefined},onChange(fn){changed=fn},set(m){mesh=prepare(m);sync()},color(yes){state.colored=yes;sync()},material(v){state.material=v;sync()}};
 }
 

@@ -34,7 +34,10 @@ export function photoHint(photo){
   const left=p[234],right=p[454],top=p[10],bottom=p[152];
   const w=right[0]-left[0],h=top[1]-bottom[1];
   if(w<16||h<25)return 'Попробуйте снимок, где лицо видно крупнее.';
-  if(Math.abs(right[2]-left[2])>.44*w||Math.abs(top[2]-bottom[2])>.48*h){
+  if(Math.abs(right[2]-left[2])>.65*w){
+    return 'Часть лица скрыта. В 3D она будет восстановлена приблизительно. Для точного портрета загрузите фото анфас.';
+  }
+  if(Math.abs(right[2]-left[2])>.39*w||Math.abs(top[2]-bottom[2])>.48*h){
     return 'Голова повёрнута или наклонена. Для лучшего сходства попробуйте фото анфас на уровне глаз.';
   }
   if(left[0]<2||right[0]>254||top[1]>254||bottom[1]<2){
