@@ -1,13 +1,13 @@
 import {places,heads,poses} from './data.mjs?v=studio7';
 import {companies,byPose,stories} from './catalog.mjs?v=studio7';
-import {patch} from './art.mjs?v=studio7';
-import {icon} from './icons.mjs?v=studio7';
+import {patch} from './art.mjs?v=studio8';
+import {icon} from './icons.mjs?v=studio8';
 
 export const sectionNames={company:'Организация',background:'Фон',face:'Лицо',pose:'Модель',card:'Открытка со звуком',hello:'Ролик',newyear:'Фильм',song:'Песня на свои стихи'};
 export const sectionLetter=type=>type==='audio'?'E':'ABCDEFGH'[Object.keys(sectionNames).indexOf(type)]||'';
 export const codeFor=(type,offset)=>sectionLetter(type)+(offset+1);
 export const orgName=h=>companies[h.company]?.[0]||h.customCompany||'';
-import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio7';
+import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio8';
 export {orgChoices,orgKey};
 export const poseList=[byPose.hug,...stories.filter(s=>s.id!=='hug'),...Object.entries(poses).filter(([id])=>!byPose[id]).map(([id,label])=>({id,label,i:id}))];
 export const themes=['Наша команда','Вахтовый посёлок','За общим столом','Полярное сияние'];

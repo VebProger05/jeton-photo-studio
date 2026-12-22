@@ -1,27 +1,27 @@
-import {mountStudio} from './studio.mjs?v=studio7';
-import {openMap} from './orgs.mjs?v=studio7';
+import {mountStudio} from './studio.mjs?v=studio8';
+import {openMap,fieldsForOrg} from './orgs.mjs?v=studio8';
 import {openVillage} from './village.mjs?v=studio7';
-import {mountPanels} from './panels.mjs?v=studio7';
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio7';
+import {mountPanels} from './panels.mjs?v=studio8';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio8';
 import {openCutout} from './cutout.mjs?v=studio7';
-import {mountMascot} from './mascot.mjs?v=studio7';
+import {mountMascot} from './mascot.mjs?v=studio8';
 import {openStand} from './pedestal.mjs?v=studio7';
-import {openHoliday,holidayTiles,pickOwnCard} from './holiday.mjs?v=studio7';
-import {openGuide} from './guide.mjs?v=studio7';
-import {icons,icon} from './icons.mjs?v=studio7';
+import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio8';
+import {openGuide} from './guide.mjs?v=studio8';
+import {icons,icon} from './icons.mjs?v=studio8';
 import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio7';
-import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio7';
+import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio8';
 import {makeViewer} from '../figure-view.mjs?v=studio7';
 import {explode} from './parts.mjs?v=studio7';
 import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio7';
-import {catalogTile} from './catalog3d.mjs?v=studio7';
+import {catalogTile} from './catalog3d.mjs?v=studio8';
 import {openResume} from './resume.mjs?v=studio7';
 import {openSong} from './song.mjs?v=studio7';
-import {orgName,orgKey,orgChoices,poseList,codeFor} from './collection.mjs?v=studio7';
+import {orgName,poseList,codeFor} from './collection.mjs?v=studio8';
 import {missingGlyph} from './stand.mjs?v=studio7';
 import {photoHint} from './portrait-detail.mjs?v=studio7';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio7';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio7';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio8';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio8';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -37,11 +37,11 @@ settings.addEventListener('click',e=>{
  if(e.target.closest('.shortcuts button, .printActions button, .last button'))settings.close();
 },true);
 button('bearOption',()=>mascotDialog());
-button('standOption',()=>standDialog());
-button('turntable',()=>standDialog());
+button('standOption',()=>confirmDraft(standDialog));
+button('turntable',()=>confirmDraft(standDialog));
 
 const stage=$('stage'),scene=$('scene'),viewer=makeViewer($('model')),modal=$('modal');
-let h=initial(),undo=[],redo=[],mode=false,saved=[],res,loading=0,model,modelKey,building,rotationTimer,redrawFrame,toastTimer,session;
+let h={...initial(),place:'north'},undo=[],redo=[],mode=false,saved=[],res,loading=0,model,modelKey,building,rotationTimer,redrawFrame,toastTimer,session;
 const historyKey=s=>[s.pose,s.face,s.name,s.photo,s.detail];
 let cam;
 const clearCam=()=>{cam={zoom:1,px:0,py:0}};
@@ -61,6 +61,7 @@ function dialog(t,body,wide=false){
 }
 function warn(msg){if(modal.open){$('warning').textContent=msg;$('warning').hidden=false;$('warning').scrollIntoView({block:'nearest'})}else tell(msg)}
 const close=()=>{session?.abort();modal.close();$('inner').replaceChildren()};
+modal.addEventListener('close',()=>{if(mode&&modelReady(h)){dye(h);viewer.draw()}});
 button('close',close);
 modal.addEventListener('cancel',()=>session?.abort());
 modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}};
@@ -71,6 +72,7 @@ function confirmBox(header,msg,label,fn){
 }
 let typed,stamp;
 function set(change,typing=''){
+ if('id' in change)panels.reset();
  const now=performance.now();
  if('company' in change&&!('customCompany' in change))change={...change,customCompany:''};
  if(('pose' in change||'photo' in change||'face' in change)&&!('cutout' in change))change={...change,cutout:null};
@@ -80,11 +82,11 @@ function set(change,typing=''){
  }
  typed=typing;stamp=now;redo=[];h={...h,...change};display();
 }
-function rewind(a,b){if(!a.length)return;b.push(h);h=a.pop();typed=null;display()}
+function rewind(a,b){if(panels.rewind(a===undo)||!a.length)return;panels.reset();b.push(h);h=a.pop();typed=null;display()}
 button('undo',()=>rewind(undo,redo));button('redo',()=>rewind(redo,undo));
 document.addEventListener('keydown',e=>{
  if(modal.open||settings.open)return;
- if(e.key==='Escape'&&stage.classList.contains('focus'))$('expand').click();
+
  if(e.target.matches('input,select,textarea'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
 });
@@ -92,17 +94,21 @@ function painting(){
  if(mode||!res)return;
  const w=stage.clientWidth,H=stage.clientHeight,k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
  const W=Math.round(w*k),Y=Math.round(H*k);if(scene.width!==W||scene.height!==Y){scene.width=W;scene.height=Y}
- const top=w<710?56:Math.max(67,H*.085),bottom=w<710?53:Math.max(80,H*.108);
- arrange(scene,res,{...cam,top:top*k,bottom:bottom*k,right:(($('mascot').querySelector('.bearCaption')?.offsetWidth||0)+w*.013+4)*k});
+ arrange(scene,res,{...cam,top:Y*.045,bottom:Y*.052,right:0});
 }
 function frame(){cancelAnimationFrame(redrawFrame);redrawFrame=requestAnimationFrame(painting)}
 new ResizeObserver(frame).observe(stage);
+let justCreated=false;
+function creationDone(){
+ if(!justCreated)return;
+ justCreated=false;tell('Герой создан. Сохранение и экспорт доступны в меню.');
+}
 async function picture(){
  const n=++loading;
  try{
  const data=await preload(h);if(n!==loading||mode)return;
- res=data;notice();frame();
- }catch(e){if(n===loading&&!mode)notice(e.message)}
+ res=data;notice();frame();creationDone();
+ }catch(e){if(n===loading&&!mode){justCreated=false;notice(e.message)}}
 }
 function modelReady(s){return model&&historyKey(s).every((x,i)=>x===modelKey[i])}
 async function make(s,signal,report){
@@ -135,10 +141,11 @@ function turnAround(){
 let initialSpin=false;
 for(const evt of ['pointerdown','wheel','keydown'])stage.addEventListener(evt,()=>{stopSpin();initialSpin=false},{capture:true,passive:true});
 
+function typingDelay(){return typed?160:0}
 function sculpt(){
  if(pending&&pending.every((x,i)=>x===historyKey(h)[i])&&!building?.signal.aborted)return;
  clearTimeout(rotationTimer);building?.abort();building=new AbortController();const signal=building.signal;
- if(modelReady(h)){notice();pending=null;geometry(model);if(initialSpin)turnAround();initialSpin=false;return}
+ if(modelReady(h)){notice();pending=null;geometry(model);creationDone();if(initialSpin)turnAround();initialSpin=false;return}
  $('model').style.visibility=model?'':'hidden';
  $('model').classList.toggle('updating',!!model);pending=historyKey(h);
  $('dimensions').textContent='Рассчитываем размеры…';notice('Подготовка 3D…',true);
@@ -146,34 +153,32 @@ function sculpt(){
  try{
  const m=await make(h,signal,t=>{if(!signal.aborted)notice(t,true)});
  if(signal.aborted)return;
- geometry(m);notice();if(initialSpin)turnAround();initialSpin=false;
- }catch(e){if(!signal.aborted){$('model').style.visibility='hidden';notice(e.message);$('dimensions').textContent='Измените параметры и повторите попытку.'}}
+ geometry(m);notice();creationDone();if(initialSpin)turnAround();initialSpin=false;
+ }catch(e){if(!signal.aborted){justCreated=false;$('model').style.visibility='hidden';notice(e.message);$('dimensions').textContent='Измените параметры и повторите попытку.'}}
  finally{if(!signal.aborted)pending=null}
- },255);
+ },typingDelay());
 }
 function toggle(x){
  if(x===mode)return;
  if(!x){initialSpin=false;stopSpin()}
- mode=x;$('heroName').classList.toggle('multi',!!h.group.length&&!mode);loading++;notice();building?.abort();clearTimeout(rotationTimer);pending=null;
+ mode=x;loading++;notice();building?.abort();clearTimeout(rotationTimer);pending=null;
  pressed($('toScene'),!x);pressed($('to3d'),x);stage.classList.toggle('is3d',x);if(!x)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
- $('scene').hidden=$('rotate').hidden=x;
+ $('scene').hidden=x;
  for(const id of ['model','views'])$(id).hidden=!x;
  if(x){viewer.preset('home');sculpt()}else picture();
 }
-button('rotate',()=>{initialSpin=true;toggle(true)});
-button('toScene',()=>toggle(false));button('to3d',()=>toggle(true));$('explode').onchange=()=>{settings.close();if(!mode)toggle(true);else if(modelReady(h)){viewer.preset('home');geometry(model)}};
-$('views').onclick=e=>{const t=e.target.closest('[data-view]');if(t&&modelReady(h)){if(t.dataset.view==='face'&&$('explode').checked){$('explode').checked=false;geometry(model)}viewer.preset(t.dataset.view)}};
-$('mono').onchange=()=>{settings.close();if(!mode)toggle(true);else if(modelReady(h))geometry(model)};
+button('rotate',()=>{settings.close();window.scrollTo(0,0);if(mode)return turnAround();initialSpin=true;toggle(true)});
+button('toScene',()=>toggle(false));button('to3d',()=>toggle(true));$('explode').onchange=()=>{showStage();if(!mode)toggle(true);else if(modelReady(h)){viewer.preset('home');geometry(model)}};
+$('views').onclick=e=>{const t=e.target.closest('[data-view]');if(t&&modelReady(h)){settings.close();window.scrollTo(0,0);if(t.dataset.view==='face'&&$('explode').checked){$('explode').checked=false;geometry(model)}viewer.preset(t.dataset.view)}};
+$('mono').onchange=()=>{showStage();if(!mode)toggle(true);else if(modelReady(h))geometry(model)};
 button('quickHead',()=>output('head'));button('quickBody',()=>output('body'));
-button('expand',()=>{
- const full=stage.classList.toggle('focus'),b=$('expand');
- b.innerHTML=icon(full?'shrink':'expand');b.title=full?'Свернуть':'Развернуть сцену';b.setAttribute('aria-label',b.title);
- document.body.classList.toggle('full',full);frame();viewer.draw();
-});
-button('editorNav',()=>{if(stage.classList.contains('focus'))$('expand').click();$('controls').scrollTo({top:0,behavior:'smooth'});window.scrollTo(0,0)});
+button('editorNav',()=>window.scrollTo(0,0));
 function zoom(k){if(mode)return viewer.zoom(k);cam.zoom=limit(cam.zoom*k,.56,2.95);frame()}
-button('zoomIn',()=>zoom(1.17));button('zoomOut',()=>zoom(1/1.17));button('recenter',()=>{if(mode)return viewer.preset('home');clearCam();frame()});
-scene.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-limit(e.deltaY,-180,180)*.0017))},{passive:false});
+$('model').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.altKey)e.stopImmediatePropagation()},{capture:true,passive:true});
+$('model').ondblclick=()=>viewer.preset('home');
+function showStage(){settings.close();window.scrollTo(0,0)}
+button('zoomIn',()=>{showStage();zoom(1.17)});button('zoomOut',()=>{showStage();zoom(1/1.17)});button('recenter',()=>{showStage();if(mode)return viewer.preset('home');clearCam();frame()});
+scene.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.altKey)return;e.preventDefault();zoom(Math.exp(-limit(e.deltaY,-180,180)*.0017))},{passive:false});
 const fingers=new Map(),distance=()=>{const [a,b]=fingers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
 scene.onpointerdown=e=>{scene.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
 scene.onpointermove=e=>{
@@ -190,21 +195,6 @@ function choice(parent,k,label,cl,img,fn){
  e.onclick=fn;$(parent).append(e);return e;
 }
 function select(id,key){for(const b of $(id).querySelectorAll('button'))pressed(b,b.dataset.value===String(key))}
-for(const [i,[id,name]]of Object.entries(places).entries()){
- const e=choice('places',id,name,'place',id,()=>pickPanel('background',i));
- const label=document.createElement('span');label.textContent=name;e.append(label);e.dataset.code=codeFor('background',i);
-}
-const ownBg=choice('places','own','Свой фон','place',null,()=>pickPanel('background','own'));
-ownBg.dataset.code=codeFor('background',Object.keys(places).length);
-ownBg.innerHTML='<img alt=""><span>Свой фон</span>';
-heads.slice(0,5).forEach((name,i)=>{
- const b=choice('faces',i,name,'avatar',null,()=>pickPanel('face',i));
- b.dataset.code=codeFor('face',i);
- if(i)b.append(catalogTile(h.pose,i));
-});
-const ownFace=choice('faces','own','Своё лицо','avatar',null,()=>pickPanel('face'));
-ownFace.dataset.code='C6';
-let shownPhoto;
 for(const [key,label]of Object.entries(jobs))$('job').add(new Option(label[0],key));
 for(const [id,list,prop] of [['tints',coats,'tint'],['hats',hats,'hat']]){
  $(id).innerHTML='<span class="lbl">'+(id==='tints'?'Костюм':'Каска')+'</span>';
@@ -212,11 +202,6 @@ for(const [id,list,prop] of [['tints',coats,'tint'],['hats',hats,'hat']]){
  const e=choice(id,i,name,'dot'+(id==='hats'&&i===1?' pale':''),null,()=>set({[prop]:i}));
  e.style.setProperty('--dye',color);e.innerHTML=icon('check');
  });
-}
-// Compact previews open a separate browser, which leaves the scene untouched until Apply.
-function previewRow(id,n){
- const items=Array.from($(id).children),extra=items.findIndex(x=>x.getAttribute('aria-pressed')==='true');
- items.forEach((x,i)=>{x.hidden=(i>=n&&i!==extra)||(i===n-1&&extra>=n)});
 }
 function poseStrip(){
  const type=outfit(h.pose);
@@ -237,39 +222,21 @@ function poseStrip(){
 function display(){
  for(const id of ['name','otherJob','job','height'])if($(id).value!==String(h[id]))$(id).value=h[id];
  $('otherJob').hidden=h.job!=='other';$('outfit').value=outfit(h.pose);
- $('mm').textContent=h.height+' мм';$('heroName').querySelector('h2').textContent=h.name.trim()||'Вахтовик';
- $('jobLabel').textContent=title(h);$('orgLabel').textContent=orgName(h);
- showSelection();
+ $('mm').textContent=h.height+' мм';
+ if(byPose[h.pose])previousStory=h.pose;
  $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
- $('heroName').classList.toggle('longName',h.name.length>11);
  stage.style.backgroundImage=h.background?'url("'+h.background+'")':'url("art/'+h.place+'.webp")';
- if(h.background&&ownBg.firstElementChild.getAttribute('src')!==h.background)ownBg.firstElementChild.src=h.background;
- if(!h.background)ownBg.firstElementChild.removeAttribute('src');
- stage.classList.toggle('light',['camp','diner','pipes','forest','rig','port'].includes(h.place));
  if(!mode)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
- $('heroName').classList.toggle('multi',!!h.group.length&&!mode);
- select('faces',h.photo||h.face>=5?'own':h.face);select('places',h.background?'own':h.place);select('tints',h.tint);select('hats',h.hat);
- if(h.cutout){$('storyName').textContent='Своя модель';select('strip','own')}
- previewRow('strip',4);previewRow('places',4);previewRow('faces',4);
- $('placesCount').textContent=Object.keys(places).length+Number(!!h.background);
- $('faceCount').textContent=5+Number(!!h.photo||h.face>=5);
- $('poseCount').textContent=poseList.length+Number(!!h.cutout);
- const orgs=orgChoices(h);
- $('orgCode').textContent=codeFor('company',orgs.findIndex(o=>o.id===orgKey(h)))+' / '+orgs.length;
- for(const k of ['company','job','outfit']){
-   const text=k==='company'&&h.customCompany?h.customCompany:$(k).selectedOptions[0]?.textContent||'Выбрать';
+ select('tints',h.tint);select('hats',h.hat);
+ for(const k of ['job','outfit']){
+   const text=$(k).selectedOptions[0]?.textContent||'Выбрать';
    const b=$(k+'Picker');b.querySelector('span').textContent=text;b.title=text;
  }
- $('ownInfo').hidden=!h.cutout;
- $('upload').classList.toggle('hasPhoto',!!h.photo);
  $('adjust').hidden=$('photoState').hidden=!h.photo;
  $('photoState').textContent=h.photo?(photoHint(h.photo)||'Портрет обработан на устройстве. Выберите другое лицо, чтобы убрать фото.'):'';
 
- $('upload').querySelector('span').textContent=h.photo?'Заменить фото':'Загрузить своё фото';
- $('upload').title=$('upload').querySelector('span').textContent;
- $('upload').setAttribute('aria-label',$('upload').title);
- poseStrip();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;if(mode)sculpt();else picture();
+ poseStrip();panels.render();if(mode)sculpt();else picture();
 }
 for(const id of ['name','otherJob'])$(id).oninput=e=>set({[id]:e.target.value},id);
 $('detail').onchange=e=>set({detail:e.target.checked});
@@ -282,7 +249,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 button('dice',()=>{if(byPose[h.pose])return chooseStory(pick(stories.filter(s=>s.id!==h.pose)));
  clearCam();const d=role(pick(Object.keys(jobs).filter(k=>k!=='other'&&k!==h.job)));
  set({...d,place:pick(Object.keys(places)),...(h.company?uniform(h.company):{})})});
-button('reset',()=>confirmBox('Начать заново?','Сохранённые герои останутся в библиотеке. Текущие настройки можно будет вернуть кнопкой отмены.','Сбросить',()=>{clearCam();$('explode').checked=$('mono').checked=false;set(initial())}));
+button('reset',()=>confirmBox('Начать заново?','Сохранённые герои останутся в библиотеке. Текущие настройки можно будет вернуть кнопкой отмены.','Сбросить',()=>{clearCam();$('explode').checked=$('mono').checked=false;set({...initial(),place:'north'})}));
 let storageOK=true;
 async function sync(){
  try{saved=(await library()).sort((a,b)=>b.modified-a.modified);storageOK=true}
@@ -300,11 +267,16 @@ async function save(copy=false){
  }catch{tell('Память браузера недоступна. Сохраните файл через «Экспорт».')}
  finally{$('save').disabled=false}
 }
-button('save',()=>{
+function confirmDraft(fn){
+ if(!panels.pending())return fn();
+ dialog('Сначала создать героя?', '<p>В строке «Ваш выбор» есть изменения. Можно собрать нового героя или продолжить с текущим изображением.</p><div class="foot draftFoot"><button id="asIs" class="btn">Оставить текущее</button><button id="useDraft" class="btn primary">Создать и продолжить</button></div>');
+ button('asIs',()=>{close();fn()});button('useDraft',()=>{close();panels.accept();fn()});
+}
+button('save',()=>confirmDraft(()=>{
  if(!h.id||!saved.some(x=>x.id===h.id))return save();
  dialog('Сохранить изменения','<p>Можно обновить героя или оставить обе версии в библиотеке.</p><div class="foot"><button class="btn" id="copySave">Создать копию</button><button class="btn primary" id="replace">Обновить героя</button></div>');
  button('copySave',()=>{close();save(true)});button('replace',()=>{close();save()});
-});
+}));
 function openHero(item){
  clearCam();close();
  const {modified,image,...data}=item;
@@ -414,11 +386,13 @@ function adjust(input,returnTo={}){
      try{await storePortrait(slot,p);stored=true}catch{}
      if(signal.aborted)return;
    }
-   close();set({photo:p,cutout:null});
+   close();
+   if(sample!=null||returnTo.adjust)set({photo:p,cutout:null});
+   else {panels.choose({photo:p,cutout:null,detail:false});if(!Number.isInteger(slot))panels.showRow()}
    if(sample!=null)openSection(['audio','hello','newyear'][sample]);
    else if(Number.isInteger(slot)){
      pickPanel('face',stored?'slot'+slot:undefined);
-     if(!stored)warn('Портрет применён к герою, но сохранить его в рамку не удалось. Проверьте доступ к памяти браузера.');
+     if(!stored)warn('Портрет добавлен в строку выбора. Сохранить его в рамку не удалось. Проверьте доступ к памяти браузера.');
    }
  });
  queue();
@@ -428,20 +402,22 @@ function requestPhoto(options={}){
  if(options.background){$('backFile').click();return}
  photoIntent=options;$('imagefile').click();
 }
-button('adjust',()=>adjust(h.photo));button('upload',()=>requestPhoto());
+button('adjust',()=>adjust(h.photo,{adjust:true}));
 $('backFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  const signal=dialog('Свой фон','<p>Готовим фотографию…</p><progress></progress>');
  try{
    const background=await readBackground(f);if(signal.aborted)return;
-   pickPanel('background','own',{...h,background});
+   pickPanel('background','own',{...panels.current(),background});
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress').remove();$('inner').querySelector('p').textContent='Не удалось открыть снимок.';warn(/[Ѐ-ӿ]/.test(e.message)?e.message:'Попробуйте другую фотографию.')} }
 };
 $('imagefile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addPhoto(f,photoIntent)};
-for(const area of [$('upload'),stage]){
- area.ondragover=e=>{e.preventDefault();$('upload').classList.add('drop')};
- area.ondragleave=()=>$('upload').classList.remove('drop');
- area.ondrop=e=>{e.preventDefault();$('upload').classList.remove('drop');if(e.dataTransfer.files.length)addPhoto(e.dataTransfer.files[0])};
+function bindDrops(){
+ for(const area of [$('upload'),stage]){
+   area.ondragover=e=>{e.preventDefault();$('upload').classList.add('drop')};
+   area.ondragleave=()=>$('upload').classList.remove('drop');
+   area.ondrop=e=>{e.preventDefault();$('upload').classList.remove('drop');if(e.dataTransfer.files.length)addPhoto(e.dataTransfer.files[0])};
+ }
 }
 async function addPhoto(file,returnTo={}){
  const signal=dialog('Обработка фотографии','<p id="photoWait">Ищем черты лица на вашем устройстве…</p><progress></progress><p class="hint">При первом запуске загружается модель распознавания. Фотография остаётся в этом браузере. Используйте снимки с разрешения человека.</p>');
@@ -484,7 +460,7 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Коллекция</h3><p>В каталоге восемь разделов от A до H. Буква обозначает раздел, цифра — номер варианта. Например, D1 открывает сцену с Мишуткой. Нажмите на фигурку, чтобы рассмотреть её в 3D. В верхнем меню можно создать и сохранить интерактивное резюме. Выберите компанию, чтобы применить палитру формы. Оттенки можно поменять вручную. В меню «Конструктор» откройте «Каталог» или выберите раздел рядом с героем. В разделе A можно вписать свою организацию. Для разделов B–H есть кнопки загрузки. Для примеров со звуком можно загрузить портрет. Листайте варианты стрелками, свайпом или кнопкой «Авто» и подтвердите выбор. В разделе «Лицо» под готовыми портретами есть 25 рамок для ваших снимков. В разделе «Модель» можно поставить своё фото для иллюстрации. В 3D останется последняя готовая модель. Дополнительные модели, бригада, профессии и цвета доступны по кнопке с шестерёнкой. Нажмите на медвежонка, чтобы спросить Мишутку или открыть его 3D-фигурку.</p><h3>Лицо и имя</h3><p>Чтобы сменить имя, откройте настройки по кнопке с шестерёнкой. Выберите персонажа или загрузите чёткий портрет одного человека анфас. Локальная модель определит черты лица. В сцене портрет совмещается с выбранной иллюстрацией.</p><h3>Место и бригада</h3><p>Для каждой профессии подобраны модель и фон. Их можно изменить. Сохраните нескольких героев и добавьте коллег кнопкой «Бригада».</p><h3>Печать</h3><p>В режиме 3D можно осмотреть модель и разъём на шее. Иллюстрация и модель строятся отдельно. Модель, атрибуты и лицо в 3D упрощены. Оцените форму в режиме «Без цвета». В сюжете «В обнимку с Мишуткой» герой и медвежонок соединены. Можно скачать и Мишутку отдельно. В разделе «Подставка» введите надписи в нужном регистре и нажмите «Сохранить надписи». Список «Мои надписи» хранится в этом браузере. Скачайте комплект из четырёх STL для пробной печати. Каска, причёска, одежда и корпус стилизованы. Цветной вариант сохраняется в 3MF. В STL останется только геометрия.</p><h3>Где хранятся фото</h3><p>Герои хранятся в этом браузере. После очистки данных сайта они исчезнут. Сохраните копию в формате .vahta через «Экспорт». В файл попадают загруженные изображения и фрагменты портретов участников сцены. Передавайте её только с их согласия.</p>'));
+button('help',()=>dialog('Как собрать героя','<h3>Ваш выбор</h3><p>Под изображением находится строка 0. В ней запоминаются организация, фон, лицо и модель. Нажмите карточку в каталоге, чтобы заменить один вариант. Чтобы рассмотреть образец, нажмите значок разворота на карточке или название раздела. Можно листать стрелками и выбирать кнопкой «Выбрать». Образцы остаются без изменений.</p><h3>Создать</h3><p>Когда все четыре варианта вас устроят, нажмите «Создать». Вверху появится ваш герой. В первом режиме видна иллюстрация, по кнопке с кубиком откроется 3D. Поворачивайте фигурку мышью или пальцем. Двойное нажатие возвращает исходный вид.</p><h3>Свои материалы</h3><p>Стрелка у названия раздела открывает загрузку. В разделе «Лицо» можно сохранить 25 собственных портретов. Снимок в полный рост заменяет всю фигурку на иллюстрации. Для печати остаётся выбранная объёмная модель. Имя героя, цвет одежды, настройки ракурса и масштаб доступны через шестерёнку.</p><h3>Сохранение и печать</h3><p>Откройте меню с тремя полосками. В нём находятся «Сохранить», «Экспорт», «Подставка», открытки и ролики. В «Подставке» задайте надписи и скачайте комплект из четырёх STL для пробной печати. В разделе «Экспорт» доступны и другие форматы, включая цветной 3MF. Изображение и 3D-модель строятся отдельно, детали модели стилизованы.</p><h3>Приватность</h3><p>Герои и фотографии сохраняются в этом браузере. Для переноса скачайте проект .vahta в разделе «Экспорт». В файле могут быть снимки участников сцены. Передавайте их только с согласия участников.</p>'));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -516,7 +492,7 @@ function exportsDialog(){
  }else output(k);
  });
 }
-button('export',exportsDialog);
+button('export',()=>confirmDraft(exportsDialog));
 async function output(k,msg,seconds){
  const s=h,base=(s.name.trim().replace(/[^\p{L}\d_-]+/gu,'-')||'Вахта');
  const signal=dialog('Подготовка файла','<p role="status" id="wait">Готовим файл…</p><progress id="bar" max="1"></progress><div class="foot"><button class="btn" id="cancel">Отмена</button></div>');
@@ -558,61 +534,34 @@ async function output(k,msg,seconds){
 
 
 // Collection navigation. Company presets do not discard a custom portrait.
-for(const [key,[name]] of [...Object.entries(companies),['',['Без компании']]]){
- $('company').add(new Option(name,key));
-}
-function changeCompany(key){
- set({...uniform(key),companyText:''});
- if(outfit(h.pose)!=='winter')tell('Выбрана компания. Палитра формы доступна для зимнего костюма.');
-}
-$('company').onchange=e=>changeCompany(e.target.value);
-function storyChange(story){
+function storyChange(story,source=h){
  const {place,...settings}=storySettings(story);
- const keep=h.job==='other'||!byPose[h.pose]&&!['chef','welder'].includes(h.job)||byPose[h.pose]&&h.job!==byPose[h.pose].job;
- return {...settings,cutout:null,...(keep?{job:h.job}:{})};
+ const keep=source.job==='other'||!byPose[source.pose]&&!['chef','welder'].includes(source.job)||byPose[source.pose]&&source.job!==byPose[source.pose].job;
+ return {...settings,cutout:null,...(keep?{job:source.job}:{})};
 }
 function chooseStory(story){
  clearCam();set(storyChange(story));
 }
-function tile({id,i,label},n){
- const b=choice('strip',id,label,'storyTile',null,()=>pickPanel('pose',i));
- b.dataset.code=codeFor('pose',n);b.append(catalogTile(id));return b;
-}
-function ownCompany(){
- const signal=dialog('Своя организация',`
-  <label class="rowlabel" for="ownOrg">Название организации</label>
-  <input id="ownOrg" type="text" maxlength="42" placeholder="Например, ГСП-Сервис" autocomplete="organization">
-  <p class="hint">Название появится рядом с именем героя и на среднем кольце. Надпись на кольце можно изменить отдельно в разделе «Подставка».</p>
-  <div class="foot"><button class="btn" id="orgBack">К списку</button><button class="btn primary" id="orgApply">Применить</button></div>`);
- const input=$('ownOrg');input.value=h.customCompany||'';input.focus();
- button('orgBack',()=>pickPanel('company'));
- button('orgApply',()=>{
-   const value=input.value.trim().replace(/\s+/gu,' ');
-   if(!value)return warn('Введите название организации.');
-   if(missingGlyph(value))return warn('Для надписи на кольце выберите буквы, цифры и обычные знаки препинания.');
-   close();set({company:'',customCompany:value,companyText:value});
- });
- input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('orgApply').click()},{signal});
-}
 function catalog(){pickPanel('pose')}
-function pickPanel(type,index,hero=h){
- choosePanel({type,index,hero,dialog,warn,close,tell,ownCompany,storyChange,upload:requestPhoto,openCutout:ownPose,
+function pickPanel(type,index,hero){
+ const staged=['company','background','face','pose'].includes(type);
+ hero??=staged?panels.current():h;
+ choosePanel({type,index,hero,dialog,warn,close,tell,storyChange:s=>storyChange(s,hero),upload:requestPhoto,openCutout:ownPose,
    choose(fields){
-     if(type==='pose')clearCam();
+     if(staged){panels.choose(fields);panels.showRow();return}
      set(fields);
-     if(type==='job'&&fields.job==='other'){
-       $('settings').click();$('otherJob').focus();
-     }
+     if(type==='job'&&fields.job==='other'){$('settings').click();$('otherJob').focus()}
    }});
 }
 function ownPose(){
  openCutout({dialog,icon,warn,back:()=>pickPanel('pose'),apply:cutout=>{
-   close();clearCam();toggle(false);set({cutout});
+   close();panels.choose({cutout});panels.showRow();
  }});
 }
 let dialogTicket=0;
 async function openSection(type,index){
  const ticket=++dialogTicket;
+ if(type==='catalog'){$('menuCatalog').click();return}
  if(type==='resume')return openResume({dialog,icon,hero:h});
  if(type==='song')return openSong({dialog,icon,hero:h,upload:index==='upload'});
  if(type==='company'&&index==='upload')return pickPanel('company','upload');
@@ -628,13 +577,10 @@ async function openSection(type,index){
  if(type==='card')return holidayDialog(index);
  if(['face','pose','background','job','outfit','company'].includes(type))return pickPanel(type,index);
  const action=['audio','hello','newyear'].indexOf(type);
- const signal=dialog(type==='catalog'?'Каталог':'Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
+ const signal=dialog('Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
-   if(type==='catalog'){
-     const {openOverview}=await import('./overview.mjs?v=studio7');
-     if(!signal.aborted&&ticket===dialogTicket)openOverview({dialog,icon,hero:h,open:openSection});
-   }else if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio7');
+   if(action>=0){
+     const {openSamples}=await import('./samples.mjs?v=studio8');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -643,62 +589,34 @@ for(const b of document.querySelectorAll('[data-section]')){
  b.setAttribute('aria-haspopup','dialog');b.onclick=()=>openSection(b.dataset.section);
 }
 button('resumeNav',()=>openSection('resume'));
-button('menuCatalog',()=>openSection('catalog'));
-for(const [key,type] of Object.entries({allPlaces:'background',allFaces:'face',allStories:'pose',companyPicker:'company',jobPicker:'job',outfitPicker:'outfit'}))button(key,()=>pickPanel(type));
+for(const [key,type] of Object.entries({jobPicker:'job',outfitPicker:'outfit'}))button(key,()=>pickPanel(type));
 let previousStory='';
-function showSelection(){
- const story=byPose[h.pose];
- if(!$('strip').childElementCount){
-   poseList.forEach(tile);
-   const own=choice('strip','own','Своя модель','storyTile',null,()=>pickPanel('pose','own'));
-   own.dataset.code=codeFor('pose',poseList.length);own.append(new Image());
- }
- const cut=$('strip').lastElementChild.firstChild;
- if(h.cutout&&cut.getAttribute('src')!==h.cutout)cut.src=h.cutout;
- if(!h.cutout)cut.removeAttribute('src');
- if(shownPhoto!==(h.photo||h.face)){
-   shownPhoto=h.photo||h.face;
-   if(h.photo)ownFace.replaceChildren(patch(h.photo));
-   else if(h.face>=5){const face=new Image();face.alt='';face.src='art/person'+h.face+'.webp';ownFace.replaceChildren(face)}
-   else ownFace.replaceChildren();
- }
- select('strip',h.pose);$('storyName').textContent=poses[h.pose];
- if(story)previousStory=story.id;
- $('company').value=h.company||'';
- const original=$('faces').firstElementChild;
- const label=story?'Лицо из сюжета':heads[0];
- original.title=label;original.setAttribute('aria-label',label);
- if(original.dataset.story!==h.pose){
-   original.dataset.story=h.pose;
-   original.replaceChildren(catalogTile(h.pose,0));
- }
-}
 button('catalog',catalog);
 button('simple',()=>{if(byPose[h.pose])set({pose:'cross'});else if(previousStory)chooseStory(byPose[previousStory]);else catalog()});
 // The mascot is an independent solid, so that it can be printed at a different size.
 let bearMesh,bearSize=65;
 button('mascot',assistant);
 button('holiday',()=>holidayDialog(0));
-holidayTiles($('cardsRow'),holidayDialog);
-mountPanels(openSection);
+
 function holidayDialog(index=0,wish){openHoliday({dialog,download,icon,warn,png,index,wish,hero:h,thumb})}
+function stageFromGuide(fields){panels.choose(fields);panels.showRow()}
 function assistant(){
  openGuide({dialog,close,getHero:()=>h,run(action,value){
    if(action==='faces'||action==='places'){
-     if(stage.classList.contains('focus'))$('expand').click();
+
      return pickPanel(action==='faces'?'face':'background');
    }
-   if(action==='story'&&Object.hasOwn(byPose,value))return chooseStory(byPose[value]);
-   if(action==='place'&&Object.hasOwn(places,value))return set({place:value});
+   if(action==='story'&&Object.hasOwn(byPose,value))return stageFromGuide(storyChange(byPose[value],panels.current()));
+   if(action==='place'&&Object.hasOwn(places,value))return stageFromGuide({place:value,background:null});
    if(action==='describe'&&typeof value==='string'){
      const d=describe(value);
      if(!Object.keys(d).length){$('brief').click();$('prompt').value=value;return}
      if(d.company&&d.company!==h.company)d.companyText='';
      toggle(false);clearCam();set(d);return;
    }
-   const acts={...extraTools,resume:()=>openSection('resume'),song:()=>openSection('song'),stand:standDialog,bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
-    settings:()=>$('settings').click(),export:exportsDialog,shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
-    spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>output('project')};
+   const acts={...extraTools,resume:()=>openSection('resume'),song:()=>openSection('song'),stand:()=>confirmDraft(standDialog),bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
+    settings:()=>$('settings').click(),export:()=>confirmDraft(exportsDialog),shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
+    spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>confirmDraft(()=>output('project'))};
    if(Object.hasOwn(acts,action))return acts[action]();
  }});
 }
@@ -772,8 +690,28 @@ function standDialog(){
 
 const extraTools=mountStudio({dialog,modal,icon,close,tell,warn,download,getHero:()=>h,
   applyName:(name,job)=>set(job?{name,job:'other',otherJob:job}:{name}),companies:()=>pickPanel('company'),models:()=>pickPanel('pose'),
-  map:()=>openMap({hero:h,dialog,warn,close,choose:fields=>set(fields),tell}),
+  map:()=>openMap({hero:panels.current(),dialog,warn,close,choose:stageFromGuide,tell}),
   village:()=>openVillage({dialog,modal,icon,tell}),guide:assistant,
   saveHero:()=>save(),shelf:()=>shelf(),render:()=>{frame();viewer.draw()}
 });
-sync();display();
+const panels=mountPanels({
+ getHero:()=>({...h,canUndo:undo.length>0,canRedo:redo.length>0}),openSection,storyChange,tell,
+ apply(fields){
+   clearCam();justCreated=true;const changed=Object.keys(fields).length>0;
+   if(mode){if(panels.current().cutout||fields.cutout)toggle(false);else viewer.preset('home')}
+   if(changed)set({...fields,id:''});
+   else if(mode){viewer.preset('home');sculpt();panels.render()}else{picture();panels.render()}
+ }
+});
+function restoreChoices(record){
+ if(!record||!Object.hasOwn(poses,record.pose)||!Object.hasOwn(places,record.place)||!Object.hasOwn(jobs,record.job)||!Number.isInteger(record.face)||record.face<0||record.face>=5||!Number.isInteger(record.tint)||!Number.isInteger(record.hat)||!coats[record.tint]||!hats[record.hat]||typeof record.company!=='string')return null;
+ const {company,place,face,pose,tint,hat,job}=record;
+ if(company&&!Object.hasOwn(companies,company)&&!/^branch[0-9]+$/.test(company))return null;
+ const org=fieldsForOrg(initial(),company);
+ if(!org)return null;
+ return {...org,place,face,pose,tint,hat,job};
+}
+const remembered=panels.restore();
+Object.assign(h,restoreChoices(remembered?.shown)||{});
+panels.hydrate(remembered,restoreChoices);
+bindDrops();sync();display();

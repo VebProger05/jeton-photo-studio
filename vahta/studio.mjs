@@ -1,49 +1,42 @@
+import {storyTile} from './story-art.mjs?v=studio8';
 const $=id=>document.getElementById(id);
 const safeRead=k=>{try{return localStorage.getItem('vahta.studio.'+k)}catch{return null}};
 const saveLocal=(k,v)=>{try{localStorage.setItem('vahta.studio.'+k,v);return true}catch{return false}};
 
 export function mountStudio(ctx){
  const {dialog,modal,close,icon,tell,warn,download,shelf,applyName,map,village,guide,companies,models,render}=ctx;
- const menu=$('toolsList'),button=$('constructorBtn');
- function showMenu(open){
+ const menu=$('toolsList'),button=$('layout'),mobile=matchMedia('(max-width: 760px)');
+ function showMenu(open,remember=false){
    menu.hidden=!open;
+   if(open&&mobile.matches){
+     $('navScroll').scrollTop=0;
+     $('toast').hidden=true;
+   }
+   $('shade').hidden=!open||!mobile.matches;
    button.setAttribute('aria-expanded',String(open));
+   document.body.classList.toggle('withMenu',open);
+   if(remember&&!mobile.matches)saveLocal('menu',open?'open':'closed');
  }
- button.onclick=()=>showMenu(menu.hidden);
- button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();showMenu(true);menu.firstElementChild.focus()}};
+ const adapt=()=>showMenu(!mobile.matches&&safeRead('menu')!=='closed');
+ adapt();mobile.addEventListener('change',adapt);
+ button.onclick=()=>showMenu(menu.hidden,true);
+ button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();showMenu(true);$('editorNav').focus()}};
+ $('shade').onclick=()=>showMenu(false);
+ menu.addEventListener('click',e=>{if(mobile.matches&&e.target.closest('button'))showMenu(false)},true);
  menu.onkeydown=e=>{
-   const buttons=[...menu.querySelectorAll('button')],n=buttons.indexOf(document.activeElement);
+   const buttons=[...menu.querySelectorAll('button:not([disabled])')],n=buttons.indexOf(document.activeElement);
    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
      buttons[(n+buttons.length+(e.key==='ArrowUp'?-1:1))%buttons.length].focus();e.preventDefault();
    }
  };
  document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!menu.hidden){showMenu(false);button.focus();e.preventDefault()}
+   if(e.key==='Escape'&&!menu.hidden&&!document.querySelector('dialog[open]')){
+     showMenu(false,true);button.focus();e.preventDefault();
+   }
  });
- document.addEventListener('click',e=>{
-   if(!menu.hidden&&!button.contains(e.target)){
-     if(menu.contains(e.target))button.focus({preventScroll:true});
-     showMenu(false);
-   }
- },true);
- document.addEventListener('focusin',e=>{if(!e.target.closest('.vsMenu'))showMenu(false)});
- function compact(stacked,scroll){
-   document.body.classList.toggle('stacked',stacked);
-   for(const id of ['layout','stackLayout']){
-     const b=$(id);
-     b.setAttribute('aria-pressed',String(stacked));
-     b.setAttribute('title',stacked?'Модель рядом с каталогом':'Модель над каталогом');
-     b.setAttribute('aria-label',b.title);
-   }
-   if(scroll){
-     $('controls').scrollTop=0;
-     window.scrollTo({top:0,behavior:'instant'});
-     saveLocal('stack',stacked?'1':'0');
-     requestAnimationFrame(render);
-   }
- }
- compact(safeRead('stack')==='1');
- $('layout').onclick=$('stackLayout').onclick=()=>compact(!document.body.classList.contains('stacked'),true);
+ document.addEventListener('focusin',e=>{
+   if(mobile.matches&&!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))showMenu(false)
+ });
  let profile=null;
  try{
    const p=JSON.parse(safeRead('profile'));
@@ -51,13 +44,14 @@ export function mountStudio(ctx){
  }catch{}
  function userLabel(){
    $('register').querySelector('span').textContent=profile?.name||'Регистрация';
+   $('register').setAttribute('aria-label',profile?'Мой профиль':'Регистрация');
    $('register').title=profile?'Мой профиль':'Регистрация на этом устройстве';
  }
  userLabel();
  function registration(){
    dialog(profile?'Мой профиль':'Регистрация на устройстве',`
     <form class="vsProfile">
-     <p>Профиль хранится в этом браузере. Имя можно перенести на иллюстрацию. Пароль и электронная почта не нужны.</p>
+     <p>Профиль хранится в этом браузере. Имя можно перенести на подставку героя. Пароль и электронная почта не нужны.</p>
      <label>Имя или псевдоним<input name="nick" required maxlength="20" autocomplete="nickname" placeholder="Как к вам обращаться?"></label>
      <label>Профессия или должность<input name="job" maxlength="42" placeholder="Например, мастер участка"></label>
      <label class="tick"><input type="checkbox" name="apply" checked> Использовать имя в конструкторе</label>
@@ -107,6 +101,7 @@ export function mountStudio(ctx){
      </div>
     </section>`,true);
    const box=modal.querySelector('.vsInvite');
+   storyTile(24).then(img=>{if(!signal.aborted)box.querySelector('.vsHug').src=img.toDataURL('image/webp',.94)}).catch(()=>{});
    let step=0,timer=0;
    function show(i){
      step=(i+slides.length)%slides.length;
@@ -134,7 +129,7 @@ export function mountStudio(ctx){
    show(0);auto(!matchMedia('(prefers-reduced-motion: reduce)').matches);
  }
  for(const [id,fn] of Object.entries({invite,register:registration,tokenNav:tokens,figureNav:models,
-  libraryNav:library,openDirectory:companies,openMap:map,mapNav:map,villageNav:village,openVillage:village,tourHelp:()=>$('help').click()})){
+  libraryNav:library,openDirectory:companies,mapNav:map,villageNav:village,tourHelp:()=>$('help').click()})){
    $(id).onclick=fn;
  }
  return {library,map,village,companies,registration,tokens};

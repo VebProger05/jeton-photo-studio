@@ -1,11 +1,12 @@
-import {openOrgs} from './orgs.mjs?v=studio7';
-import {icon} from './icons.mjs?v=studio7';
+import {openOrgs} from './orgs.mjs?v=studio8';
+import {icon} from './icons.mjs?v=studio8';
 import {stories,byPose,categories,uniform} from './catalog.mjs?v=studio7';
-import {places,poses,heads,jobs,role} from './data.mjs?v=studio7';
-import {surface,thumb,patch} from './art.mjs?v=studio7';
-import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio7';
-import {sectionLetter,codeFor} from './collection.mjs?v=studio7';
-import {arrange,preload} from './souvenir.mjs?v=studio7';
+import {places,poses,heads,jobs,role,initial} from './data.mjs?v=studio7';
+import {surface,actor,get,getBackground,patch} from './art.mjs?v=studio8';
+import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio8';
+import {sectionLetter,codeFor} from './collection.mjs?v=studio8';
+import {storyPortrait} from './story-art.mjs?v=studio8';
+import {arrange,preload} from './souvenir.mjs?v=studio8';
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt)e.textContent=txt;return e};
 const key=s=>s.toLowerCase().replaceAll('ё','е').trim();
@@ -13,6 +14,7 @@ const id=s=>document.getElementById(s);
 const slotCount=25,portraitDB='vahta-portraits-1';
 const examples=['cross','hips','hello','tablet','hammer','weld','cook'];
 const titleByType={face:'Лицо',pose:'Модель',background:'Фон',job:'Профессия',company:'Организация',outfit:'Экипировка'};
+const enterIcon='<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5v7q0 2-2 2H3m5-5-5 5 5 5"/></svg>';
 const useLabel={face:'Выбрать лицо',pose:'Выбрать модель',background:'Выбрать фон',job:'Выбрать профессию',company:'Выбрать организацию',outfit:'Выбрать форму'};
 let db;
 async function portraits(method='getAll',arg){
@@ -54,20 +56,21 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
  const signal=dialog((letter?letter+' · ':'')+titleByType[type],`
  <div class="vPick" data-kind="${type}">
    <div class="vSide">
-    <div class="vImage"><canvas width="560" height="610" id="vScene" aria-label="Пример с выбранным вариантом"></canvas>
-     <div class="vBadge">Эскиз</div><div id="vError" role="status" hidden></div>
+    <div class="vImage"><canvas width="560" height="610" id="vScene" aria-label="Предпросмотр"></canvas>
+     <div id="vError" role="status" hidden></div>
      <button class="vPrev" id="vPrev" aria-label="Предыдущий вариант">${icon('down')}</button>
      <button class="vNext" id="vNext" aria-label="Следующий вариант">${icon('down')}</button>
     </div>
-    <div class="vCaption"><strong id="vTitle" aria-live="polite"></strong><span id="vNumber"></span>
+    <div class="vCaption">
+      <div class="vDetails"><strong id="vTitle" aria-live="polite"></strong><span id="vNumber"></span></div>
       <button class="vPlay" id="vPlay" aria-label="Слайд-шоу" title="Слайд-шоу" aria-pressed="false"></button>
+      ${canUpload?`<button class="btn pickUpload" id="vUpload" title="${isFace?'Загрузить своё фото':isPose?'Загрузить свою модель':'Загрузить свой фон'}">${icon('upload')}Загрузить</button>`:''}
+      <button id="vApply" class="btn primary" aria-label="${useLabel[type]}" title="${useLabel[type]}">${enterIcon}Выбрать</button>
     </div>
-    <button id="vApply" class="btn primary">${icon('check')}${useLabel[type]}</button>
-    ${canUpload?`<button class="btn pickUpload" id="vUpload">${icon('upload')}${isFace?'Загрузить своё фото':isPose?'Загрузить свою модель':'Загрузить свой фон'}</button>`:''}
    </div>
    <div class="vOptions">
-    ${isPose?`<input type="search" id="storySearch" aria-label="Найти модель или сюжет" placeholder="Модель, сюжет или профессия">
-      <div class="vChips" id="vChips" role="group" aria-label="Темы"></div>`:''}
+    ${isPose?`<div class="vFilters"><input type="search" id="storySearch" aria-label="Найти модель или сюжет" placeholder="Поиск модели">
+      <div class="vChips" id="vChips" role="group" aria-label="Темы"></div></div>`:''}
     ${isFace?'<p class="vLabel">Готовые лица</p>':''}
     <div class="vTiles" id="vTiles" role="group" aria-label="Варианты"></div>
     <p id="vNone" class="hint" hidden>Совпадений нет. Выберите другую тему или измените запрос.</p>
@@ -82,7 +85,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
  </div>`,true);
  const root=id('modal');root.classList.add('isChoice');
  const view=id('vScene'),grid=id('vTiles'),apply=id('vApply'),play=id('vPlay'),map=new Map();
- const choices=[];let current,serial=0,interval=0,category=0,alive=true,files=[],selectedSlot=-1;
+ const choices=[];let repaint,indicator,current,serial=0,interval=0,category=0,alive=true,files=[],selectedSlot=-1;
  const spin=mountSpin({view,type,signal,hero,pause:()=>togglePlay(false)});
  const add=(k,label,fields,src,extra={})=>choices.push({k,label,fields,src,code:letter?codeFor(type,choices.length):'',...extra});
  switch(type){
@@ -147,19 +150,26 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    play.innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">'+
      (on?'<rect x="3" y="3" width="10" height="10" rx="1.5"/>':'<path d="M3.5 1.5 14 8 3.5 14.5Z"/>')+'</svg>'+(on?'Стоп':'Авто');
    play.title=on?'Остановить слайд-шоу':'Слайд-шоу';
+   play.setAttribute('aria-label',play.title);
  }
- signal.addEventListener('abort',()=>{alive=false;clearInterval(interval);root.classList.remove('isChoice')},{once:true});
+ const resize=new ResizeObserver(()=>repaint?.());
+ resize.observe(view);
+ signal.addEventListener('abort',()=>{
+   alive=false;clearInterval(interval);clearTimeout(indicator);
+   resize.disconnect();root.classList.remove('isChoice');
+ },{once:true});
  async function focus(o,manual=false,scroll=false){
    if(!alive)return;
    if(manual)togglePlay(false);
-   const task=++serial;
+   const unchanged=current===o&&o;
    current=o;selectedSlot=o?.slot??-1;
    for(const [item,btn] of map)btn.setAttribute('aria-pressed',item===o);
    if(scroll&&o){
      const elem=map.get(o),box=grid.parentElement;
      if(elem&&box.scrollHeight>box.clientHeight+2){
        const rr=elem.getBoundingClientRect(),r=box.getBoundingClientRect();
-       if(rr.bottom>r.bottom||rr.top<r.top)box.scrollTop+=rr.top-r.top-(r.height-rr.height)/2;
+       if(elem.offsetTop===grid.firstElementChild?.offsetTop&&elem.parentElement===grid)box.scrollTop=0;
+       else if(rr.bottom>r.bottom||rr.top<r.top)box.scrollTop+=rr.top-r.top-(r.height-rr.height)/2;
      }
    }
    updateNum();id('vTitle').textContent=o?.label||'Ничего не найдено';
@@ -168,30 +178,56 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
      id('vRemove').textContent='Удалить';
      id('vRemove').removeAttribute('data-confirm');
    }
-   if(!o){spin(null);view.style.opacity='.24';id('vError').hidden=true;return}
-   const scene={...hero,...o.fields,group:[]};spin(scene);
+   if(unchanged&&id('vError').hidden)return;
+   const task=++serial,err=id('vError');
+   repaint=null;clearTimeout(indicator);err.hidden=true;
+   view.setAttribute('aria-busy',String(!!o));
+   if(!o){spin(null);view.getContext('2d').clearRect(0,0,view.width,view.height);return}
+   indicator=setTimeout(()=>{err.textContent='Загрузка…';err.hidden=false},350);
+   // The catalog contains immutable examples. Only the explicit selection
+   // below passes the requested fields back to the user's separate draft.
+   const scene=isPose&&!o.fields.cutout
+     ?{...initial(),pose:o.fields.pose,place:o.story?.place||(o.fields.pose==='cook'?'diner':'north')}
+     :{...hero,...o.fields,group:[]};
+   spin(scene);
    if(isPose||isFace){
      const note=id('vNote');note.hidden=!hero.cutout||!!scene.cutout;
      note.textContent='Новая модель или лицо вернут фигурку вместо загруженного силуэта.';
    }
-   const err=id('vError');err.hidden=true;
-   view.style.opacity='.78';
    try{
-     if(isFace){
-       const src=await thumb(scene),img=new Image();img.src=src;await img.decode();
-       if(task!==serial||!alive)return;
-       const g=view.getContext('2d');g.drawImage(img,0,0,view.width,view.height);
-     }else{
-       const data=await preload(scene);
-       if(task!==serial||!alive)return;
-       const width=Math.round(view.height*view.clientWidth/Math.max(1,view.clientHeight));
-       view.width=Math.max(260,Math.min(1100,width));
-       arrange(view,data,{top:54,bottom:53,zoom:isBg ? .72 : 1});
-     }
-     view.style.opacity='1';
+     // No WebP round-trip or mesh build is required to browse the catalog.
+     const storyFace=isFace&&!scene.photo&&!scene.face&&byPose[scene.pose];
+     const src=isBg?await getBackground(scene):isFace
+       ?(storyFace?await actor(scene):scene.photo?patch(scene.photo):await get('person'+scene.face))
+       :await preload(scene);
+     if(task!==serial||!alive)return;
+     repaint=()=>{
+       const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
+       const ratio=Math.min(2,Math.max(1.4,devicePixelRatio||1),Math.sqrt(1200000/(w*h)));
+       view.width=Math.round(w*ratio);view.height=Math.round(h*ratio);
+       const W=view.width,H=view.height,g=view.getContext('2d');
+       g.imageSmoothingQuality='high';
+       if(isFace){
+         if(storyFace){
+           const [x,t,width]=storyPortrait(scene.pose,src),scale=H/(width*1.72);
+           g.drawImage(src,W/2-x*scale,H*.04-t*scale,src.width*scale,src.height*scale);
+         }else{
+           const size=Math.min(H*.94,W*.82);
+           g.drawImage(src,(W-size)/2,(H-size)/2,size,size);
+         }
+       }else if(isBg){
+         // Keep custom backgrounds uncropped so the complete photo is visible.
+         const fit=scene.background?Math.min:Math.max,k=fit(W/src.width,H/src.height);
+         g.drawImage(src,(W-src.width*k)/2,(H-src.height*k)/2,src.width*k,src.height*k);
+       }else arrange(view,src,{top:H*.045,bottom:H*.055});
+     };
+     repaint();err.hidden=true;
    }catch{
      if(task!==serial||!alive)return;
-     view.style.opacity='0';err.textContent='Не удалось загрузить пример. Выберите другой вариант.';err.hidden=false;
+     view.getContext('2d').clearRect(0,0,view.width,view.height);
+     err.textContent='Не удалось загрузить пример. Выберите другой вариант.';err.hidden=false;
+   }finally{
+     if(alive&&task===serial){clearTimeout(indicator);view.setAttribute('aria-busy','false')}
    }
  }
  function step(delta,manual=true){
@@ -216,6 +252,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
      const q=key(input.value);
      choices.forEach(o=>map.get(o).hidden=!!(category&&o.category!==category)||!key(o.code+' '+o.label+' '+(o.story?jobs[o.story.job][0]:'')).includes(q));
      Array.from(filters.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===category));
+     grid.parentElement.scrollTop=0;
      const results=available();
      id('vNone').hidden=!!results.length;
      focus(results.includes(current)?current:results[0]);
@@ -227,7 +264,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    input.oninput=()=>filter(category);
  }
  if(isFace){
-   view.height=view.width=296;
+
    const destination=id('vSlots');
    function drawSlots(){
      const data=new Map(files.map(x=>[x.slot,x]));

@@ -1,6 +1,6 @@
 // «Мишутка» — independent one-piece miniature. Z-up, flat footprint at Z=0.
 // Pigment IDs are retained across all unions, including the face and paw pads.
-import {mPath,mRadius} from './mishutka.mjs?v=studio7';
+import {emblemRings} from './mishutka.mjs?v=studio8';
 import {inkId} from '../workwear.mjs?v=studio7';
 
 // In the paired pose, pass the individual coloured solids to the same union
@@ -203,11 +203,9 @@ export function bear(lib,mount=null) {
   for(const k of [-1,0,1])oval('orange',k*5.52,-.03,79.71,1.44,14.37-abs(k)*.78,9.72-abs(k)*.77,48);
 
 
-  // Cut the rounded stroke from an offset dome so that even the upper
-  // ends follow the hard hat. It is embedded in the shell and survives STL.
-  const pen=CS.circle(mRadius,24);
-  const runs=mPath.slice(1).map((p,i)=>CS.hull([pen.translate(mPath[i]),pen.translate(p)]));
-  const mask=CS.union(runs).simplify(.015).extrude(12).rotate([90,0,0]).translate([0,-7.2,79.48]);
+  // Wrap each of the three solid sections around the dome. Bury the
+  // back faces inside the helmet so the print stays in one piece.
+  const mask=new CS(emblemRings(9.4), "EvenOdd").extrude(12).rotate([90,0,0]).translate([0,-7.2,79.48]);
   add('cubMark',dome.translate([0,-.94,0]).intersect(mask));
 
   if(mount)return;

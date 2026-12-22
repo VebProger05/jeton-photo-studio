@@ -1,4 +1,11 @@
 const paths={
+ menu:'M3 5h18M3 12h18M3 19h18',columns:'M3 4h7v16H3zM14 4h7v16h-7z',rows:'M3 4h18v6H3zM3 14h18v6H3z',
+ card:'M2 5h20v14H2zM2 5l10 8L22 5M2 19l7-8m13 8-7-8',
+ video:'M4 5h11v14H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM15 10l7-4v12l-7-4',
+ music:'M9 18V5l12-3v13M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M21 15a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M9 9l12-3',
+ tag:'M3 3h9l10 10-9 9L3 12ZM9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+ enter:'M21 5v9H3m6-6-6 6 6 6',
+
   stack:'M4 4h16v6H4ZM4 14h7v6H4ZM15 14v5m-2-2 2 2 2-2',
   map:'m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15',
   tent:'M2 20h20M4 20l8-15 8 15M10 2l3 5m1-5-3 5M9 20l3-6 3 6',
@@ -37,7 +44,7 @@ const paths={
   movie:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7 3v18m10-18v18M3 8h4m-4 4h4m-4 4h4m10-8h4m-4 4h4m-4 4h4',
   folder:'M2 5h7l2 2h11l-2 13H4zM3 11h18',
   lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0v3m-5 4v3',
-  upload:'M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M12 15V3M7 8l5-5 5 5'
+  upload:'M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M12 3v12M7 10l5 5 5-5'
 };
 export const icon=k=>'<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+(paths[k]||paths.file)+'"/></svg>';
 export const icons=()=>document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i));

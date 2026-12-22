@@ -1,4 +1,4 @@
-import {engine,sculpt} from '../sculpt.mjs?v=studio7';
+import {engine,sculpt} from '../sculpt.mjs?v=studio8';
 import {split,options} from './parts.mjs?v=studio7';
 async function json(url){
  const r=await fetch(new URL(url,import.meta.url));
@@ -8,7 +8,7 @@ async function json(url){
 self.onmessage=async ({data:{h,photo}})=>{
  try{
  if(h.pose==='bear'){
-   const [{bear},lib]=await Promise.all([import('./bear.mjs?v=studio7'),engine()]);
+   const [{bear},lib]=await Promise.all([import('./bear.mjs?v=studio8'),engine()]);
    const full=bear(lib);
    self.postMessage({full},[full.vertices.buffer,full.triangles.buffer]);return;
  }

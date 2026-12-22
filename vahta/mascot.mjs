@@ -1,4 +1,4 @@
-import {mStroke,mRadius} from './mishutka.mjs?v=studio7';
+import {mEmblem} from './mishutka.mjs?v=studio8';
 // Мишутка is drawn here in articulated layers. His gaze and the tip of the
 // muzzle travel further than his ears as the head turns toward the pointer.
 let nextId=0;
@@ -112,7 +112,7 @@ export function mountMascot(button){
           <path d="M135 72Q135 28 154 19Q162 12 176 14Q195 15 200 22Q215 34 215 72" fill="url(#cap)" stroke="#eb5505" stroke-width="3"/>
           <path d="M142 68Q145 9 173 16M108 80Q107 54 127 38M220 31Q235 45 237 71" stroke="#ffce7a" fill="none" stroke-width="3.5"/>
           <path d="M157 25Q176 18 194 25" stroke="#ffc25f" stroke-width="5" fill="none" opacity=".58"/>
-          <path d="${mStroke}" transform="translate(176 48) scale(5.3)" stroke="#0c2857" stroke-width="${2*mRadius}" fill="none"/>
+          <path d="${mEmblem}" transform="translate(176 47.5) scale(.183)" fill="#14161d"/>
           <path d="M81 109C72 95 95 73 172 72C242 72 272 89 269 109C242 78 113 77 81 109Z" fill="url(#lip)" stroke="#e85909" stroke-width="1.6"/>
           <path d="M88 92Q121 68 203 76" stroke="#ffda89" stroke-width="3" fill="none"/>
         </g>
@@ -138,8 +138,8 @@ export function mountMascot(button){
   if(button.id==='mascot'){
     const tag=document.createElement('span');
     tag.className='bearCaption';
-    tag.innerHTML='<strong>Мишутка</strong>Спроси меня,<br>если сможешь…';
-    button.title='Мишутка — спроси меня, если сможешь…';
+    tag.innerHTML='<strong>Я — Мишка<br>на Севере!</strong>Спроси меня,<br>если хочешь…';
+    button.title='Я — Мишка на Севере! Спроси меня, если хочешь…';
     button.setAttribute('aria-label',button.title);
     button.prepend(tag);
   }

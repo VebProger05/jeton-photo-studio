@@ -68,89 +68,113 @@
  #controls .vExamples button{font-size:.8rem}
  #controls .vExamples small{font-size:.66rem}
 }
-/* All previews are local drafts until the explicit selection. */
-#modal.isChoice{width:min(998px,calc(100% - 24px))}
-#modal.isChoice .dialogHead{padding-block:14px}
-.vPick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:25px;align-items:start}
-.vPick .vSide,.vPick .vOptions{min-width:0}
-.vPick .vSide{position:sticky;top:80px}
-.vPick .vImage{position:relative;border-radius:16px;isolation:isolate;background:#e3ebf4;overflow:hidden}
-.vPick #vScene{width:100%;height:clamp(272px,54vh,498px);display:block;object-fit:contain;background:#182c46;touch-action:pan-y;transition:opacity .2s}
-.vPick[data-kind=face] #vScene{height:auto;aspect-ratio:1;max-height:54vh;object-fit:contain;background:#173250}
-.vPick .vBadge{position:absolute;top:14px;left:15px;color:#fff;background:#112642a8;backdrop-filter:blur(6px);border:1px solid #ffffff35;font-weight:660;font-size:.75rem;border-radius:20px;padding:5px 11px}
-.vPick #vError{position:absolute;inset:34% 22%;color:#142339;z-index:2}
-.vPick .vPrev,.vPick .vNext{height:40px;width:40px;position:absolute;left:12px;top:calc(50% - 20px);border-radius:50%;background:#fffc;box-shadow:0 2px 13px #143b5c29;backdrop-filter:blur(7px);color:var(--night)}
-.vPick .vNext{left:auto;right:12px}
-.vPick .vPrev:hover,.vPick .vNext:hover{background:white}
-.vPick .vPrev .ico{transform:rotate(90deg)}.vPick .vNext .ico{transform:rotate(-90deg)}
-.vCaption{display:flex;gap:10px;align-items:center;margin:12px 0;line-height:1.24}
-.vCaption #vTitle{font-weight:780;letter-spacing:-.035em;overflow-wrap:anywhere}
-.vCaption #vNumber,.vOwn span{margin-left:auto;font-size:.82rem;color:var(--faded);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.vCaption .vPlay{background:var(--snow);gap:6px;font-size:.83rem;min-height:35px;border-radius:9px;padding:5px 12px;color:#41566e}
-.vCaption .vPlay[aria-pressed=true]{background:var(--night);color:white}
-.vPick #vApply,.vPick #vUpload{width:100%}
-.vPick #vUpload{margin-top:8px}
-#modal .pickUpload{color:#374c66;background:white;border:1px solid #d8dfe7;border-radius:10px;gap:7px;font-size:.86rem;min-height:40px;padding:7px 12px}
-#modal .pickUpload .ico{color:#bd480c;width:17px;height:17px}
-#modal .pickUpload:hover:enabled,#modal .pickUpload[aria-pressed=true]{background:#fff7f0;border-color:#f6c7af;color:#a13b09}
-.vPick .vOptions{max-height:min(calc(54vh + 105px),605px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 7px 4px 2px}
-.vPick .vTiles,.vPick #vSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.vPick .vThumb,.vPick .vBlank{min-width:0;position:relative;display:flex;justify-content:start;white-space:normal;border-radius:12px;background:#f0f4f9;border:2px solid transparent;padding:12px;gap:9px;font-size:.87rem;line-height:1.23;letter-spacing:-.02em;min-height:46px;text-align:left}
-.vPick .vThumb:hover{background:#e5edf7}
-.vPick .vThumb[aria-pressed=true]{border-color:var(--orange);background:#fff0e6}
-.vPick .vSwatch{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0001}
-.vPick .vThumb .ico{width:17px;height:17px;color:#657b96}
-.vPick[data-kind=background] .vThumb{overflow:hidden;padding:0;aspect-ratio:1.78;align-items:end;isolation:isolate;border:0;background:#234}
+/* One preview above a scrollable grid, with the selection kept in view. */
+#modal.isChoice{
+ --pick-blue:#146abd;--pick-border:#d4deea;--pick-gutter:clamp(10px,1.5vw,18px);
+ width:min(782px,calc(100% - 20px),max(614px,92dvh));
+ max-height:96dvh;border-radius:7px;scrollbar-width:thin;color:#172e48;
+ font-family:"Segoe UI",Arial,sans-serif;letter-spacing:0
+}
+#modal.isChoice::backdrop{background:#0c223b85;backdrop-filter:none}
+#modal.isChoice .dialogHead{padding:6px 9px 6px var(--pick-gutter)}
+#modal.isChoice .dialogHead h2{font-size:1.12rem;font-weight:650;letter-spacing:0}
+#modal.isChoice #inner{padding:0 var(--pick-gutter) 12px}
+#modal.isChoice button{border-radius:5px;font-weight:550}
+.vPick{display:flex;flex-direction:column;max-height:calc(96dvh - 65px);gap:0}
+.vPick .vSide{flex:none}
+.vPick[data-kind=pose]{height:calc(96dvh - 65px)}
+.vPick .vImage{position:relative;isolation:isolate;overflow:hidden;border-radius:5px;background:radial-gradient(ellipse at 50% 58%,#f9fcff,#e3eef8 64%,#cfdeed)}
+.vPick #vScene{width:100%;height:clamp(136px,44dvh,462px);display:block;object-fit:contain;touch-action:pan-y}
+.vPick #vError{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 14px;background:white;border-radius:4px;color:#253853;z-index:2;text-align:center}
+.vPick .vPrev,.vPick .vNext{width:36px;height:40px;position:absolute;top:calc(50% - 20px);left:10px;background:#fffffff0;border:1px solid #fff;box-shadow:0 1px 6px #143b5c1f;color:#152d46}
+.vPick .vNext{left:auto;right:10px}
+.vPick .vPrev:hover,.vPick .vNext:hover{color:var(--pick-blue);background:white}
+.vPick .vPrev .ico{transform:rotate(90deg)}
+.vPick .vNext .ico{transform:rotate(-90deg)}
+.vPick .vCaption,.vPick .vDetails{display:flex;gap:8px;align-items:center;line-height:1.25}
+.vPick .vCaption{padding-block:10px}
+.vPick .vDetails{min-width:0;flex:1;gap:12px}
+.vPick #vTitle{font-size:1rem;font-weight:650;overflow-wrap:anywhere}
+.vPick #vNumber,.vPick .vOwn span{font-size:.81rem;color:#506580;white-space:nowrap;font-variant-numeric:tabular-nums}
+#modal.isChoice .vCaption button{flex:none;gap:7px;min-height:35px;padding:6px 12px;font-size:.9rem;background:white;color:#254560;border:1px solid var(--pick-border);box-shadow:none}
+#modal.isChoice .vCaption button:hover:enabled{color:#145da4;background:#f1f7fd;border-color:#b0c9e3}
+#modal.isChoice .vCaption .ico{width:17px;height:17px}
+#modal.isChoice .vCaption .vPlay[aria-pressed=true]{color:#146abd;background:#edf6fe;border-color:#b0c9e3}
+#modal.isChoice #vApply{color:white;border-color:var(--pick-blue);background:var(--pick-blue)}
+#modal.isChoice #vApply:hover:enabled{background:#0a5399;border-color:#0a5399}
+.vPick .vOptions{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b3c6d8 transparent;padding:2px 4px 4px 2px}
+.vPick .vTiles,.vPick #vSlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.vPick .vThumb,.vPick .vBlank{
+ min-width:0;position:relative;white-space:normal;background:#eef3f8;
+ border:1px solid #dde6f0;padding:10px 9px;gap:7px;font-size:.89rem;line-height:1.21;
+ min-height:44px;text-align:left;overflow-wrap:anywhere
+}
+.vPick .vThumb:hover{border-color:#8fb5d9;background:#e6f0fb}
+.vPick .vThumb[aria-pressed=true]{border-color:var(--pick-blue);box-shadow:inset 0 0 0 1px var(--pick-blue);background:#e5f2ff}
+.vPick .vThumb .ico{width:16px;height:16px;color:#45688e}
+#modal.isChoice .vThumb[data-code]::after{left:5px;top:5px;border-radius:3px;font-size:.69rem;font-weight:550;line-height:1.14;color:#38506a;background:#ffffffed;border:1px solid #d2dfeb}
+#modal.isChoice .vThumb[data-code][aria-pressed=true]::after{color:white;background:var(--pick-blue);border-color:var(--pick-blue)}
+.vPick[data-kind=background] .vThumb{overflow:hidden;padding:0;aspect-ratio:1.5;align-items:end;isolation:isolate;border:0;background:#234}
 .vPick[data-kind=background] .vThumb img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;z-index:-1}
-.vPick[data-kind=background] .vThumb span{padding:20px 10px 10px;color:white;text-shadow:0 1px 5px #0007;background:linear-gradient(transparent,#001029d6);width:100%}
-.vPick[data-kind=background] .vThumb[aria-pressed=true]{box-shadow:inset 0 0 0 2px white,0 0 0 2px var(--orange)}
-.vPick[data-kind=background] .vThumb:hover{opacity:.85}
-.vPick[data-kind=face] .vTiles,.vPick #vSlots{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,10px)}
+.vPick[data-kind=background] .vThumb span{padding:20px 9px 7px;color:white;text-shadow:0 1px 5px #0007;background:linear-gradient(transparent,#001029df);width:100%}
+.vPick[data-kind=background] .vThumb[aria-pressed=true]{outline:2px solid var(--pick-blue);outline-offset:1px}
+.vPick[data-kind=face] .vTiles,.vPick #vSlots{grid-template-columns:repeat(5,minmax(0,1fr))}
 .vPick[data-kind=face] .vThumb,.vPick .vBlank{display:grid;place-items:center;justify-content:center;aspect-ratio:1;min-height:0;padding:0;overflow:hidden}
+.vPick[data-kind=face] .vThumb{border-width:2px}
 .vPick[data-kind=face] .vThumb img,.vPick[data-kind=face] .vThumb canvas{width:100%;height:100%;object-fit:cover}
-.vPick .vBlank{background:#fbfcfe;border:1.5px dashed #bbc8d7;color:#94a6bb}
-.vPick .vBlank:hover{color:var(--accent);background:#fff8ef;border-color:var(--orange)}
-.vPick .vOwn,.vPick #vManage{display:flex;align-items:center;gap:10px;margin-top:16px}
-.vPick .vLabel,.vPick .vOwn{font-weight:730;font-size:.85rem;margin-bottom:8px;color:#455771}
+.vPick .vBlank{background:#fbfcfe;border:1px dashed #b1c4d9;color:#8aa2bc}
+.vPick .vBlank:hover{color:var(--pick-blue);background:#eff7ff;border-color:var(--pick-blue)}
+.vPick .vOwn,.vPick #vManage{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.vPick .vLabel,.vPick .vOwn{font-weight:600;font-size:.9rem;margin-bottom:7px;color:#445a75}
 .vPick .vOwn .vLabel{margin:0}
-.vPick #vManage button{background:var(--snow);border-radius:9px;padding:8px 11px;font-size:.8rem}
+.vPick #vManage button{background:#ecf3fa;padding:8px 11px;font-size:.86rem}
 .vPick #vRemove{color:#a6360a}
-.vPick .hint,.vNote{font-size:.8rem;color:#516379}
+.vPick .hint,.vPick .vNote{font-size:.85rem;color:#516379}
 .vPick .vNote{margin-block:10px}
-.vPick[data-kind=pose] .vTiles,.vPick[data-kind=outfit] .vTiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.vPick[data-kind=pose] .vThumb,.vPick[data-kind=outfit] .vThumb{flex-direction:column;gap:5px;text-align:center;font-size:.79rem;padding:7px 3px}
-.vPick[data-kind=pose] .vThumb>span{margin-block:auto}
-.vPick[data-kind=pose] .vThumb :is(canvas,img),.vPick[data-kind=outfit] .vThumb img{display:block;object-fit:contain;width:100%;height:108px}
-.vPick .vChips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:10px 0}
-.vPick .vChips button{font-size:.76rem;background:var(--snow);color:#4c5e75;min-height:32px;border-radius:9px;padding:5px 9px}
-.vPick .vChips button[aria-pressed=true]{background:var(--night);color:white}
-@media(min-width:761px){
- #modal.isChoice:has(.vPick[data-kind=face]){width:min(998px,calc(100% - 24px),max(748px,calc(95vh + 125px)))}
- .vPick .vOptions{max-height:clamp(340px,calc(90dvh - 103px),650px)}
- .vPick[data-kind=face] .vOwn{margin-top:10px}
- .vPick[data-kind=face] .vTiles,.vPick #vSlots{gap:8px}
- .vPick:not([data-kind=face]) #vScene{max-height:max(220px,calc(90dvh - 254px))}
+.vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb{flex-direction:column;gap:5px;text-align:center;font-size:.87rem;padding:6px 2px}
+.vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb span{margin-block:auto;max-width:100%}
+.vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb :is(canvas,img){display:block;object-fit:contain;width:100%;height:clamp(84px,13dvh,128px)}
+.vPick .vFilters,.vPick .vChips{display:flex;align-items:center;gap:6px}
+.vPick .vFilters{padding-bottom:10px;gap:10px}
+.vPick #storySearch{flex:1;min-width:0;min-height:35px;padding:6px 10px;font-weight:400;border-radius:5px;font-size:1rem}
+.vPick .vChips button{font-size:.88rem;color:#445e78;min-height:33px;padding:6px 10px;background:#eef3f8}
+.vPick .vChips button:hover{background:#dfebf8}
+.vPick .vChips button[aria-pressed=true]{background:#174a80;color:white}
+@media(max-width:640px){
+ #modal.isChoice{width:calc(100% - 12px);--pick-gutter:9px}
+ .vPick #vScene{height:min(41dvh,82vw)}
+ .vPick .vTiles,.vPick #vSlots{gap:6px}
+ .vPick .vCaption{flex-wrap:wrap;gap:6px;padding-block:7px}
+ .vPick .vDetails{flex:1 0 100%;justify-content:space-between}
+ #modal.isChoice .vCaption button{font-size:.85rem;padding:6px 9px;gap:5px}
+ #modal.isChoice .vCaption .vPlay{margin-right:auto}
+ .vPick .vFilters{flex-direction:column;align-items:stretch;gap:6px;padding-bottom:7px}
+ .vPick .vChips{gap:4px;overflow:auto;scrollbar-width:thin}
+ .vPick .vChips button{padding:5px 7px;font-size:clamp(.72rem,3.25vw,.86rem);flex:1}
+ .vPick .vThumb{font-size:.78rem}
+ .vPick[data-kind=job] .vTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vPick[data-kind=background] .vThumb{aspect-ratio:.94}
+ .vPick[data-kind=background] .vThumb span{padding:10px 4px 5px;font-size:.76rem}
+ .vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb{font-size:clamp(.69rem,3.15vw,.84rem)}
+ .vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb :is(canvas,img){height:min(20vw,112px)}
+ #modal.isChoice .vThumb[data-code]::after{font-size:.56rem;left:2px;top:2px;padding:1px 2px;line-height:1.1}
+ .vPick .vOptions{padding-right:2px}
+ .vPick .vThumb .ico{display:none}
+ .vPick .vPrev,.vPick .vNext{width:31px;height:37px;top:calc(50% - 18px);left:6px}
+ .vPick .vNext{left:auto;right:6px}
 }
-@media(max-width:760px){
- #modal.isChoice{width:min(530px,calc(100% - 16px));max-height:95dvh}
- #modal.isChoice #inner{padding:4px 15px 15px}
- #modal.isChoice .dialogHead{padding:7px 10px 5px 15px}
- #modal.isChoice .dialogHead h2{font-size:1.12rem}
- .vPick{display:block}
- .vPick .vSide{top:48px;z-index:2;background:white;padding-bottom:10px}
- .vPick #vScene,.vPick[data-kind=face] #vScene{height:clamp(155px,30svh,325px);object-fit:contain;background:#182c46}
- .vPick .vOptions{max-height:none;overflow:visible;padding:0}
- .vPick .vPrev,.vPick .vNext{height:35px;width:35px;top:calc(50% - 17px)}
- .vPick .vBadge{left:8px;top:8px;font-size:.62rem;padding:4px 7px}
- .vPick .vCaption{margin:7px 0;font-size:.86rem}
- .vPick .vCaption .vPlay{min-height:32px;font-size:.78rem;padding:4px 10px}
- .vPick .vCaption #vNumber{font-size:.75rem}
- .vPick .btn{min-height:39px;padding-block:7px;font-size:.86rem}
- .vPick #vUpload{margin-top:6px}
- .vPick .vTiles{gap:7px}
- .vPick .vThumb{padding:10px 8px;font-size:.78rem;gap:6px}
- .vPick[data-kind=pose] .vThumb :is(canvas,img),.vPick[data-kind=outfit] .vThumb img{height:91px}
- .vPick[data-kind=pose] .vThumb{font-size:.71rem}
- .vPick .vChips button{padding-inline:8px}
+@media(max-width:361px){
+ #modal.isChoice .vCaption button{padding-inline:6px;font-size:.8rem}
+ #modal.isChoice .vCaption .ico{width:15px;height:15px}
+ .vPick .vChips button{padding-inline:3px;font-size:.7rem}
 }
-@media(max-height:620px){.vPick .vSide{position:static}.vPick #vScene{max-height:47svh}}
+@media(max-height:480px){
+ .vPick{max-height:none}
+ .vPick[data-kind=pose]{height:auto}
+ .vPick .vOptions{max-height:230px}
+ .vPick #vScene{height:50dvh}
+}
+@media(max-width:490px) {
+ .vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb span{display:none}
+ .vPick:is([data-kind=pose],[data-kind=outfit]) .vThumb :is(canvas,img){height:24vw}
+}
