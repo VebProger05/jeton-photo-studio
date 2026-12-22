@@ -1,5 +1,6 @@
+import {renderPlot} from './plots.mjs?v=studio9';
 import {markHelmet} from './mishutka.mjs?v=studio8';
-import {limit,outfit} from './data.mjs?v=studio7';
+import {limit,outfit} from './data.mjs?v=studio9';
 import {cachedFace,cachedStory} from './faces.mjs?v=studio7';
 import {analyze} from '../portrait.mjs?v=north2';
 import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio8';
@@ -210,7 +211,14 @@ export function draw(canvas,res,{top=0,bottom=0,right=0,zoom=1,px=0,py=0}={}){
    const y=center-(i?base*.022:0)+py*H+(zoom-1)*base*.75;
    c.save();c.translate(x,y-z*(stories[i]?.018:0));c.scale(stories[i]?s*a.width*.6:z*.29,z*.042);
    const g=c.createRadialGradient(0,0,.02,0,0,1);g.addColorStop(0,'#111d35a6');g.addColorStop(.53,'#142b4d57');g.addColorStop(1,'#23364900');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+   const frame={x,y,w:Math.min(room,z*1.22),h:z,pose:cast[i].pose};
+   if(!i)renderPlot(c,cast[i].plot,'back',frame);
    c.drawImage(a,x-cx*s,y-foot*s,a.width*s,a.height*s);
+   if(!i)renderPlot(c,cast[i].plot,'front',frame);
+   if(!i&&n===1){
+     const label=(cast[i].standName||cast[i].name||'').trim();
+     if(label)nameplate(c,x,y,z,label,stories[i]?a.width/a.height:.56);
+   }
  }
  const size=Math.min(area*.255,base*.47)*zoom;
  const edge=cxRoom+base*zoom*half;
@@ -228,3 +236,19 @@ export async function thumb(h){
  ctx.drawImage(a,148-x*s,9-t*s,a.width*s,a.height*s);return c.toDataURL('image/webp',.86);
 }
 export const png=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('Не удалось сохранить изображение.')),'image/png'));
+
+// Text remains live on the illustration and on printable previews.
+function nameplate(c,x,y,z,label,ratio){
+ c.save();
+ const width=z*Math.min(.94,Math.max(.49,ratio*.89)),height=z*.069;
+ c.translate(x,y-height*.36);
+ const fill=c.createLinearGradient(-width/2,0,width/2,0);
+ fill.addColorStop(0,'#0d1e34');fill.addColorStop(.24,'#243954');fill.addColorStop(.86,'#12253b');fill.addColorStop(1,'#0c1829');
+ c.beginPath();c.roundRect(-width/2,-height/2,width,height,height*.14);c.fillStyle=fill;
+ c.shadowColor='#182b4c66';c.shadowBlur=.02*z;c.shadowOffsetY=.008*z;c.fill();c.shadowColor='transparent';
+ const gold=c.createLinearGradient(0,-height*.5,0,height*.44);
+ gold.addColorStop(0,'#e1b665');gold.addColorStop(.38,'#fff2c7');gold.addColorStop(1,'#d7a956');
+ c.fillStyle=gold;c.fillRect(-width*.49,-height*.5,width*.98,height*.055);
+ c.font='800 '+(height*.67)+'px Manrope,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ c.fillText(label,0,height*.04,width*.90);c.restore();
+}

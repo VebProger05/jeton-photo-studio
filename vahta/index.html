@@ -27,10 +27,14 @@
 <link rel="stylesheet" href="village.css?v=studio7">
 <link rel="stylesheet" href="library.css?v=studio7">
 <link rel="stylesheet" href="studio.css?v=studio8">
+<link rel="stylesheet" href="planner.css?v=studio9">
+<link rel="stylesheet" href="jobs.css?v=studio9">
+<link rel="stylesheet" href="hub.css?v=studio9">
+<link rel="stylesheet" href="lane.css?v=studio9">
 </head>
 <body>
 <header id="mast">
- <button id="layout" type="button" aria-controls="toolsList" aria-expanded="true" title="Главное меню" aria-label="Главное меню"><i data-i="menu"></i></button>
+ <button id="layout" aria-controls="toolsList" aria-expanded="false" aria-label="Приложения" title="Приложения"><i data-i="grid"></i></button>
  <button id="invite" aria-label="VISUAL-STUDIO · Приглашение" aria-haspopup="dialog" title="О студии">
    <img src="polar.svg?v=studio8" width="46" height="34" alt="">
    <svg viewBox="0 0 144 39" aria-hidden="true" class="logoType" fill="currentColor">
@@ -38,68 +42,77 @@
     <text x="0" y="35" font-size="9" font-weight="720" textLength="144" lengthAdjust="spacingAndGlyphs">SAINT-PETERSBURG RUSSIA</text>
    </svg>
  </button>
- <button id="menuCatalog" aria-label="Каталог" title="Перейти к каталогу"><i data-i="grid"></i><span>Каталог</span></button>
  <h1 id="wordmark">ВАХТОВИК</h1>
- <button type="button" id="register" aria-haspopup="dialog"><i data-i="user"></i><span>Регистрация</span></button>
- <button id="settings" aria-label="Настройки" aria-haspopup="dialog" title="Настройки"><i data-i="gear"></i></button>
+ <button id="settings" aria-label="Настройки и файлы" aria-haspopup="dialog" title="Настройки и файлы"><i data-i="gear"></i></button>
+ <button type="button" id="register" aria-haspopup="dialog"><span>Вход</span><i data-i="login"></i></button>
 </header>
 <div id="shade" hidden></div>
-<nav id="toolsList" aria-label="Главное меню">
+<nav id="toolsList" aria-label="Приложения" hidden>
+ <div class="appHead"><i data-i="search"></i><input id="findApp" type="search" placeholder="Поиск приложений" aria-label="Поиск приложений" autocomplete="off"><button id="dismissApps" aria-label="Закрыть меню"><i data-i="close"></i></button></div>
  <div id="navScroll">
-  <button id="editorNav" aria-current="page"><i data-i="tune"></i>Конструктор</button>
-  <button id="save" title="Сохранить героя в этом браузере"><i data-i="save"></i>Сохранить</button>
-  <button id="export"><i data-i="download"></i>Экспорт</button>
-  <hr>
-  <button id="holiday"><i data-i="card"></i>Открытки</button>
-  <button data-section="hello"><i data-i="video"></i>Ролики</button>
-  <button data-section="newyear"><i data-i="movie"></i>Фильмы</button>
-  <button data-section="song"><i data-i="music"></i>Песни</button>
-  <hr>
-  <button id="figureNav"><i data-i="cube"></i>Фигурки</button>
-  <button id="turntable"><i data-i="disks"></i>Подставка</button>
-  <button id="tokenNav"><i data-i="tag"></i>Жетоны</button>
-  <button id="resumeNav"><i data-i="file"></i>Мои резюме</button>
+  <button id="mapNav"><i data-i="map"></i>Страна</button>
+  <button id="villageNav"><i data-i="tent"></i>Посёлок</button>
   <button id="libraryNav"><i data-i="folder"></i>Библиотека</button>
-  <button id="shelf"><i data-i="users"></i>Мои герои<span id="count" hidden></span></button>
-  <hr>
-  <button id="openDirectory"><i data-i="building"></i>Организации</button>
-  <button id="mapNav"><i data-i="map"></i>Страна героев</button>
-  <button id="villageNav"><i data-i="tent"></i>Посёлок героев</button>
-  <button id="tourHelp"><i data-i="help"></i>Справка</button>
+  <button id="resumeNav"><i data-i="file"></i>Резюме</button>
+  <button id="jobsNav" data-find="вакансии поиск"><i data-i="case"></i>Работа</button>
+  <button id="holiday"><i data-i="card"></i>Открытки</button>
+  <button data-section="hello" data-find="видео"><i data-i="video"></i>Ролики</button>
+  <button data-section="song"><i data-i="music"></i>Песни</button>
+  <button id="figureNav" data-find="каталог поза 3D"><i data-i="cube"></i>Фигурки</button>
+  <button id="tokenNav" data-find="гравировать вырезать"><i data-i="tag"></i>Жетоны</button>
+  <button id="merchNav" data-find="старый вариант прежняя версия"><i data-i="shirt"></i>Мерч-Студия</button>
+  <button id="plannerNav" data-find="планировщик календарь задачи домой"><i data-i="calendar"></i>Мои задачи</button>
+  <button data-section="newyear"><i data-i="movie"></i>Фильмы</button>
+  <button id="shelf" data-find="открыть проект"><i data-i="users"></i>Мои герои<span id="count" hidden></span></button>
+  <button id="editorNav" aria-current="page"><i data-i="tune"></i>Конструктор</button>
  </div>
- <button id="mascot" aria-haspopup="dialog"></button>
+ <p hidden id="noApps">Совпадений нет. Попробуйте другое название.</p>
+ <div class="fileActions"><button id="openFile"><i data-i="folder"></i>Открыть проект</button><button id="tourHelp"><i data-i="help"></i>Справка</button></div>
 </nav>
 <main id="workshop">
 <section id="stage" aria-label="Предпросмотр персонажа">
+ <button id="stripToggle" aria-label="Планировщик и дата" title="Планировщик и дата" aria-expanded="false" aria-controls="agenda"><i data-i="menu"></i></button>
+ <div id="agenda" hidden>
+  <span>Создание виртуальной реальности</span>
+  <button id="calendarNav"><i data-i="calendar"></i><time id="todayInfo"></time></button>
+  <button id="homeInfo"></button>
+  <button id="tasksNav"><i data-i="check"></i>Мои задачи</button>
+ </div>
  <canvas id="scene" width="1280" height="950" aria-label="Персонаж на выбранном фоне"></canvas>
  <canvas hidden data-clear="true" id="model" tabindex="0" aria-label="Объёмная модель. Вращайте пальцем, мышью или клавишами со стрелками"></canvas>
  <div class="stageBar">
    <div class="rail mode" role="group" aria-label="Вид">
-    <button id="toScene" title="Иллюстрация" aria-label="Иллюстрация" aria-pressed="true"><i data-i="picture"></i></button>
-    <button id="to3d" title="3D · 360°" aria-label="3D · 360°" aria-pressed="false"><i data-i="cube"></i></button>
+    <button id="toScene" title="Иллюстрация" aria-pressed="true"><i data-i="picture"></i><span>Иллюстрация</span></button>
+    <button id="to3d" title="Посмотреть 3D-модель" aria-pressed="false"><i data-i="cube"></i><span>3D · 360°</span></button>
    </div>
+   <div class="history">
+    <button id="undo" aria-label="Отменить" title="Отменить" disabled><i data-i="undo"></i></button>
+    <button id="redo" aria-label="Вернуть" title="Вернуть" disabled><i data-i="redo"></i></button>
+   </div>
+   <button id="fullView" aria-label="На весь экран" title="На весь экран"><i data-i="expand"></i></button>
  </div>
+ <div id="scaleView">
+  <button id="larger" aria-label="Увеличить изображение" title="Приблизить"><i data-i="plus"></i></button>
+  <button id="smaller" aria-label="Уменьшить изображение" title="Отдалить"><i data-i="minus"></i></button>
+  <button id="defaultView" aria-label="Вернуться к исходному виду" title="Исходный вид"><i data-i="center"></i></button>
+ </div>
+ <button id="turntable"><i data-i="disks"></i><span>Подставка</span></button>
+ <button id="mascot" aria-haspopup="dialog"></button>
  <div hidden id="loading" class="notice" role="status"></div>
 </section>
 <section id="controls" aria-label="Каталог">
-  <section id="picks" aria-label="Строка 0 · Ваш выбор">
-   <div class="pickHead">
-    <h2><span>0</span>Ваш выбор</h2>
-    <div class="history">
-     <button id="undo" aria-label="Отменить" title="Отменить" disabled><i data-i="undo"></i></button>
-     <button id="redo" aria-label="Вернуть" title="Вернуть" disabled><i data-i="redo"></i></button>
-    </div>
-    <span id="draftStatus" role="status"></span>
-    <button id="createHero"><i data-i="spark"></i>Создать</button>
-   </div>
-   <div id="summaryTiles"></div>
-  </section>
-  <div id="catalogBar">
-    <h2>Каталог</h2>
+  <div id="picks">
+   <div id="catalogBar">
+    <button id="menuCatalog" title="Перейти к каталогу" aria-label="Каталог"><i data-i="catalog"></i><span>КАТАЛОГ</span></button>
     <div id="axes" role="group" aria-label="Расположение образцов">
-      <button data-axis="v" aria-label="Вертикально" title="Маленькие образцы по вертикали" aria-pressed="true"><i data-i="columns"></i><span>Вертикально</span></button>
-      <button data-axis="h" aria-label="Горизонтально" title="Крупные образцы по горизонтали" aria-pressed="false"><i data-i="rows"></i><span>Горизонтально</span></button>
+      <button data-axis="v" aria-label="Вертикально" title="Вертикально" aria-pressed="true"><i data-i="columns"></i><span>Вертикально</span></button>
+      <button data-axis="h" aria-label="Горизонтально" title="Горизонтально" aria-pressed="false"><i data-i="rows"></i><span>Горизонтально</span></button>
     </div>
+    <button id="stopCatalog" aria-label="Стоп" title="Остановить прокрутку и вращение"><i data-i="stop"></i><span>Стоп</span></button>
+    <span id="draftStatus" role="status"></span>
+    <input id="selectionCode" type="text" aria-label="Код сборки" title="Код сборки. Можно скопировать или ввести свой код" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="characters">
+    <button id="createHero" aria-label="Собрать · ENTER" title="Собрать героя" aria-pressed="false"><span>СОБРАТЬ</span><kbd>ENTER</kbd><i data-i="enter"></i></button>
+   </div>
   </div>
   <div id="lanes" data-axis="v"></div>
   <input type="file" hidden id="backFile" accept="image/jpeg,image/png,image/webp">
@@ -108,8 +121,14 @@
 </section>
 </main>
 <dialog id="preferences" aria-labelledby="settingsTitle">
-  <div class="dialogHead"><h2 id="settingsTitle">Настройки героя</h2><button class="iconOnly" id="closeSettings" aria-label="Закрыть настройки"><i data-i="close"></i></button></div>
+  <div class="dialogHead"><h2 id="settingsTitle">Настройки и файлы</h2><button class="iconOnly" id="closeSettings" aria-label="Закрыть настройки"><i data-i="close"></i></button></div>
   <div class="optionsBody">
+  <div class="shortcuts hubActions">
+   <button class="btn" id="save" title="Сохранить героя в этом браузере"><i data-i="save"></i>Сохранить</button>
+   <button class="btn" id="export"><i data-i="download"></i>Экспорт</button>
+   <button class="btn" id="openDirectory"><i data-i="folder"></i>Справочники</button>
+   <button class="btn" id="help"><i data-i="help"></i>Справка</button>
+  </div>
   <label class="rowlabel" for="name">Имя героя</label><input type="text" id="name" placeholder="Ваше имя" maxlength="20" autocomplete="off">
    <div class="shortcuts">
     <button class="btn" id="standOption"><i data-i="disks"></i>Подставка</button>
@@ -118,7 +137,7 @@
 
     <button class="btn" id="catalog"><i data-i="grid"></i>Модели</button>
     <button class="btn" id="dice"><i data-i="dice"></i>Случайный</button>
-        <button class="btn" id="help" aria-label="Справка" title="Как пользоваться"><i data-i="help"></i>Справка</button>
+        <button class="btn" id="loadProject"><i data-i="file"></i>Открыть проект</button>
 
    </div>
   <div class="viewSettings">
@@ -171,6 +190,6 @@
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=studio8"></script>
+<script type="module" src="app.mjs?v=studio9"></script>
 </body>
 </html>

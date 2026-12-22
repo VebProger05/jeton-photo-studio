@@ -1,4 +1,9 @@
 const paths={
+ login:'M3 12h13m-5-5 5 5-5 5M15 3h4q2 0 2 2v14q0 2-2 2h-4',
+ search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M8 14h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1',
+ stop:'M5 5h14v14H5Z',
+ catalog:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
  menu:'M3 5h18M3 12h18M3 19h18',columns:'M3 4h7v16H3zM14 4h7v16h-7z',rows:'M3 4h18v6H3zM3 14h18v6H3z',
  card:'M2 5h20v14H2zM2 5l10 8L22 5M2 19l7-8m13 8-7-8',
  video:'M4 5h11v14H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM15 10l7-4v12l-7-4',

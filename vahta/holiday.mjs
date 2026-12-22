@@ -1,4 +1,4 @@
-import {themes} from './collection.mjs?v=studio8';
+import {themes} from './collection.mjs?v=studio9';
 const width=1536,height=864;
 const font='650 43px Manrope,Arial,sans-serif';
 const freshCrop=()=>({zoom:100,x:50,y:50});

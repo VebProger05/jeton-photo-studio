@@ -1,27 +1,29 @@
-import {mountStudio} from './studio.mjs?v=studio8';
-import {openMap,fieldsForOrg} from './orgs.mjs?v=studio8';
+import {initHub} from './hub.mjs?v=studio9';
+import {plots} from './plots.mjs?v=studio9';
+import {mountStudio} from './studio.mjs?v=studio9';
+import {openMap,fieldsForOrg} from './orgs.mjs?v=studio9';
 import {openVillage} from './village.mjs?v=studio7';
-import {mountPanels} from './panels.mjs?v=studio8';
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio8';
+import {mountPanels} from './panels.mjs?v=studio9';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio9';
 import {openCutout} from './cutout.mjs?v=studio7';
-import {mountMascot} from './mascot.mjs?v=studio8';
-import {openStand} from './pedestal.mjs?v=studio7';
-import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio8';
-import {openGuide} from './guide.mjs?v=studio8';
-import {icons,icon} from './icons.mjs?v=studio8';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio7';
-import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio8';
+import {mountMascot} from './mascot.mjs?v=studio9';
+import {openStand} from './pedestal.mjs?v=studio9';
+import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio9';
+import {openGuide} from './guide.mjs?v=studio9';
+import {icons,icon} from './icons.mjs?v=studio9';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio9';
+import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio9';
 import {makeViewer} from '../figure-view.mjs?v=studio7';
 import {explode} from './parts.mjs?v=studio7';
 import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio7';
-import {catalogTile} from './catalog3d.mjs?v=studio8';
-import {openResume} from './resume.mjs?v=studio7';
+import {catalogTile} from './catalog3d.mjs?v=studio9';
+import {openResume} from './resume.mjs?v=studio9';
 import {openSong} from './song.mjs?v=studio7';
-import {orgName,poseList,codeFor} from './collection.mjs?v=studio8';
-import {missingGlyph} from './stand.mjs?v=studio7';
+import {orgName,poseList,codeFor} from './collection.mjs?v=studio9';
+import {missingGlyph} from './stand.mjs?v=studio9';
 import {photoHint} from './portrait-detail.mjs?v=studio7';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio8';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio8';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio9';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio9';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -85,7 +87,7 @@ function set(change,typing=''){
 function rewind(a,b){if(panels.rewind(a===undo)||!a.length)return;panels.reset();b.push(h);h=a.pop();typed=null;display()}
 button('undo',()=>rewind(undo,redo));button('redo',()=>rewind(redo,undo));
 document.addEventListener('keydown',e=>{
- if(modal.open||settings.open)return;
+ if(document.querySelector('dialog[open]'))return;
 
  if(e.target.matches('input,select,textarea'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
@@ -94,14 +96,16 @@ function painting(){
  if(mode||!res)return;
  const w=stage.clientWidth,H=stage.clientHeight,k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
  const W=Math.round(w*k),Y=Math.round(H*k);if(scene.width!==W||scene.height!==Y){scene.width=W;scene.height=Y}
- arrange(scene,res,{...cam,top:Y*.045,bottom:Y*.052,right:0});
+ arrange(scene,res,{...cam,top:Math.max(Y*.047, ($('agenda').offsetHeight+(w<760?55:10))*k),bottom:Y*.074,right:0});
 }
 function frame(){cancelAnimationFrame(redrawFrame);redrawFrame=requestAnimationFrame(painting)}
-new ResizeObserver(frame).observe(stage);
+const resizeStage=new ResizeObserver(frame);
+resizeStage.observe(stage);
+resizeStage.observe($('agenda'));
 let justCreated=false;
 function creationDone(){
  if(!justCreated)return;
- justCreated=false;tell('Герой создан. Сохранение и экспорт доступны в меню.');
+ justCreated=false;tell('Герой создан. Сохранение и экспорт доступны в настройках.');
 }
 async function picture(){
  const n=++loading;
@@ -165,7 +169,7 @@ function toggle(x){
  pressed($('toScene'),!x);pressed($('to3d'),x);stage.classList.toggle('is3d',x);if(!x)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('scene').hidden=x;
  for(const id of ['model','views'])$(id).hidden=!x;
- if(x){viewer.preset('home');sculpt()}else picture();
+ if(x){viewer.preset('home');sculpt();if(h.cutout||h.plot!=='none')tell('Свой силуэт и сюжет доступны в иллюстрации. В 3D показана базовая фигурка.')}else picture();
 }
 button('rotate',()=>{settings.close();window.scrollTo(0,0);if(mode)return turnAround();initialSpin=true;toggle(true)});
 button('toScene',()=>toggle(false));button('to3d',()=>toggle(true));$('explode').onchange=()=>{showStage();if(!mode)toggle(true);else if(modelReady(h)){viewer.preset('home');geometry(model)}};
@@ -226,6 +230,7 @@ function display(){
  if(byPose[h.pose])previousStory=h.pose;
  $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
  stage.style.backgroundImage=h.background?'url("'+h.background+'")':'url("art/'+h.place+'.webp")';
+ $('ownInfo').hidden=!h.cutout;
  if(!mode)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
  select('tints',h.tint);select('hats',h.hat);
@@ -269,7 +274,7 @@ async function save(copy=false){
 }
 function confirmDraft(fn){
  if(!panels.pending())return fn();
- dialog('Сначала создать героя?', '<p>В строке «Ваш выбор» есть изменения. Можно собрать нового героя или продолжить с текущим изображением.</p><div class="foot draftFoot"><button id="asIs" class="btn">Оставить текущее</button><button id="useDraft" class="btn primary">Создать и продолжить</button></div>');
+ dialog('Сначала создать героя?', '<p>Вы ещё не применили изменения в каталоге. Можно собрать нового героя или продолжить с текущим изображением.</p><div class="foot draftFoot"><button id="asIs" class="btn">Оставить текущее</button><button id="useDraft" class="btn primary">Создать и продолжить</button></div>');
  button('asIs',()=>{close();fn()});button('useDraft',()=>{close();panels.accept();fn()});
 }
 button('save',()=>confirmDraft(()=>{
@@ -278,9 +283,9 @@ button('save',()=>confirmDraft(()=>{
  button('copySave',()=>{close();save(true)});button('replace',()=>{close();save()});
 }));
 function openHero(item){
- clearCam();close();
+ clearCam();close();if(mode)toggle(false);
  const {modified,image,...data}=item;
- set({...standDefaults(),company:'',companyText:'',mascot:false,detail:false,cutout:null,background:null,...data});$('editorNav').click();
+ set({...standDefaults(),plot:'none',company:'',companyText:'',mascot:false,detail:false,cutout:null,background:null,...data});$('editorNav').click();
 }
 async function shelf(group=false){
  await sync();
@@ -460,7 +465,12 @@ button('brief',()=>{
  close();toggle(false);clearCam();set(d);
  });
 });
-button('help',()=>dialog('Как собрать героя','<h3>Ваш выбор</h3><p>Под изображением находится строка 0. В ней запоминаются организация, фон, лицо и модель. Нажмите карточку в каталоге, чтобы заменить один вариант. Чтобы рассмотреть образец, нажмите значок разворота на карточке или название раздела. Можно листать стрелками и выбирать кнопкой «Выбрать». Образцы остаются без изменений.</p><h3>Создать</h3><p>Когда все четыре варианта вас устроят, нажмите «Создать». Вверху появится ваш герой. В первом режиме видна иллюстрация, по кнопке с кубиком откроется 3D. Поворачивайте фигурку мышью или пальцем. Двойное нажатие возвращает исходный вид.</p><h3>Свои материалы</h3><p>Стрелка у названия раздела открывает загрузку. В разделе «Лицо» можно сохранить 25 собственных портретов. Снимок в полный рост заменяет всю фигурку на иллюстрации. Для печати остаётся выбранная объёмная модель. Имя героя, цвет одежды, настройки ракурса и масштаб доступны через шестерёнку.</p><h3>Сохранение и печать</h3><p>Откройте меню с тремя полосками. В нём находятся «Сохранить», «Экспорт», «Подставка», открытки и ролики. В «Подставке» задайте надписи и скачайте комплект из четырёх STL для пробной печати. В разделе «Экспорт» доступны и другие форматы, включая цветной 3MF. Изображение и 3D-модель строятся отдельно, детали модели стилизованы.</p><h3>Приватность</h3><p>Герои и фотографии сохраняются в этом браузере. Для переноса скачайте проект .vahta в разделе «Экспорт». В файле могут быть снимки участников сцены. Передавайте их только с согласия участников.</p>'));
+button('help',()=>dialog('Как собрать героя',`
+ <h3>Каталог</h3><p>Выберите организацию, фон, лицо, модель и сюжет. Нажмите на заголовок раздела, чтобы открыть все варианты. В вертикальном режиме рядом с названием есть кнопки для загрузки своих материалов.</p>
+ <h3>Код сборки</h3><p>Нажмите «Собрать» или клавишу Enter в поле кода. Красная кнопка означает, что выбор применён. Для готовых образцов можно повторить сочетание по коду, например ЛП-B5C4D15E8. Чтобы перенести свои фото и надписи, скачайте проект.</p>
+ <h3>Просмотр и печать</h3><p>Перетаскивайте фигурку, регулируйте масштаб или разверните кадр на весь экран. Сюжет и свой силуэт видны на иллюстрации. В 3D вы увидите стилизованную модель без этих дополнений. «Подставка» открывает три кольца с гравировкой и выгрузку комплекта для пробной печати.</p>
+ <h3>Приложения и файлы</h3><p>Четыре квадрата открывают приложения и прежнюю версию в «Мерч-Студии». Три полоски под логотипом показывают дату, задачи и время до отъезда. Для настройки, сохранения и экспорта нажмите на шестерёнку.</p>
+ <p>Профиль, герои и записи хранятся в этом браузере. Для переноса героя используйте «Экспорт» → «Проект» и «Открыть проект». Файл может содержать фотографии. Передавайте их с согласия участников.</p>`));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -481,7 +491,7 @@ const choices=[
  ['project','folder','Проект · .vahta','Герой и бригада для другого устройства']
 ];
 function exportsDialog(){
- dialog('Экспорт',(h.cutout?'<p class="hint">Для 3D и видеопоздравления используется модель «'+poses[h.pose]+'». Свой силуэт доступен в PNG и проекте.</p>':'')+'<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
+ dialog('Экспорт',(h.cutout?'<p class="hint">Для 3D и видеопоздравления используется модель «'+poses[h.pose]+'». Свой силуэт доступен в PNG и проекте.</p>':'')+'<div class="outList">'+choices.map(([k,i,t,s])=>'<button class="btn" id="out_'+k+'">'+icon(i)+'<div><b>'+t+'</b><small>'+s+'</small></div></button>').join('')+'</div><p class="hint">Высота фигурки без поворотных дисков '+h.height+' мм. В 3D и видео попадает основной герой. Сюжет виден на иллюстрации и в PNG. Перед печатью проверьте модель в слайсере.</p><p class="hint">Для внешних сервисов можно скачать героя без фона или четыре ракурса. Файлы передаёте только вы.</p><p class="altFoot"><a target="_blank" rel="noopener noreferrer" href="https://hunyuan3d.info/">Hunyuan 3D ↗</a><a target="_blank" rel="noopener noreferrer" href="https://aiprintgen.ru/">AIPrintGen ↗</a></p>');
  for(const [k] of choices)button('out_'+k,()=>{
  if(k==='holiday')return holidayDialog();
  if(k==='card')return cardDialog();
@@ -561,6 +571,7 @@ function ownPose(){
 let dialogTicket=0;
 async function openSection(type,index){
  const ticket=++dialogTicket;
+ if(type==='plot')return panels.openPlots(index);
  if(type==='catalog'){$('menuCatalog').click();return}
  if(type==='resume')return openResume({dialog,icon,hero:h});
  if(type==='song')return openSong({dialog,icon,hero:h,upload:index==='upload'});
@@ -580,7 +591,7 @@ async function openSection(type,index){
  const signal=dialog('Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
    if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio8');
+     const {openSamples}=await import('./samples.mjs?v=studio9');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:h,upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -614,7 +625,7 @@ function assistant(){
      if(d.company&&d.company!==h.company)d.companyText='';
      toggle(false);clearCam();set(d);return;
    }
-   const acts={...extraTools,resume:()=>openSection('resume'),song:()=>openSection('song'),stand:()=>confirmDraft(standDialog),bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
+   const acts={...extraTools,...hub,resume:()=>openSection('resume'),song:()=>openSection('song'),stand:()=>confirmDraft(standDialog),bear:mascotDialog,stories:catalog,photo:()=>$('upload').click(),samples:()=>openSection('hello'),sound:()=>openSection('audio'),newyear:()=>openSection('newyear'),overview:()=>openSection('catalog'),
     settings:()=>$('settings').click(),export:()=>confirmDraft(exportsDialog),shelf:()=>shelf(),card:()=>cardDialog(value),holiday:()=>holidayDialog(0,value),
     spin:()=>{if(mode)turnAround();else $('rotate').click()},crew:()=>{toggle(false);shelf(true)},project:()=>confirmDraft(()=>output('project'))};
    if(Object.hasOwn(acts,action))return acts[action]();
@@ -695,10 +706,11 @@ const extraTools=mountStudio({dialog,modal,icon,close,tell,warn,download,getHero
   saveHero:()=>save(),shelf:()=>shelf(),render:()=>{frame();viewer.draw()}
 });
 const panels=mountPanels({
- getHero:()=>({...h,canUndo:undo.length>0,canRedo:redo.length>0}),openSection,storyChange,tell,
+ getHero:()=>({...h,canUndo:undo.length>0,canRedo:redo.length>0}),openSection,storyChange,tell,dialog,close,
  apply(fields){
    clearCam();justCreated=true;const changed=Object.keys(fields).length>0;
-   if(mode){if(panels.current().cutout||fields.cutout)toggle(false);else viewer.preset('home')}
+   if(mode){if(panels.current().cutout||fields.cutout||'plot' in fields)toggle(false);else viewer.preset('home')}
+   if(changed&&h.name==='Михалыч'&&!h.id)fields.name='ГАЗПРОМ';
    if(changed)set({...fields,id:''});
    else if(mode){viewer.preset('home');sculpt();panels.render()}else{picture();panels.render()}
  }
@@ -709,8 +721,12 @@ function restoreChoices(record){
  if(company&&!Object.hasOwn(companies,company)&&!/^branch[0-9]+$/.test(company))return null;
  const org=fieldsForOrg(initial(),company);
  if(!org)return null;
- return {...org,place,face,pose,tint,hat,job};
+ return {...org,place,face,pose,tint,hat,job,plot:plots.some(p=>p.id===record.plot)?record.plot:'none'};
 }
+const hub=initHub({dialog,close,tell,icon,getHero:()=>h,select:openSection,
+ card:text=>holidayDialog(3,text),
+ stop:()=>{initialSpin=false;stopSpin();panels.stop()}
+});
 const remembered=panels.restore();
 Object.assign(h,restoreChoices(remembered?.shown)||{});
 panels.hydrate(remembered,restoreChoices);

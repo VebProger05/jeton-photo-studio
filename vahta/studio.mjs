@@ -5,51 +5,19 @@ const saveLocal=(k,v)=>{try{localStorage.setItem('vahta.studio.'+k,v);return tru
 
 export function mountStudio(ctx){
  const {dialog,modal,close,icon,tell,warn,download,shelf,applyName,map,village,guide,companies,models,render}=ctx;
- const menu=$('toolsList'),button=$('layout'),mobile=matchMedia('(max-width: 760px)');
- function showMenu(open,remember=false){
-   menu.hidden=!open;
-   if(open&&mobile.matches){
-     $('navScroll').scrollTop=0;
-     $('toast').hidden=true;
-   }
-   $('shade').hidden=!open||!mobile.matches;
-   button.setAttribute('aria-expanded',String(open));
-   document.body.classList.toggle('withMenu',open);
-   if(remember&&!mobile.matches)saveLocal('menu',open?'open':'closed');
- }
- const adapt=()=>showMenu(!mobile.matches&&safeRead('menu')!=='closed');
- adapt();mobile.addEventListener('change',adapt);
- button.onclick=()=>showMenu(menu.hidden,true);
- button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();showMenu(true);$('editorNav').focus()}};
- $('shade').onclick=()=>showMenu(false);
- menu.addEventListener('click',e=>{if(mobile.matches&&e.target.closest('button'))showMenu(false)},true);
- menu.onkeydown=e=>{
-   const buttons=[...menu.querySelectorAll('button:not([disabled])')],n=buttons.indexOf(document.activeElement);
-   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-     buttons[(n+buttons.length+(e.key==='ArrowUp'?-1:1))%buttons.length].focus();e.preventDefault();
-   }
- };
- document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&!menu.hidden&&!document.querySelector('dialog[open]')){
-     showMenu(false,true);button.focus();e.preventDefault();
-   }
- });
- document.addEventListener('focusin',e=>{
-   if(mobile.matches&&!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))showMenu(false)
- });
  let profile=null;
  try{
    const p=JSON.parse(safeRead('profile'));
    if(p&&p.name?.trim()&&typeof p.job==='string')profile=p;
  }catch{}
  function userLabel(){
-   $('register').querySelector('span').textContent=profile?.name||'Регистрация';
-   $('register').setAttribute('aria-label',profile?'Мой профиль':'Регистрация');
-   $('register').title=profile?'Мой профиль':'Регистрация на этом устройстве';
+   $('register').querySelector('span').textContent=profile?.name||'Вход';
+   $('register').setAttribute('aria-label',profile?'Мой профиль':'Вход');
+   $('register').title=profile?'Мой профиль':'Вход в локальный профиль';
  }
  userLabel();
  function registration(){
-   dialog(profile?'Мой профиль':'Регистрация на устройстве',`
+   dialog(profile?'Мой профиль':'Вход на этом устройстве',`
     <form class="vsProfile">
      <p>Профиль хранится в этом браузере. Имя можно перенести на подставку героя. Пароль и электронная почта не нужны.</p>
      <label>Имя или псевдоним<input name="nick" required maxlength="20" autocomplete="nickname" placeholder="Как к вам обращаться?"></label>
@@ -73,7 +41,7 @@ export function mountStudio(ctx){
    };
  }
  function tokens(){
-   dialog('Жетоны','<iframe title="Двусторонний жетон" id="otisk" src="otisk.html?v=studio7"></iframe>',true);
+   dialog('Жетоны','<div class="tokenLinks"><strong>Гравировка</strong><a href="../#tags" target="_blank" rel="noopener">Ажурная резка ↗</a><a href="../cut.html" target="_blank" rel="noopener">Контур для резки ↗</a></div><iframe title="Двусторонний жетон" id="otisk" src="otisk.html?v=studio7"></iframe>',true);
  }
  async function library(){
    const signal=dialog('Моя библиотека','<progress aria-label="Открываем библиотеку"></progress>');

@@ -19,7 +19,7 @@ const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐�
 // Match the shipped stencil repertoire before committing a draft. The worker
 // still checks the outlines when generating the solids.
 export const missingGlyph=text=>chars(text).match(/[^ -~\u0400-\u045f–—«»№·×’]/u)?.[0];
-const dedication='Держим слово. Работаем на максимуме. Стремимся вперёд.';
+const dedication='Кто не работает — тот не ест!';
 const groove=.56, spacing=.143, seam=6;
 
 function measure(h) {

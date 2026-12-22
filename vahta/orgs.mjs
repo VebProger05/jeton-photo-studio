@@ -1,7 +1,7 @@
 import {companies,uniform} from './catalog.mjs?v=studio7';
-import {coats,hats} from './data.mjs?v=studio7';
+import {coats,hats} from './data.mjs?v=studio9';
 
-import {missingGlyph} from './stand.mjs?v=studio7';
+import {missingGlyph} from './stand.mjs?v=studio9';
 
 const key='vahta-organizations-1';
 const branches=[
@@ -43,7 +43,7 @@ const ownRecords=()=>local.map((o,i)=>({...o,id:'user'+i,local:i}));
 function records(hero){
  const all=[...fixed,...ownRecords(),empty];
  if(hero.customCompany&&!all.some(o=>o.name===hero.customCompany))all.push({id:'own',group:'',name:hero.customCompany});
- return all;
+ return all.sort((a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'}));
 }
 export const orgChoices=hero=>records(hero);
 export const orgKey=hero=>hero.company||(hero.customCompany?records(hero).find(o=>o.name===hero.customCompany)?.id:'');

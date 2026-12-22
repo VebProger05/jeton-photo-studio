@@ -138,7 +138,7 @@ export function mountMascot(button){
   if(button.id==='mascot'){
     const tag=document.createElement('span');
     tag.className='bearCaption';
-    tag.innerHTML='<strong>Я — Мишка<br>на Севере!</strong>Спроси меня,<br>если хочешь…';
+    tag.innerHTML='<strong>Я — Мишка на Севере!</strong>Спроси меня, если хочешь…';
     button.title='Я — Мишка на Севере! Спроси меня, если хочешь…';
     button.setAttribute('aria-label',button.title);
     button.prepend(tag);

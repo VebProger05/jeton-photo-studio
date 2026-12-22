@@ -1,6 +1,6 @@
-import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio7';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio7';
-import {mountInscriptions} from './stand-library.mjs?v=studio7';
+import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio9';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio9';
+import {mountInscriptions} from './stand-library.mjs?v=studio9';
 import {companies} from './catalog.mjs?v=studio7';
 
 const rotors=[
@@ -9,7 +9,7 @@ const rotors=[
  ['site','Site','Объект','Нижний диск · Место работы']
 ];
 const count=s=>Array.from(s).length;
-const notePresets=['Девиз','Благодарность','Без текста'];
+const notePresets=['Девиз','Держим слово','Благодарность','Без текста'];
 const thanks=[
  'Спасибо за отличную работу и внимательное отношение к делу.',
  'Благодарю за профессионализм, ответственность и результат.',
