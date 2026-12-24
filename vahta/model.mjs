@@ -1,12 +1,12 @@
 import {byPose} from './catalog.mjs?v=studio7';
-import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio9';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio10';
 import {palette,inkId} from '../workwear.mjs?v=studio7';
 import {prepare,render} from '../figure-view.mjs?v=studio7';
 import {texture,stl,mf} from '../figure-files.mjs?v=studio7';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
 import {enhance} from './portrait-detail.mjs?v=studio7';
-import {note} from './parts.mjs?v=studio7';
-import {coats,hats,title} from './data.mjs?v=studio9';
+import {note} from './parts.mjs?v=studio10';
+import {coats,hats,title} from './data.mjs?v=studio10';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 const tones=new WeakMap();
 function portraitTone(input){
@@ -41,7 +41,7 @@ export function dye(h){
 export function prepareBear(signal){
  return new Promise((ok,no)=>{
    signal.throwIfAborted();
-   const w=new Worker(new URL('print-worker.mjs?v=studio8',import.meta.url),{type:'module'});
+   const w=new Worker(new URL('print-worker.mjs?v=studio10',import.meta.url),{type:'module'});
    const done=()=>{w.terminate();clearTimeout(timer);signal.removeEventListener('abort',cancel)};
    const cancel=()=>{done();no(new DOMException('Cancelled','AbortError'))};
    const error=()=>{done();no(Error('Не удалось собрать талисман. Обновите страницу и повторите попытку.'))};
@@ -70,14 +70,14 @@ export async function prepare3D(h,signal,report){
  signal.throwIfAborted();
  report('Собираем корпус и голову…');
  const result=await new Promise((ok,no)=>{
- const w=new Worker(new URL('print-worker.mjs?v=studio8',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('print-worker.mjs?v=studio10',import.meta.url),{type:'module'});
  const fail=()=>{done();w.terminate();no(new DOMException('Cancelled','AbortError'))};
  const timer=setTimeout(()=>{done();w.terminate();no(Error('Не хватило времени на расчёт. Закройте лишние вкладки и попробуйте ещё раз.'))},120000);
  const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',fail)};
  signal.addEventListener('abort',fail,{once:true});
  w.onerror=()=>{done();w.terminate();no(Error('Не удалось запустить расчёт. Обновите страницу.'))};
  w.onmessage=({data})=>{done();data.error?no(Error(data.error)):ok(data)};
- w.postMessage({h:{name:h.name,pose:h.pose},photo});
+ w.postMessage({h:{name:h.standName||h.name,pose:h.pose},photo});
  });
  return {...result,canonical,depthFallback};
 }

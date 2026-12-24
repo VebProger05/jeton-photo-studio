@@ -1,6 +1,6 @@
-import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio9';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio9';
-import {mountInscriptions} from './stand-library.mjs?v=studio9';
+import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio10';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio10';
+import {mountInscriptions} from './stand-library.mjs?v=studio10';
 import {companies} from './catalog.mjs?v=studio7';
 
 const rotors=[
@@ -71,6 +71,10 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
     <button class="btn" id="kitBrowse" aria-haspopup="dialog">Мои надписи <span id="kitCount" hidden></span></button>
    </div>
    <p id="kitFeedback" class="hint" role="status"></p>
+   <div class="kitLevels">
+     <label for="kitBottom">Высота нижнего кольца</label>
+     <select id="kitBottom"><option value="5">5 мм</option><option value="7" selected>7 мм</option></select>
+   </div>
    <p id="kitDims" class="hint" aria-live="polite"></p>
    <details class="kitFit"><summary>Размеры и сборка</summary>
     <ol>
@@ -91,7 +95,9 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  const canvas=$('kitCanvas'),view=makeViewer(canvas),loader=$('kitLoad'),proof=$('kitProof'),words=$('kitWords'),
        dims=$('kitDims'),err=$('kitError'),save=$('kitSave'),angles=$('angles');
  const support=$('kitSupport');
- const defaults=standDefaults(),brand=companies[source.company]?.[0]||'Вахта';
+ const bottom=$('kitBottom');bottom.value=source.standBottom===5?'5':'7';
+ bottom.onchange=()=>{changeTab('parts',true);update(0);reveal()};
+ const defaults=standDefaults(),brand=companies[source.company]?.[0]||source.customCompany||'Вахта';
  const name=$('kitName'),org=$('kitOrg'),site=$('kitSite'),note=$('kitNote');
  name.placeholder=source.name||'Вахтовик';name.value=source.standName||source.name;
  org.placeholder=brand;org.value=source.companyText||brand;
@@ -172,7 +178,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
   $('kitThanks').value=choice<0?'':String(choice);
   for(const b of presets)b.setAttribute('aria-pressed',String(values[3]===texts[b.dataset.note]));
   if(issue)return reject(issue+' Изменения не применены.');
-  const fields={standName:values[0]===source.name?'':values[0],companyText:values[1]===brand?'':values[1],standSite:values[2],standNote:values[3]};
+  const fields={standBottom:+bottom.value,standName:values[0]===source.name?'':values[0],companyText:values[1]===brand?'':values[1],standSite:values[2],standNote:values[3]};
   pending=fields;
   const item={...source,...fields};
   report('Готовим подставку…');
@@ -190,7 +196,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
      kit=result;cache={key,kit,full};
     }
     const mm=x=>Number(x.toFixed(1)).toLocaleString('ru-RU');
-    dims.textContent='Сборка '+mm(kit.totalHeight)+' мм · Подставка '+kit.rise+' мм · 3 кольца по '+ringHeight+' мм';
+    dims.textContent='Сборка '+mm(kit.totalHeight)+' мм · Подставка '+kit.rise+' мм · Кольца '+kit.bottom+' + '+ringHeight+' + '+ringHeight+' мм';
     support.hidden=!full.overhang;
     if(full.overhang)support.textContent='Свес у основания до '+mm(full.overhang)+' мм. Проверьте поддержки в слайсере или уменьшите высоту героя.';
     ready=true;loader.hidden=true;canvas.style.visibility='';showProof();show();
@@ -218,7 +224,7 @@ export function openStand({dialog,modal,source,make,historyKey,dye,makeViewer,ic
  },{once:true});
  save.onclick=async()=>{
   if(!ready||saving)return;
-  const lock=on=>{saving=on;for(const e of [save,...inputs,...presets,$('kitBrowse'),$('kitThanks')])e.disabled=on};
+  const lock=on=>{saving=on;for(const e of [save,bottom,...inputs,...presets,$('kitBrowse'),$('kitThanks')])e.disabled=on};
   lock(true);
   try{
    report('Проверяем детали для печати…');

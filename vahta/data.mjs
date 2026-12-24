@@ -25,7 +25,7 @@ export const dedications=[
  'Спасибо за высокий профессионализм и добросовестное отношение к работе'
 ];
 export const standDefaults=()=>({standName:'',standSite:'Уренгойское НГКМ',standNote:dedications[0]});
-export const initial=()=>({...standDefaults(),background:null,cutout:null,name:'ГАЗПРОМ',plot:'none',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gazprom',customCompany:'',companyText:'ГАЗПРОМ 2027',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
+export const initial=()=>({...standDefaults(),standBottom:7,background:null,cutout:null,name:'ГАЗПРОМ',plot:'none',face:0,photo:null,job:'foreman',otherJob:'',pose:'hug',company:'gazprom',customCompany:'',companyText:'ГАЗПРОМ 2027',tint:0,hat:1,mascot:false,detail:false,place:'forest',height:120,group:[],id:''});
 export const outfit=p=>['cook','weld'].includes(p)?p:'winter';
 export const title=h=>h.job==='other'?h.otherJob.trim()||'Вахтовик':jobs[h.job][0];
 export function role(job){const [,pose,place,tint,hat]=jobs[job];return job==='other'?{job}:{job,pose,place,tint,hat}}
@@ -79,7 +79,7 @@ export function clean(h,nested=false){
    engravings[k]=value;
  }
  const index=k=>Number.isInteger(k)&&k>=0&&k<=4?k:0;
- return {plot:plots.some(p=>p.id===h.plot)?h.plot:'none',background:nested?null:localImage(h.background,'jpeg',2800000),cutout:localImage(h.cutout,'png',5000000),name:h.name.trim().slice(0,20),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,...engravings,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',customCompany:!h.company&&typeof h.customCompany==='string'?companyLine(h.customCompany).slice(0,42):'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
+ return {plot:plots.some(p=>p.id===h.plot)?h.plot:'none',background:nested?null:localImage(h.background,'jpeg',2800000),cutout:localImage(h.cutout,'png',5000000),standBottom:h.standBottom===5?5:7,name:h.name.trim().slice(0,companyLimit),face:Number.isInteger(h.face)&&h.face>=0&&h.face<50?h.face:0,...engravings,photo:validatePhoto(h.photo),job:h.job,otherJob:String(h.otherJob||'').slice(0,42),pose:h.pose,company:Object.hasOwn(companies,h.company)?h.company:'',customCompany:!h.company&&typeof h.customCompany==='string'?companyLine(h.customCompany).slice(0,42):'',mascot:h.pose!=='hug'&&h.mascot===true,detail:!!h.photo&&h.detail===true,tint:Number.isInteger(h.tint)&&coats[h.tint]?h.tint:0,hat:index(h.hat),place:h.place,height:limit(Math.round(+h.height/5)*5||120,80,180),group:nested?[]:(h.group||[]).slice(0,2).map(x=>clean(x,true)),id:nested?String(h.id||'').slice(0,64):''};
 }
 let database;
 function db(){

@@ -11,11 +11,11 @@ function profile(rows,z) {
   const a=rows[i-1],b=rows[i],u=clamp((z-a[0])/(b[0]-a[0]));
   return a.slice(1).map((v,j)=>within(v,b[j+1],u));
 }
-function labelGeometry(text,font) {
+function labelGeometry(text,font,nameLimit) {
   const name=text.trim().normalize('NFC').replace(/\s+/gu,' ');
   if(!name)return [];
   const chars=Array.from(name);
-  if(chars.length>20)throw Error('На подставке поместится до 20 знаков.');
+  if(chars.length>nameLimit)throw Error('На подставке поместится до '+nameLimit+' знаков.');
   const letters=chars.map(c=>{
     if(c===' ')return {width:.45,rings:[]};
     if(!Object.hasOwn(font,c))throw Error('Для знака «'+c+'» нет контура. Используйте буквы или цифры.');
@@ -44,7 +44,7 @@ export async function engine(){
 }
 // All dimensions before height adjustment are millimetres. +Z points up.
 // A worker handles one complete union, then closes and releases its WASM heap.
-export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left',clothes='armor',hair='knot',name='Александр'}={}) {
+export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left',clothes='armor',hair='knot',name='Александр',nameLimit=20}={}) {
   const {Manifold:M,Mesh,CrossSection:CS}=lib;
   const work=['polar','signal','shirt'].includes(clothes),inks=new Map();
   const field=faceField(reference,photo,work),solids=[];
@@ -92,7 +92,7 @@ export function sculpt(lib,reference,font,{photo=null,gear='none',handSide='left
   roundBox(centerX,0,1.1,44.65+extra,29.3,8.05,4.05);
   roundBox(centerX,0,8.96,45.55+extra,30.26,1.19,4.61);
   mark('trim');roundBox(centerX,0,10.05,43.32+extra,28.22,.58,4.6);
-  mark('name');const relief=labelGeometry(name,font);
+  mark('name');const relief=labelGeometry(name,font,nameLimit);
   if(relief.length)slice(relief.map(r=>r.map(([x,z])=>[x+centerX,z])),-14.26,1.22);
 
   if(work){

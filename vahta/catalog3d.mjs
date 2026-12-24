@@ -2,9 +2,9 @@
 // printable models. Use a single decode per sheet; build only the active mesh.
 import {mEmblem} from './mishutka.mjs?v=studio8';
 import {byPose} from './catalog.mjs?v=studio7';
-import {dye,prepare3D} from './model.mjs?v=studio9';
+import {dye,prepare3D} from './model.mjs?v=studio10';
 import {makeViewer} from '../figure-view.mjs?v=studio7';
-import {icon} from './icons.mjs?v=studio9';
+import {icon} from './icons.mjs?v=studio10';
 
 const samples=['cross','hips','hello','tablet','hammer','weld','cook','bear'];
 const sheets=new Map();
@@ -19,7 +19,7 @@ function sheet(id){
 
 // The contact sheet includes baked lettering. Match each view's perspective
 // on the face of the pedestal, leaving the mascot-only round base intact.
-function catalogName(ctx,index){
+function catalogName(ctx,index,label){
  const x=({0:124,5:118,9:125,12:101,13:122,22:119,23:120,24:113,27:109})[index]||103;
  const slope=index===24?.012:x>115?-.023:.022;
  ctx.save();
@@ -32,11 +32,11 @@ function catalogName(ctx,index){
  gold.addColorStop(0,'#fff0ce');gold.addColorStop(1,'#dbaf71');
  ctx.fillStyle=gold;
  ctx.textAlign='center';ctx.font='bold 18px Arial, sans-serif';
- ctx.fillText('ГАЗПРОМ',0,6.3,103);
+ ctx.fillText(label,0,6.3,103);
  ctx.restore();
 }
 
-export function catalogTile(pose,face){
+export function catalogTile(pose,face,label=''){
  const isFace=face!=null,story=byPose[pose]?.i;
  const index=isFace?(face>=1&&face<=4?25+Number(face):story??25):
    story??(25+Math.max(0,samples.indexOf(pose)));
@@ -46,7 +46,7 @@ export function catalogTile(pose,face){
  sheet(isFace?'face':'pose').then(image=>{
    const ctx=tile.getContext('2d');
    ctx.drawImage(image,index%6*w,Math.floor(index/6)*h,w,h,0,0,w,h);
-   if(!isFace&&index<32)catalogName(ctx,index);
+   if(!isFace&&index<32)catalogName(ctx,index,label);
    // The two stock thumbnails predate the current die. Reuse its exact
    // paths at contact-sheet scale instead of regenerating all 33 models.
    if(!isFace&&(pose==='hug'||pose==='bear')){
@@ -67,7 +67,7 @@ export function catalogTile(pose,face){
  return tile;
 }
 
-const sameShape=(a,b)=>a&&b&&a.pose===b.pose&&a.name===b.name&&a.face===b.face&&a.photo===b.photo&&a.detail===b.detail;
+const sameShape=(a,b)=>a&&b&&a.pose===b.pose&&a.name===b.name&&a.standName===b.standName&&a.face===b.face&&a.photo===b.photo&&a.detail===b.detail;
 
 // The selector owns the 2D preview and its normal sizing. The 3D viewport
 // sits on top, so changing modes doesn't disturb the scroll position.

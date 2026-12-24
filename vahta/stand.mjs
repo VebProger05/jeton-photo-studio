@@ -7,12 +7,11 @@ import {stl} from '../figure-files.mjs?v=studio7';
 import {strToU8,zipSync} from '../vendor/solid/fflate.mjs';
 
 const radial=.35, ledge=.30, axial=.50, engagement=3;
-// Equal-height steps, measured over the bottom rim of each ring.
+// Both variants share the pin engagement, upper rings and bearing surfaces.
 export const ringHeight=7, diameters=Object.freeze([104,96,88]);
 const [diameter]=diameters, [baseR,centerR,topR]=diameters.map(d=>d/2);
-const bottom=ringHeight, middle=ringHeight, upper=ringHeight, spindle=25, bore=spindle+radial;
-const levels=[0,bottom,bottom+middle], rise=levels[2]+upper;
-const axleTop=levels[2]+engagement, socket=engagement+axial;
+const middle=ringHeight, upper=ringHeight, spindle=25, bore=spindle+radial;
+const socket=engagement+axial;
 // Keep the original case on every surface, including the exported solids.
 // Only map punctuation without its own outline in stencil-glyphs.json.
 const chars=s=>s.trim().normalize('NFC').replace(/\s+/gu,' ').replace(/[‑‐−]/g,'-').replace(/[“”„]/g,'"').replace(/‘/g,'’');
@@ -24,10 +23,10 @@ const groove=.56, spacing=.143, seam=6;
 
 function measure(h) {
   const name=chars(h.standName||'')||chars(h.name||'')||'Вахтовик';
-  const company=chars(h.companyText||'')||chars(companies[h.company]?.[0]||'Вахта');
+  const company=chars(h.companyText||'')||chars(companies[h.company]?.[0]||h.customCompany||'Вахта');
   const site=chars(h.standSite??'Уренгойское НГКМ');
   const note=chars(h.standNote??dedication);
-  return {company,name,site,note,height:h.height};
+  return {company,name,site,note,height:h.height,bottom:h.standBottom===5?5:ringHeight};
 }
 
 function typeset(font,label){
@@ -48,7 +47,8 @@ function lettering(CS,letters,r,z,span,targets){
   const yy=letters.flatMap(g=>g.rings.flat().map(p=>p[1]));
   const lo=Math.min(...yy),hi=Math.max(...yy);
   const size=Math.min(span/Math.max(1,hi-lo),.34*r/Math.max(...letters.map(g=>g.width)));
-  const across=Math.min(size,(2*Math.PI*r-seam)/length);
+  // On the 5 mm ring keep the stems wide enough for raised Cyrillic letters.
+  const across=Math.min(Math.max(size,2.34),(2*Math.PI*r-seam)/length);
   if(!Number.isFinite(size)||across<2.14)throw Error('Сократите надпись на диске.');
   const shapes=[];
   let pos=-length*.5,start=pos;
@@ -129,7 +129,8 @@ function engrave(CS,{lines,size},r){
 }
 
 function construct({Manifold:M,CrossSection:CS},font,spec){
-  const {company,name,site,note}=spec;
+  const {company,name,site,note,bottom}=spec;
+  const levels=[0,bottom,bottom+middle],rise=levels[2]+upper,axleTop=levels[2]+engagement;
   const lines={site:typeset(font,site),company:typeset(font,company),name:typeset(font,name)};
   const wordAngles={site:[],company:[],name:[]};
   const engravingRadius=baseR-3.6;
@@ -141,12 +142,15 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
   ]);
   // The text starts one millimetre in from the outer radius. The tangent
   // relief (0.63 mm) and both chamfers thus stay within the nominal diameter.
-  const wall=R=>[
+  const wall=(R,h=ringHeight)=>h===5?[
+    [R-.22,0],[R,.22],[R,.40],[R-.18,.58],[R-1,.58],
+    [R-1,4.19],[R-.78,4.36],[R-.78,4.53],[R-1,h-ledge]
+  ]:[
     [R-.30,0],[R,.30],[R,.51],[R-.25,.76],[R-1,.76],
-    [R-1,6.02],[R-.78,6.24],[R-.78,6.48],[R-1,ringHeight-ledge]
+    [R-1,h-.98],[R-.78,h-.76],[R-.78,h-.52],[R-1,h-ledge]
   ];
   const base=turn([
-    [0,0],...wall(baseR),...races(bottom),
+    [0,0],...wall(baseR,bottom),...races(bottom),
     [spindle+.28,bottom-ledge],[spindle,bottom-.02],
     [spindle,axleTop-.42],[spindle-.42,axleTop],[0,axleTop]
   ]);
@@ -160,7 +164,7 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
     if(key)wordAngles[key].length=0;
     const raised=key&&lines[key].length;
     const low=key==='site';
-    const text=raised?lettering(CS,lines[key],r,3.39,4.75,wordAngles[key]):[];
+    const text=raised?lettering(CS,lines[key],r,h*.5-.11,h===5?3.20:4.75,wordAngles[key]):[];
     if(attempt)for(let i=0;i<text.length;i++)text[i]=text[i].rotate([0,0,[0,.13,-.19,.35][attempt]]);
     let object=raised?M.union([main,...text]).simplify(.003):main;
     if(low&&cutter)object=object.subtract(cutter);
@@ -177,7 +181,7 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
         // Flat caps span the axis. A triangle's centre can lie inside the
         // bore even when all three vertices are on the outer edge.
         const radii=[a,b,c].map(p=>Math.hypot(vertices[p],vertices[p+1]));
-        const bevel=Math.min(...radii)>r-.56&&(z>6.02&&z<h-.001||z<=.761);
+        const bevel=Math.min(...radii)>r-.56&&(z>(h===5?4.19:6.02)&&z<h-.001||z<=(h===5?.581:.761));
         const metal=low?z>bottom:Math.max(...radii)<bore+.5 && (key!=='name'||z<=socket);
         colors[i/3]=engraved?(low&&z<.8?light:key==='company'?light:ivory):
           (bevel?band:metal?steel:dark);
@@ -195,7 +199,7 @@ function construct({Manifold:M,CrossSection:CS},font,spec){
     part(center,centerR-1,middle,'company'),
     part(top,topR-1,upper,'name')
   ];
-  return {...spec,wordAngles,diameter,rise,totalHeight:spec.height+rise,spindle,bore,parts,levels};
+  return {...spec,wordAngles,diameter,rise,axleTop,totalHeight:spec.height+rise,spindle,bore,parts,levels};
 }
 
 const workerURL=new URL(import.meta.url);
@@ -293,6 +297,7 @@ export function standPreview(kit,{company=0,name=0,site=0,explode=false,figure=n
 }
 
 export async function standZip(kit,figure){
+  const {rise,axleTop,bottom}=kit;
   const f=x=>Number(x.toFixed(2)).toString().replace('.',',');
   const note=[
     'ВАХТА  /  Поворотная подставка  /  Пробная сборка',
@@ -300,7 +305,7 @@ export async function standZip(kit,figure){
     'Среднее кольцо — '+kit.company,
     'Нижнее кольцо — '+(kit.site||'без надписи'),
     kit.note?'На дне нижнего кольца — «'+kit.note+'». Глубина гравировки '+f(groove)+' мм.':'Дно без гравировки.',
-    'Три кольца по '+ringHeight+' мм. Высота подставки '+rise+' мм. Диаметры снизу вверх по нижней кромке каждого кольца — Ø'+diameters.join(', Ø')+' мм. Ширина каждой ступени 4 мм.',
+    'Высота колец снизу вверх — '+bottom+', '+middle+', '+upper+' мм. Высота подставки '+rise+' мм. Диаметры снизу вверх по нижней кромке каждого кольца — Ø'+diameters.join(', Ø')+' мм. Ширина каждой ступени 4 мм.',
     'Фигурка с круглым основанием '+f(kit.height)+' мм. Высота сборки '+f(kit.totalHeight)+' мм.',
     'Печатайте отдельно в миллиметрах, масштаб 100 %. STL содержит геометрию без цвета.',
     '',

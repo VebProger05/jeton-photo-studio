@@ -1,4 +1,4 @@
-import {icon} from './icons.mjs?v=studio9';
+import {icon} from './icons.mjs?v=studio10';
 
 const key='vahta.plans.v1';
 const labels={task:'Задача',note:'Заметка',birthday:'День рождения'};
@@ -47,7 +47,60 @@ function action(title,symbol,fn){
  const b=el('button','vpAction');b.type='button';b.title=title;b.setAttribute('aria-label',title);
  b.innerHTML=icon(symbol);b.onclick=fn;return b;
 }
-export function openPlanner({card}={}){
+// Both the slide-out calendar and the full planner use the same dates and
+// occurrence rules. Noon avoids drift on daylight-saving boundaries.
+export const planToday=today;
+export const readPlans=read;
+export const planDay=dayName;
+export const planHome=daysLeft;
+export const monthName=s=>cap(fmt(s,{year:'numeric',month:'long'}).replace(/\s*г\.$/,''));
+export const dayNames='Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('');
+export function shiftMonth(selected,delta){
+ const d=date(selected),last=new Date(d.getFullYear(),d.getMonth()+delta+1,0);
+ last.setDate(Math.min(last.getDate(),d.getDate()));
+ const result=iso(last);
+ return valid(result)&&result>='1000-01-01'?result:selected;
+}
+export function calendarKey(event,selected,choose){
+ const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+ let target;
+ if(step){
+   const d=date(selected);
+   d.setDate(d.getDate()+step);
+   target=iso(d);
+ }else if(event.key==='PageUp'||event.key==='PageDown'){
+   target=shiftMonth(selected,event.key==='PageUp'?-1:1);
+ }else return;
+ event.preventDefault();
+ if(valid(target)&&target>='1000-01-01')choose(target);
+}
+export function drawMonth(grid,selected,data,choose,allWeeks=false){
+ const d=date(selected),month=d.getMonth(),now=today();
+ d.setDate(1);
+ const count=allWeeks?42:Math.ceil(((d.getDay()+6)%7+new Date(d.getFullYear(),month+1,0).getDate())/7)*7;
+ d.setDate(1-(d.getDay()+6)%7);
+ const fragment=document.createDocumentFragment();
+ for(let n=0;n<count;n++,d.setDate(d.getDate()+1)){
+   const s=iso(d),button=el('button',d.getMonth()===month?'':'vpMuted',String(d.getDate()));
+   button.type='button';
+   const marks=new Set(data.items.filter(i=>occurs(i,s)).map(i=>i.kind));
+   if(data.home===s)marks.add('home');
+   const title=[dayName(s),...Array.from(marks,k=>labels[k]||'Отъезд домой')].join(', ');
+   button.title=title;button.setAttribute('aria-label',title);
+   button.setAttribute('aria-pressed',String(selected===s));
+   if(s===now)button.setAttribute('aria-current','date');
+   if(marks.size){
+    const dots=el('span','vpDots');
+    marks.forEach(k=>dots.append(el('i',k)));button.append(dots);
+   }
+   button.disabled=!valid(s)||s<'1000-01-01';
+   button.tabIndex=s===selected?0:-1;
+   button.onclick=()=>choose(s);
+   fragment.append(button);
+ }
+ grid.replaceChildren(fragment);
+}
+export function openPlanner({card,selectedDay,focusField}={}){
  if(document.getElementById('vahtaPlanner')?.open)return;
  const dialog=el('dialog','vp');dialog.id='vahtaPlanner';dialog.setAttribute('aria-labelledby','vpTitle');
  dialog.innerHTML=`
@@ -59,7 +112,7 @@ export function openPlanner({card}={}){
     <button class="vpAction" id="vpPrev" aria-label="Предыдущий месяц">${icon('down')}</button>
     <button class="vpAction" id="vpNext" aria-label="Следующий месяц">${icon('down')}</button>
    </div>
-   <div class="vpWeek" aria-hidden="true">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
+   <div class="vpWeek" aria-hidden="true">${dayNames}</div>
    <div id="vpDays" role="group" aria-labelledby="vpName" aria-description="Используйте стрелки для перехода по дням"></div>
    <div class="vpReturn">
     <div><label for="vpHome">Дата отъезда домой</label><strong id="vpLeft" aria-live="polite"></strong></div>
@@ -84,7 +137,8 @@ export function openPlanner({card}={}){
  const $=s=>dialog.querySelector('#vp'+s);
  const data=read();
  if(memory)dialog.querySelector('.vpFoot').textContent='Записи доступны до обновления страницы.';
- let selected=today(),kind='task',edit=null;
+ let selected=valid(selectedDay)&&selectedDay>='1000-01-01'?selectedDay:today();
+ let kind='task',edit=null;
  const home=$('Home'),day=$('Day'),input=$('Text');
  const close=()=>dialog.close();
  $('Close').onclick=close;
@@ -103,23 +157,14 @@ export function openPlanner({card}={}){
   if(!valid(s)||s<'1000-01-01')return;
   selected=s;day.value=s;draw();$('List').scrollTop=0;
  }
- function shift(delta){
-  const d=date(selected),last=new Date(d.getFullYear(),d.getMonth()+delta+1,0);
-  last.setDate(Math.min(last.getDate(),d.getDate()));choose(iso(last));
- }
  $('Today').onclick=()=>choose(today());
- $('Prev').onclick=()=>shift(-1);
- $('Next').onclick=()=>shift(1);
- const focusDay=()=>$('Days').querySelector('[aria-pressed=true]').focus({preventScroll:true});
- $('Days').onkeydown=e=>{
-  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
-  if(step){
-   e.preventDefault();
-   const d=date(selected);d.setDate(d.getDate()+step);choose(iso(d));focusDay();
-  }else if(e.key==='PageUp'||e.key==='PageDown'){
-   e.preventDefault();shift(e.key==='PageUp'?-1:1);focusDay();
-  }
- };
+ $('Prev').onclick=()=>choose(shiftMonth(selected,-1));
+ $('Next').onclick=()=>choose(shiftMonth(selected,1));
+ function focusDay(s){
+   choose(s);
+   $('Days').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+ }
+ $('Days').onkeydown=e=>calendarKey(e,selected,focusDay);
  day.onchange=()=>{if(day.validity.valid)choose(day.value)};
  home.min=today();
  home.value=data.home;
@@ -129,29 +174,11 @@ export function openPlanner({card}={}){
  };
  $('Clear').onclick=()=>{home.value='';data.home='';save()};
  function calendar(){
-  const d=date(selected),month=d.getMonth();
-  $('Name').textContent=cap(fmt(selected,{year:'numeric',month:'long'}).replace(/\s*г\.$/,''));
+  $('Name').textContent=monthName(selected);
   $('Date').textContent=(selected===today()?'Сегодня':cap(fmt(selected,{weekday:'long'})))+', '+dayName(selected);
   $('Left').textContent=daysLeft(data.home)||(data.home?'Дата прошла':'');
   $('Clear').hidden=!data.home;
-  $('Days').replaceChildren();d.setDate(1);d.setDate(1-(d.getDay()+6)%7);
-  for(let n=0;n<42;n++,d.setDate(d.getDate()+1)){
-   const s=iso(d),button=el('button',d.getMonth()===month?'':'vpMuted',String(d.getDate()));
-   const marks=new Set(data.items.filter(i=>occurs(i,s)).map(i=>i.kind));
-   if(data.home===s)marks.add('home');
-   const title=[dayName(s),...Array.from(marks,k=>labels[k]||'Отъезд домой')].join(', ');
-   button.title=title;button.setAttribute('aria-label',title);
-   button.setAttribute('aria-pressed',String(selected===s));
-   if(s===today())button.setAttribute('aria-current','date');
-   if(marks.size){
-    const dots=el('span','vpDots');
-    marks.forEach(k=>dots.append(el('i',k)));button.append(dots);
-   }
-   button.disabled=!valid(s)||s<'1000-01-01';
-   button.tabIndex=s===selected?0:-1;
-   button.onclick=()=>{choose(s);focusDay()};
-   $('Days').append(button);
-  }
+  drawMonth($('Days'),selected,data,focusDay,true);
  }
  function mode(k){
   kind=k;
@@ -220,4 +247,9 @@ export function openPlanner({card}={}){
   }
  }
  reset();choose(selected);dialog.showModal();
+ if(focusField==='home'||focusField==='task'){
+  const field=focusField==='home'?home:input;
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'nearest'});
+ }
 }

@@ -33,8 +33,9 @@ function access(db,write,act){
   }catch(e){tx.abort();reject(e)}
  });
 }
-export function openLibrary({dialog,modal,icon,download,shelf,resume}){
- const signal=dialog('Моя библиотека',`
+export function openLibrary({section='all',dialog,modal,icon,download,shelf,resume,usePhoto}){
+ const initialGroup=Object.hasOwn(categories,section)?section:'all';
+ const signal=dialog(initialGroup==='all'?'Моя библиотека':categories[initialGroup],`
   <section id="vaLib">
    <div class="lbActions">
     <button class="btn" id="lbHeroes">${icon('users')}Мои герои</button>
@@ -43,7 +44,7 @@ export function openLibrary({dialog,modal,icon,download,shelf,resume}){
     <input id="lbFiles" type="file" multiple hidden accept="${Object.keys(formats).map(k=>'.'+k).join(',')}">
    </div>
    <div class="lbSearch">
-    <div class="lbFilter" role="group" aria-label="Разделы библиотеки">${Object.entries(categories).map(([k,title])=>`<button data-filter="${k}" aria-pressed="${k==='all'}">${title}</button>`).join('')}</div>
+    <div class="lbFilter" role="group" aria-label="Разделы библиотеки">${Object.entries(categories).map(([k,title])=>`<button data-filter="${k}" aria-pressed="${k===initialGroup}">${title}</button>`).join('')}</div>
     <input id="lbFind" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию">
    </div>
    <div class="lbInfo">${icon('lock')}<span>Файлы хранятся в этом браузере. Сохраните копии перед очисткой данных сайта.</span></div>
@@ -56,7 +57,7 @@ export function openLibrary({dialog,modal,icon,download,shelf,resume}){
   </section>`,true);
  const root=document.getElementById('vaLib'),$=s=>root.querySelector(s),player=$('#lbPlayer'),list=$('#lbList'),search=$('#lbFind'),add=$('#lbAdd'),input=$('#lbFiles');
  modal.classList.add('libraryOpen');
- let db,rows=[],group='all',selected='',request=0,clip='',writing=false;
+ let db,rows=[],group=initialGroup,selected='',request=0,clip='',writing=false;
  $('#lbHeroes').onclick=()=>shelf();
  $('#lbResume').onclick=()=>resume();
  function status(text='',error=false){
@@ -109,6 +110,15 @@ export function openLibrary({dialog,modal,icon,download,shelf,resume}){
    const foot=document.createElement('div');
    foot.className='lbFoot';
    foot.innerHTML=`<button class="btn" id="lbGet">${icon('download')}Скачать</button><button class="btn" id="lbTrash">${icon('trash')}Удалить</button>`;
+   if(kind==='image'&&usePhoto){
+     const file=new File([raw],item.name,{type:formats[item.ext][1]});
+     const actions=document.createElement('div');
+     actions.className='lbFoot';
+     actions.innerHTML='<button class="btn" id="lbToFace">'+icon('user')+'Для лица</button><button class="btn" id="lbToPlace">'+icon('picture')+'На фон</button>';
+     actions.firstElementChild.onclick=()=>usePhoto(file,'face');
+     actions.lastElementChild.onclick=()=>usePhoto(file,'background');
+     player.append(actions);
+   }
    player.append(foot);
    $('#lbGet').onclick=()=>download(raw,item.name);
    $('#lbTrash').disabled=writing;
@@ -169,7 +179,7 @@ export function openLibrary({dialog,modal,icon,download,shelf,resume}){
   try{
    await access(db,true,(info,media)=>{for(const rec of batch){info.add(rec.info);media.add(rec.blob,rec.info.id)}});
    if(signal.aborted)return;
-   rows.unshift(...batch.map(rec=>rec.info));selected='';search.value='';choose('all');
+   rows.unshift(...batch.map(rec=>rec.info));selected='';search.value='';choose(batch.every(r=>r.info.kind===group)?group:'all');
    const skipped=picked.length-files.length;
    status('Добавлено файлов — '+files.length+'.'+(skipped?' Пропущено пустых или неподдерживаемых файлов — '+skipped+'.':''),!!skipped);
   }catch{status('Браузер не смог сохранить файлы. Проверьте свободное место или выберите файл поменьше.',true)}

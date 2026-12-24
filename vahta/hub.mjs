@@ -1,62 +1,47 @@
-import {openPlanner,countdown} from './planner.mjs?v=studio9';
-import {openJobs} from './jobs.mjs?v=studio9';
+import {initAgenda} from './agenda.mjs?v=studio10';
+import {openPlanner} from './planner.mjs?v=studio10';
+import {openJobs} from './jobs.mjs?v=studio10';
 const $=id=>document.getElementById(id);
-export function initHub({dialog,close,tell,icon,card,stop,getHero,select}){
- const menu=$('toolsList'),launcher=$('layout'),search=$('findApp'),list=$('navScroll');
- const apps=[...list.children],mask=$('shade');
- const normalize=s=>s.toLowerCase().replaceAll('ё','е').trim();
- const filter=()=>{
-   const q=normalize(search.value);
-   for(const app of apps)app.hidden=!normalize(app.textContent+' '+(app.dataset.find||'')).includes(q);
-   $('noApps').hidden=apps.some(a=>!a.hidden);
+
+function mountLauncher(){
+ const menu=$('toolsList'),launcher=$('layout'),list=$('navScroll'),mask=$('shade');
+ const tiles=Array.from(list.children);
+ const hide=(focus=false)=>{
+   menu.hidden=mask.hidden=true;
+   launcher.setAttribute('aria-expanded','false');
+   if(focus)launcher.focus({preventScroll:true});
  };
- search.oninput=filter;
- function toggle(on,focus=false){
-   menu.hidden=mask.hidden=!on;
-   launcher.setAttribute('aria-expanded',String(on));
-   if(on){
-     search.value='';filter();list.scrollTop=0;
-     if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true});
-   }else if(focus)launcher.focus({preventScroll:true});
- }
- launcher.onclick=()=>toggle(menu.hidden,true);
- mask.onclick=$('dismissApps').onclick=()=>toggle(false,true);
- menu.addEventListener('click',event=>{if(event.target.closest('button:not(#dismissApps)'))toggle(false,true)},true);
- document.addEventListener('focusin',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!launcher.contains(e.target))toggle(false)});
- menu.addEventListener('keydown',e=>{
-   const visible=apps.filter(a=>!a.hidden);
-   if(!visible.length)return;
-   if(e.target===search&&e.key==='Enter'){e.preventDefault();visible[0].click();return}
-   const n=visible.indexOf(e.target);
-   if(e.target===search&&e.key==='ArrowDown'){e.preventDefault();visible[0].focus();return}
-   if(n<0)return;
-   const cols=getComputedStyle(list).gridTemplateColumns.split(' ').length;
-   const jump={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
-   if(jump){e.preventDefault();(visible[n+jump]||(jump<0?search:visible[0])).focus()}
+ launcher.onclick=()=>{
+   if(!menu.hidden)return hide(true);
+   menu.hidden=mask.hidden=false;
+   launcher.setAttribute('aria-expanded','true');
+   menu.scrollTop=0;
+   tiles[0].focus({preventScroll:true});
+ };
+ mask.onclick=()=>hide(true);
+ menu.addEventListener('click',e=>{if(e.target.closest('button'))hide(true)},true);
+ document.addEventListener('focusin',e=>{
+   if(!menu.hidden&&!menu.contains(e.target)&&!launcher.contains(e.target))hide();
  });
- const today=$('todayInfo');
- function dateLine(){
-   const now=new Date();
-   today.textContent='Сегодня, '+new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(now).replace(/\s*г\.$/,'');
-   const left=countdown();
-   $('homeInfo').textContent=left||'Когда домой?';
-   $('homeInfo').classList.toggle('hasDate',!!left);
- }
- const strip=$('stripToggle'),stage=$('stage');
- function reveal(on){
-   strip.setAttribute('aria-expanded',String(on));$('agenda').hidden=!on;
-   stage.classList.toggle('agendaOpen',on);
-   if(on)dateLine();
- }
- strip.onclick=()=>reveal($('agenda').hidden);
- window.addEventListener('vahta-plans',dateLine);
- window.addEventListener('focus',dateLine);
- setInterval(()=>{if(!$('agenda').hidden)dateLine()},60000);
- const planner=()=>openPlanner({card:name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!')});
- for(const id of ['plannerNav','calendarNav','homeInfo','tasksNav'])$(id).onclick=planner;
- $('jobsNav').onclick=()=>openJobs({dialog,close,icon,tell,hero:getHero(),planner,resume:()=>$('resumeNav').click()});
- const openFile=()=>$('project').click();
- $('openFile').onclick=$('loadProject').onclick=openFile;
+ list.addEventListener('keydown',e=>{
+   const n=tiles.indexOf(e.target);
+   if(n<0)return;
+   const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4,Home:-n,End:tiles.length-n-1};
+   if(!Object.hasOwn(moves,e.key))return;
+   e.preventDefault();
+   tiles[(n+moves[e.key]+tiles.length)%tiles.length].focus();
+ });
+ return ()=>{if(menu.hidden)return false;hide(true);return true};
+}
+
+export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,exportProject}){
+ const closeMenu=mountLauncher(),stage=$('stage');
+ const planner=(options={})=>openPlanner({card:name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!'),...options});
+ $('plannerNav').onclick=()=>planner();
+ initAgenda({planner,dialog,close,tell,icon,shareCode,exportProject});
+ $('standNav').onclick=()=>$('standOption').click();
+ $('jobsNav').onclick=()=>openJobs({dialog,close,icon,tell,hero:getHero(),planner:()=>planner(),resume:()=>$('resumeNav').click()});
+ $('loadProject').onclick=()=>$('project').click();
  $('openDirectory').onclick=()=>{
    const dirs=[['company','building','Организация'],['background','picture','Фон'],['face','user','Лицо'],['pose','cube','Модель'],['plot','movie','Сюжет'],['job','case','Профессия'],['outfit','shirt','Экипировка']];
    dialog('Справочники','<div class="hubDirs">'+dirs.map(([type,key,name])=>'<button class="btn" data-dir="'+type+'">'+icon(key)+name+'</button>').join('')+'</div>');
@@ -65,8 +50,6 @@ export function initHub({dialog,close,tell,icon,card,stop,getHero,select}){
  $('merchNav').onclick=()=>dialog('Мерч-Студия',
    '<div class="merchGrid"><a href="../merch/" target="_blank" rel="noopener"><div class="legacyPic"><img alt="" src="art/hug.webp"></div><strong>Прежняя версия «Вахтовика» ↗</strong><small>Четыре раздела каталога и строка «Ваш выбор»</small></a>'+
    '<a href="../#home" target="_blank" rel="noopener">'+icon('tag')+'<strong>Мастерская сувениров ↗</strong><small>Жетоны, фигурки и серии подарков</small></a></div>');
- $('stopCatalog').onclick=()=>{stop();$('stopCatalog').classList.add('halted');setTimeout(()=>$('stopCatalog').classList.remove('halted'),440)};
- for(const [a,b] of [['larger','zoomIn'],['smaller','zoomOut'],['defaultView','recenter']])$(a).onclick=()=>$(b).click();
  const full=$('fullView');
  function focusStage(on){
    stage.classList.toggle('focus',on);
@@ -89,10 +72,10 @@ export function initHub({dialog,close,tell,icon,card,stop,getHero,select}){
  };
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('focus'))focusStage(false)});
  document.addEventListener('keydown',e=>{
-   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
-   if(!menu.hidden)toggle(false,true);
+   if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+   if(closeMenu())return;
    else if(stage.classList.contains('focus'))exit();
-   else reveal(false);
+
  });
  return {planner,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
 }

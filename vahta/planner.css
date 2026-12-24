@@ -1,7 +1,9 @@
 dialog.vp{width:min(920px,96vw);max-height:94dvh;padding:0;overflow:auto;background:white;color:#18334f;line-height:1.4;font-size:15px;--vpBlue:#1269b6;--vpPale:#eaf4ff;--vpLine:#dde6ef}
+.vp :is(strong,button,input){font-weight:400}
+.vp button[aria-pressed=true]{font-weight:600}
 .vp .vpHead,.vp .vpBar,.vp .vpFormBar,.vp .vpReturn>div,.vp .vpEntry{display:flex;align-items:center}
-.vp .vpHead{position:sticky;top:0;z-index:2;justify-content:space-between;gap:12px;padding:12px 18px 12px 24px;color:white;background:linear-gradient(112deg,#105daa,#107abf)}
-.vp .vpHead h2,.vp .vpAgenda h3{margin:0;font:750 21px/1.26 Manrope,Arial,sans-serif;letter-spacing:-.03em}
+.vp .vpHead{position:sticky;top:0;z-index:2;justify-content:space-between;gap:12px;padding:12px 18px 12px 24px;color:white;background:#006bb5}
+.vp .vpHead h2,.vp .vpAgenda h3{margin:0;font-weight:400;font-size:21px;line-height:1.26;letter-spacing:0}
 .vp .vpGrid{display:grid;grid-template-columns:44% 56%}
 .vp .vpMonth,.vp .vpAgenda{min-width:0;padding:24px}
 .vp .vpMonth{background:#f6f9fc;border-right:1px solid var(--vpLine)}
@@ -15,21 +17,21 @@ dialog.vp{width:min(920px,96vw);max-height:94dvh;padding:0;overflow:auto;backgro
 .vp #vpPrev svg{transform:rotate(90deg)}
 .vp #vpNext svg{transform:rotate(-90deg)}
 .vp .vpWeek,.vp #vpDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
-.vp .vpWeek{font-size:13px;font-weight:600;color:#587088;margin:16px 0 6px}
+.vp .vpWeek{font-size:13px;font-weight:400;color:#587088;margin:16px 0 6px}
 .vp .vpWeek span:nth-child(7n+6),.vp .vpWeek span:nth-child(7n),.vp #vpDays button:nth-child(7n+6),.vp #vpDays button:nth-child(7n){color:#be4a48}
-.vp #vpDays button{height:40px;font-size:15px;font-weight:500;position:relative}
+.vp #vpDays button{height:40px;font-size:15px;font-weight:400;position:relative}
 .vp #vpDays button.vpMuted{color:#75869b}
-.vp #vpDays button[aria-current]{box-shadow:inset 0 0 0 1px var(--vpBlue);font-weight:700}
-.vp #vpDays button[aria-pressed=true]{background:var(--vpBlue);color:white;font-weight:700}
-.vp .vpDots{position:absolute;inset:auto 0 4px;display:flex;justify-content:center;gap:3px}
-.vp .vpDots i{width:5px;height:5px;border-radius:50%;background:#167ac5}
-.vp .vpDots .home{background:#f16a27}
-.vp .vpDots .note{background:#068d67}
-.vp .vpDots .birthday{background:#bb4295}
-.vp [aria-pressed=true] .vpDots i{background:white}
+.vp #vpDays button[aria-current]{box-shadow:inset 0 0 0 1px var(--vpBlue);font-weight:600}
+.vp #vpDays button[aria-pressed=true]{background:var(--vpBlue);color:white;font-weight:600}
+.vpDots{position:absolute;inset:auto 0 4px;display:flex;justify-content:center;gap:3px}
+.vpDots i{width:5px;height:5px;border-radius:50%;background:#167ac5}
+.vpDots .home{background:#f16a27;display:block}
+.vpDots .note{background:#068d67}
+.vpDots .birthday{background:#bb4295}
+[aria-pressed=true] .vpDots i{background:white}
 .vp .vpReturn{margin-top:16px;padding-top:16px;border-top:1px solid var(--vpLine)}
 .vp .vpReturn>div{justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
-.vp .vpReturn label{font-weight:600}
+.vp .vpReturn label{font-weight:400}
 .vp #vpLeft{color:#095ca4}
 .vp .vpReturn>div+div{margin-top:9px}
 .vp input[type=date]{flex:1;min-width:0;width:10em;padding:6px 9px;border:1px solid #cbd9e7;background:white;min-height:38px;font-size:15px}

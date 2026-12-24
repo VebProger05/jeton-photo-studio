@@ -1,5 +1,5 @@
-import {engine,sculpt} from '../sculpt.mjs?v=studio8';
-import {split,options} from './parts.mjs?v=studio7';
+import {engine,sculpt} from '../sculpt.mjs?v=studio10';
+import {split,options} from './parts.mjs?v=studio10';
 async function json(url){
  const r=await fetch(new URL(url,import.meta.url));
  if(!r.ok)throw Error('Данные для 3D пока недоступны. Обновите страницу.');

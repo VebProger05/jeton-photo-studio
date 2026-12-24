@@ -1,7 +1,7 @@
 import {companies,uniform} from './catalog.mjs?v=studio7';
-import {coats,hats} from './data.mjs?v=studio9';
+import {coats,hats} from './data.mjs?v=studio10';
 
-import {missingGlyph} from './stand.mjs?v=studio9';
+import {missingGlyph} from './stand.mjs?v=studio10';
 
 const key='vahta-organizations-1';
 const branches=[
@@ -56,7 +56,18 @@ export function fieldsForOrg(hero,id,withSite=false){
  const fields=uniform(preset?id:o.group);
  fields.company=preset?id:'';
  fields.customCompany=preset||!id?'':o.name;
- fields.companyText=id===orgKey(hero)?hero.companyText:fields.customCompany;
+ // Follow the organization while the hero still has its factory label.
+ // Keep personal names and an explicitly edited top ring on a switch.
+ const previous=companies[hero.company]?.[0]||hero.customCompany||'Вахтовик';
+ const brand=id?o.name:'Вахтовик';
+ if(id!==orgKey(hero)||previous!==brand){
+   const before=normalize(previous),after=id?brand.toLocaleUpperCase('ru'):brand;
+   const automatic=!hero.name?.trim()||normalize(hero.name)===before;
+   if(automatic)fields.name=after;
+   if(hero.standName&&normalize(hero.standName)===before)fields.standName='';
+   const year=hero.companyText?.match(/ (?:19|20)\d\d$/)?.[0]||'';
+   fields.companyText=year&&id?((preset?after:brand)+year).slice(0,65):fields.customCompany;
+ }
  if(!o.group){fields.hat=hero.hat;fields.tint=hero.tint}
  if(withSite&&o.site)fields.standSite=o.site;
  return fields;

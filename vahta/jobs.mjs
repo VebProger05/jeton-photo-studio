@@ -1,4 +1,4 @@
-import {jobs,title} from './data.mjs?v=studio9';
+import {jobs,title} from './data.mjs?v=studio10';
 
 const key='vahta.jobs.v1';
 const stages=['Интересно','Отклик отправлен','Собеседование','Предложение','В архиве'];

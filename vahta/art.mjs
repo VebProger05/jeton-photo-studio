@@ -1,6 +1,6 @@
 import {renderPlot} from './plots.mjs?v=studio9';
 import {markHelmet} from './mishutka.mjs?v=studio8';
-import {limit,outfit} from './data.mjs?v=studio9';
+import {limit,outfit} from './data.mjs?v=studio10';
 import {cachedFace,cachedStory} from './faces.mjs?v=studio7';
 import {analyze} from '../portrait.mjs?v=north2';
 import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio8';
@@ -250,5 +250,13 @@ function nameplate(c,x,y,z,label,ratio){
  gold.addColorStop(0,'#e1b665');gold.addColorStop(.38,'#fff2c7');gold.addColorStop(1,'#d7a956');
  c.fillStyle=gold;c.fillRect(-width*.49,-height*.5,width*.98,height*.055);
  c.font='800 '+(height*.67)+'px Manrope,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';
- c.fillText(label,0,height*.04,width*.90);c.restore();
+ if(c.measureText(label).width>width*1.16){
+   const chars=Array.from(label),mid=chars.length/2;
+   const br=chars.map((ch,i)=>(' -–'.includes(ch)?i+1:0)).filter(i=>i>mid*.55&&i<mid*1.45)
+     .sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid))[0]||Math.ceil(mid);
+   c.font='750 '+height*.42+'px Manrope,Arial,sans-serif';
+   c.fillText(chars.slice(0,br).join('').trim(),0,-height*.19,width*.92);
+   c.fillText(chars.slice(br).join('').trim(),0,height*.26,width*.92);
+ }else c.fillText(label,0,height*.04,width*.90);
+ c.restore();
 }

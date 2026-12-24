@@ -1,7 +1,7 @@
 // The three examples share a recorded soundtrack clock. The portrait never
 // leaves the browser. No microphone, recording permission or remote TTS.
-import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio9';
-import {dye,prepare3D} from './model.mjs?v=studio9';
+import {get,getBackground,surface,thumb,sampleStory,sampleFace,encode} from './art.mjs?v=studio10';
+import {dye,prepare3D} from './model.mjs?v=studio10';
 import {prepare,render} from '../figure-view.mjs?v=studio7';
 import {texture} from '../figure-files.mjs?v=studio7';
 import {align} from '../portrait.mjs?v=north2';

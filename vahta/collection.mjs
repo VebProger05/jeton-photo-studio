@@ -1,9 +1,9 @@
-import {places,heads,poses} from './data.mjs?v=studio9';
+import {places,heads,poses} from './data.mjs?v=studio10';
 import {companies,byPose,stories} from './catalog.mjs?v=studio7';
-import {patch} from './art.mjs?v=studio9';
-import {icon} from './icons.mjs?v=studio9';
+import {patch} from './art.mjs?v=studio10';
+import {icon} from './icons.mjs?v=studio10';
 import {plots} from './plots.mjs?v=studio9';
-import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio9';
+import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio10';
 
 export const sectionNames={company:'Организация',background:'Фон',face:'Лицо',pose:'Модель',plot:'Сюжет',card:'Открытка со звуком',hello:'Ролик',newyear:'Фильм',song:'Песня на свои стихи'};
 const letters={company:'A',background:'B',face:'C',pose:'D',plot:'E',card:'E',audio:'E',hello:'F',newyear:'G',song:'H'};

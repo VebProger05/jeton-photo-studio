@@ -17,7 +17,7 @@ export function split(lib,mesh){
  return {head:result(top.subtract(cylinder(PIN+GAP,DEPTH+.34)),CUT),body:result(bot.add(cylinder(PIN,DEPTH)),0)};
 }
 export function options(h,photo){
- return {photo,name:h.name,clothes:h.pose==='cook'?'shirt':'polar',hair:h.pose==='cook'?'chef':helmetFor(h),handSide:h.pose==='hammer'?'right':'left',gear:h.pose==='hips'?'none':h.pose};
+ return {photo,name:h.name,nameLimit:65,clothes:h.pose==='cook'?'shirt':'polar',hair:h.pose==='cook'?'chef':helmetFor(h),handSide:h.pose==='hammer'?'right':'left',gear:h.pose==='hips'?'none':h.pose};
 }
 export function explode({head,body}){
  const gap=14,split=body.vertices.length;

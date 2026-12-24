@@ -1,57 +1,294 @@
-/* The five catalogue lanes share selection state and switch layout in place. */
-#lanes{--edge:#dce5ef;--active:#1267b7;--tag:#173955e0;--tile:clamp(94px,8.5vw,142px);display:grid;gap:0;box-shadow:none;border-block:1px solid var(--edge);background:#fff}
-#lanes .lane{box-shadow:none;border:0;border-radius:0}
-#lanes .laneHead{padding:5px 8px;gap:3px;min-height:42px}
-#lanes .laneTitle{gap:5px;line-height:1.15;letter-spacing:-.02em}
-#lanes .laneList{padding:0;gap:0;scroll-padding:0;scrollbar-color:#b8cddd transparent;scrollbar-width:thin}
-#lanes .option{padding:0;border:none;border-radius:0;box-shadow:none;background:#eef4f9;font-weight:600;position:relative;display:grid;place-items:stretch}
-#lanes .pickArt{width:100%;height:100%;border-radius:0;background:linear-gradient(110deg,#f3f7fa,#dae5ee);min-height:0}
-#lanes .face .pickArt{background:linear-gradient(#edf4fa,#caddee)}
-#lanes .plot canvas{width:100%;height:100%;object-fit:contain}
-#lanes .option:after,#lanes .company .option:after{content:'';position:absolute;inset:0;border-radius:0;background:none;pointer-events:none;box-shadow:inset -1px -1px #fff9}
-#lanes .option:is(:focus-visible,:hover):after{box-shadow:inset 0 0 0 2px #82b9e8}
-#lanes .option[aria-pressed=true]:after{box-shadow:inset 0 0 0 3px var(--active)}
-#lanes .option:focus-visible{outline:2px solid #082749;outline-offset:-5px}
-#lanes .option .mark{display:none}
-#lanes .itemText{flex:none;padding:0;gap:0;min-width:0;height:auto;color:#183757}
-#lanes .itemText small{display:inline-block;position:absolute;z-index:1;top:6px;left:6px;background:var(--tag);color:#fff;font-size:12px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;padding:.35em .45em;border-radius:4px;box-shadow:0 1px 3px #142b4020}
-#lanes .option[aria-pressed=true] small{background:var(--active)}
-#lanes .inspect{height:27px;width:27px;top:4px;right:4px;bottom:auto;color:#11436b;border:1px solid #d5e0eb;border-radius:5px;background:#ffffffec;z-index:2}
-#lanes .inspect:hover{background:#d7eaff}
-#lanes .company .option{grid-template-columns:1fr;align-items:center;padding:0 26px 0 8px;height:40px;background:white;border-bottom:1px solid #e6ecf2}
-#lanes .company .option[aria-pressed=true]{background:#e5f1fc}
-#lanes .company .pickArt{display:none}
-#lanes .company .itemText{display:flex;flex-direction:row;align-items:center;gap:6px;justify-content:start;width:100%}
-#lanes .company .itemText small{position:static;flex:none;display:inline-block;background:transparent;color:#546e85;box-shadow:none;font-size:11px;padding:0}
-#lanes .company .option[aria-pressed=true] small{color:#1061ab}
-#lanes .company .itemText>span{display:block;width:auto;line-height:1.3;letter-spacing:-.02em;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-#lanes .company .inspect{top:50%;transform:translateY(-50%);border:none;background:none;right:1px}
-#lanes .company .inspect:hover{background:#e7f2ff}
-#lanes[data-axis=v]{grid-template-columns:repeat(5,minmax(0,1fr))}
-#lanes[data-axis=v] .lane+.lane{border-inline-start:1px solid var(--edge)}
-#lanes[data-axis=v] .laneHead{border-bottom:1px solid var(--edge)}
-#lanes[data-axis=v] .laneList{max-height:min(65svh,600px);overflow-x:hidden}
-#lanes[data-axis=v] .lane:not(.company) .option{height:calc(var(--tile) + 32px);grid-template-columns:minmax(0,1fr);grid-template-rows:var(--tile) 32px;gap:0}
-#lanes[data-axis=v] .lane:not(.company) .itemText{display:flex;align-items:center;justify-content:center;flex-direction:row;text-align:center;padding:0 4px;background:white}
-#lanes[data-axis=v] .lane:not(.company) .itemText>span{display:-webkit-box;-webkit-line-clamp:2;max-width:100%;font-size:clamp(11px,1vw,14px);line-height:1.1;font-weight:600}
-#lanes[data-axis=v] .option[aria-pressed=true] .itemText{color:#085294}
-#lanes[data-axis=v] .lane:not(.company) .option[aria-pressed=true] .itemText{background:#e5f1fc}
-#lanes[data-axis=h]{grid-template-columns:minmax(0,1fr)}
-#lanes[data-axis=h] .lane{display:grid;grid-template-columns:clamp(110px,11vw,168px) 33px minmax(0,1fr) 33px;align-items:stretch;border-bottom:1px solid var(--edge)}
-#lanes[data-axis=h] .laneHead{padding-inline:10px 0;min-height:0}
-#lanes[data-axis=h] .laneTitle{width:100%;min-height:32px;justify-content:flex-start;font-size:clamp(12px,1.12vw,17px)}
-#lanes[data-axis=h] .laneHead :is(.browse,.sectionCode,.addOwn,small),#lanes[data-axis=h] .inspect,#lanes[data-axis=h] .lane:not(.company) .itemText>span{display:none}
-#lanes[data-axis=h] .step{margin:0;align-self:stretch;width:100%;min-width:0;height:auto;border-radius:0;color:#15578e;background:#f8fafc}
-#lanes[data-axis=h] .step:hover{background:#dfedfc}
-#lanes[data-axis=h] .step .ico{width:18px;height:18px;stroke-width:2}
-#lanes[data-axis=h] .laneList{margin:0;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;overflow-y:hidden;overflow-x:auto}
-#lanes[data-axis=h] .pickOption{width:25%;scroll-snap-align:start}
-#lanes[data-axis=h] .lane:not(.company) .option{height:clamp(115px,13vw,230px);display:block}
-#lanes[data-axis=h] .lane:not(.company) .itemText{display:contents}
-#lanes[data-axis=h] .company .option{padding:0 7px;border:0;height:42px;box-shadow:inset 1px 0 var(--edge)}
-#lanes[data-axis=h] .company .itemText{justify-content:center}
-#lanes[data-axis=h] .company .itemText>span{font-size:clamp(11px,1.14vw,15px)}
-#selectionCode[aria-invalid=true]{border-color:#b72526;outline-color:#b72526}
+/* All five lists retain their own vertical position. Only the outer viewport
+   can move sideways on a narrow display. */
+#lanes, #laneJump {
+  --inset: var(--catalog-inset, clamp(12px, 1.4vw, 24px));
+  --selected: #0769ba;
+  --edge: #d6e0e9;
+  --muted: #516780;
+  color: #203447;
+  font: inherit;
+  letter-spacing: normal;
+  min-width: 0;
+  width: 100%;
+}
+#lanes {
+  --gap: 12px;
+  --row: clamp(78px, 6.1vw, 108px);
+  --radius: 9px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: 0 var(--inset) max(10px, env(safe-area-inset-bottom));
+  position: relative;
+  flex: 1 1 0px;
+  min-height: 194px;
+  overflow: hidden;
+}
+#lanes .lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  scroll-snap-align: start;
+}
+#lanes .laneHead {
+  padding: 4px 0 6px;
+  display: flex;
+  gap: 2px;
+}
+#lanes .laneHead button {
+  border: none;
+  height: 36px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #324d64;
+  background: transparent;
+}
+#lanes .laneHead .laneTitle {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 1px 7px;
+  font-size: clamp(13px, 1.02vw, 16px);
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+#lanes .laneHead .sectionCode {
+  color: var(--muted);
+  background: transparent;
+  width: 23px;
+  height: 23px;
+  border: 1px solid #b1c0d0;
+  border-radius: 5px;
+  font-size: .93em;
+}
+#lanes .laneHead .laneName {
+  flex: 1;
+  text-align: center;
+}
+#lanes .laneTitle .ico {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.55;
+}
+#lanes .laneHead .addOwn,
+#controls #lanes .laneHead #upload {
+  color: var(--muted);
+  min-width: 30px;
+  width: 32px;
+  align-self: center;
+  margin: 0;
+  display: flex;
+}
+#lanes .laneHead .addOwn .ico {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+#lanes .laneList {
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  padding: 0;
+  flex: 1;
+  gap: 8px;
+  scroll-snap-type: y proximity;
+  scroll-padding: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c9d9 transparent;
+}
+#lanes .pickOption { scroll-snap-align: start; }
+#lanes .option {
+  box-sizing: border-box;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  height: var(--fit, var(--row));
+  flex-direction: row;
+  gap: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: #fff;
+  color: inherit;
+  font-family: inherit;
+  font-size: clamp(14px, 1.08vw, 16px);
+  font-weight: 400;
+  line-height: 1.24;
+  overflow: hidden;
+  box-shadow: 0 1px 2px #12395505;
+}
+#lanes .option .pickArt {
+  width: 33.333%;
+  height: 100%;
+  min-width: 0;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: linear-gradient(145deg, #edf4fa, #d4e2ed);
+  border-radius: 0;
+}
+#lanes .pickArt :is(canvas, img) {
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+#lanes .pickArt .catFigure { padding-block: 2px; }
+#lanes .option .itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0 clamp(9px, .88vw, 16px);
+  height: auto;
+  gap: 6px;
+  text-align: left;
+}
+#lanes .option .itemName {
+  font: inherit;
+  letter-spacing: normal;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+}
+#lanes .option .itemCode {
+  color: var(--muted);
+  display: inline-block;
+  font-size: clamp(11px, .87vw, 13px);
+  line-height: 1.12;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+  border: 1px solid #c3cfdb;
+  letter-spacing: .025em;
+  padding: 2px 5px;
+  min-width: 27px;
+  text-align: center;
+}
+#lanes .option[aria-pressed=true] {
+  background: #f2f8ff;
+  border-color: #78ace0;
+  color: #153856;
+  font-weight: 600;
+}
+#lanes .option[aria-pressed=true] .itemCode {
+  color: #fff;
+  border-color: var(--selected);
+  background: var(--selected);
+  font-weight: 600;
+}
+#lanes :is(.option, .laneHead button):focus-visible,
+#laneJump .jumpColumn:focus-visible {
+  outline: 2px solid #004885;
+  outline-offset: -3px;
+}
+@media (hover:hover) {
+  #lanes .option:hover {
+    background: #f1f7fd;
+    border-color: #8eb3d6;
+  }
+  #lanes .laneHead button:hover,
+  #controls #lanes .laneHead #upload:is(:hover, .drop),
+  #laneJump .jumpColumn:hover {
+    color: #0e5796;
+    background: #e5f1fd;
+  }
+  #lanes .laneTitle:hover .sectionCode,
+  #lanes .laneTitle:hover .ico {
+    color: inherit;
+    border-color: currentColor;
+  }
+}
+#laneJump { display: none; }
+#lanes.compact .option { font-size: 13px; }
+#lanes.compact .option .itemText { gap: 4px; }
+#lanes.compact .option .itemCode { font-size: 11px; }
+@media (min-width: 1100px) {
+  /* Centre each name over the whole column including the upload affordance. */
+  #lanes .lane:not(.plot) .laneName { padding-left: 32px; }
+}
+@media (min-width: 1100px) and (max-width: 1250px) {
+  #lanes .lane.company .laneName { padding-left: 10px; }
+}
+@media (max-width:1180px) {
+  #lanes { --gap: 10px; }
+  #lanes .laneHead .laneTitle { gap: 6px; padding-right: 3px; font-size: 12px; letter-spacing: .02em; }
+  #lanes .laneHead .sectionCode { width: 20px; height: 20px; }
+  #lanes .option .itemText { padding-inline: 8px; }
+}
+@media (min-width:981px) and (max-width:1050px) {
+  #lanes .laneHead .laneTitle { font-size: 11.5px; gap: 4px; }
+}
+@media (max-width:980px) {
+  #lanes {
+    --inset: var(--catalog-inset, 10px);
+    --gap: 9px;
+    --row: 79px;
+    --cols: 4;
+    grid-template-columns: repeat(5, calc((100% - var(--gap) * (var(--cols) - 1)) / var(--cols)));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--inset);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  #lanes .laneHead { padding: 1px 0 3px; }
+  #laneJump {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 1px var(--inset) 0;
+    gap: 1px;
+  }
+  #laneJump .jumpColumn {
+    min-width: 0;
+    height: 34px;
+    display: flex;
+    gap: 5px;
+    color: var(--muted);
+    border-bottom: 2px solid #e4ebf2;
+    font: inherit;
+    font-size: 13px;
+  }
+  #laneJump .jumpColumn.inView {
+    color: #0b5593;
+    border-bottom-color: var(--selected);
+    font-weight: 600;
+  }
+  #laneJump .jumpColumn span:first-child { font-size: .9em; color: var(--muted); }
+}
+@media (max-width:835px) {
+  #lanes { --cols: 3; }
+}
+@media (max-width:640px) {
+  #lanes { --cols: 2; --row: 77px; }
+  #lanes .laneHead .laneTitle { font-size: 12px; letter-spacing: .01em; gap: 6px; }
+  #lanes .laneHead button { height: 38px; }
+  #laneJump .jumpColumn { font-size: 12px; height: 32px; }
+  #laneJump .jumpColumn span:first-child { display: none; }
+}
+@media (max-width:420px) {
+  #lanes { --inset: 8px; --gap: 7px; }
+  #lanes .option { font-size: 13px; }
+  #lanes .option .itemText { padding-inline: 6px; }
+  #lanes .laneHead .laneTitle { gap: 4px; font-size: 11px; letter-spacing: 0; }
+  #lanes .laneHead .sectionCode { height: 18px; width: 18px; font-size: 11px; }
+  #lanes .laneTitle .ico { width: 14px; height: 14px; }
+}
+@media (max-width:370px) {
+  #lanes .company .laneName { font-size: 0; }
+  #lanes .company .laneName::after { content: 'Фирма'; font-size: 11px; }
+  #lanes .option .itemText { padding-inline: 5px; }
+  #laneJump .jumpColumn { font-size: 11.5px; }
+}
 .plotPicker{display:grid;gap:12px}
 .plotPicker .plotStage{display:grid;place-items:center;background:linear-gradient(155deg,#e1edf8,#c5d6e5);border-radius:12px;overflow:hidden}
 .plotPicker canvas{max-width:100%;max-height:36svh;display:block;object-fit:contain}
@@ -66,55 +303,8 @@
 .plotPicker .plotSamples button span{position:absolute;top:2px;left:2px;color:white;background:#143651d9;border-radius:4px;padding:3px;font-size:11px;line-height:1}
 .plotPicker .plotSamples button[aria-pressed=true] span{background:#115da7}
 #inner .plotPicker p{margin:0}
-@media (max-width:1160px){
- #lanes[data-axis=v] .laneHead{padding-inline:4px;gap:1px}
- #lanes[data-axis=v] .laneTitle b,#lanes[data-axis=v] .laneHead small,#lanes .company .itemText small{display:none}
- #lanes[data-axis=v] .laneTitle{font-size:13px}
- #lanes .company .itemText>span{font-size:12px}
-}
-@media (max-width:920px){
- #lanes[data-axis=v] .laneHead .browse{display:none}
- #lanes[data-axis=v] .laneHead{flex-wrap:nowrap}
- #lanes .company .option{padding-inline:6px 4px}
- #lanes .company .inspect{display:none}
- #lanes .company .itemText>span{font-size:11px}
- #lanes[data-axis=h] .lane{grid-template-columns:95px 28px minmax(0,1fr) 28px}
- #lanes[data-axis=h] .laneHead{padding-inline:6px 0}
- #lanes[data-axis=h] .company .pickOption{width:33.333%}
-}
-@media (max-width:740px){
- #lanes{--tile:clamp(75px,18vw,115px)}
- #lanes[data-axis=v] .laneHead{display:flex;flex-direction:column;justify-content:center;gap:0;flex-wrap:nowrap;padding:1px 0 2px;height:60px}
- #lanes[data-axis=v] .laneHead .addOwn,#lanes[data-axis=v] .plot .laneHead .browse{display:flex;margin-inline:auto;min-width:30px}
- #lanes[data-axis=v] .laneTitle{width:100%;justify-content:center;font-size:clamp(10.5px,2.1vw,13px);padding:0;min-height:24px}
- #lanes[data-axis=v] .company .laneTitle>span{font-size:0}
- #lanes[data-axis=v] .company .laneTitle>span:before{content:'Фирма';font-size:clamp(10.5px,2.1vw,13px)}
- #lanes[data-axis=v] .itemText small,#lanes[data-axis=h] .itemText small{font-size:10px;left:3px;top:3px;padding:.3em}
- #lanes[data-axis=v] .company .itemText>span{font-size:clamp(10.5px,2vw,12px)}
- #lanes[data-axis=v] .company .option{padding-inline:3px}
- #lanes[data-axis=v] .lane:not(.company) .itemText>span{font-size:clamp(10px,2vw,12px)}
- #lanes[data-axis=v] .inspect{display:none}
- #lanes[data-axis=h] .lane{grid-template-columns:65px 26px minmax(0,1fr) 26px}
- #lanes[data-axis=h] .laneTitle{font-size:11px}
- #lanes[data-axis=h] .company .laneTitle>span{font-size:0}
- #lanes[data-axis=h] .company .laneTitle>span:before{content:'Фирма';font-size:11px}
- #lanes[data-axis=h] .pickOption{width:33.333%}
- #lanes[data-axis=h] .company .pickOption{width:50%}
- #lanes[data-axis=h] .company .itemText>span{font-size:11px}
- #lanes[data-axis=h] .company .option{padding-inline:3px}
-}
-@media (max-width:520px){
- #lanes[data-axis=h] .lane{grid-template-columns:55px 23px minmax(0,1fr) 23px}
- #lanes[data-axis=h] .laneHead{padding-inline-start:4px}
- #lanes[data-axis=h] .laneTitle{font-size:10.5px;letter-spacing:-.03em}
- #lanes[data-axis=h] .pickOption{width:50%}
- #lanes[data-axis=h] .company .pickOption{width:100%}
- #lanes[data-axis=h] .lane:not(.company) .option{height:98px}
- .plotPicker .plotSamples{grid-template-columns:repeat(4,minmax(0,1fr))}
- .plotPicker .plotSamples button canvas{max-height:9svh}
- .plotPicker .plotStage canvas{height:min(240px,27svh)}
-}
-@media (max-width:520px){
- #lanes[data-axis=v] .lane:is(.face,.modelLane,.plot) .itemText small{top:auto;bottom:35px;font-size:9px}
- #lanes[data-axis=v] .lane:not(.company) .itemText>span{word-break:normal;overflow-wrap:normal;hyphens:auto}
+@media (max-width:520px) {
+  .plotPicker .plotSamples { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plotPicker .plotSamples button canvas { max-height: 9svh; }
+  .plotPicker .plotStage canvas { height: min(240px, 27svh); }
 }

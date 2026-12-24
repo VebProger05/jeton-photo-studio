@@ -1,12 +1,12 @@
-import {openOrgs} from './orgs.mjs?v=studio9';
-import {icon} from './icons.mjs?v=studio9';
+import {openOrgs} from './orgs.mjs?v=studio10';
+import {icon} from './icons.mjs?v=studio10';
 import {stories,byPose,categories,uniform} from './catalog.mjs?v=studio7';
-import {places,poses,heads,jobs,role,initial} from './data.mjs?v=studio9';
-import {surface,actor,get,getBackground,patch} from './art.mjs?v=studio9';
-import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio9';
-import {sectionLetter,codeFor} from './collection.mjs?v=studio9';
+import {places,poses,heads,jobs,role,initial} from './data.mjs?v=studio10';
+import {surface,actor,get,getBackground,patch} from './art.mjs?v=studio10';
+import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio10';
+import {sectionLetter,codeFor} from './collection.mjs?v=studio10';
 import {storyPortrait} from './story-art.mjs?v=studio8';
-import {arrange,preload} from './souvenir.mjs?v=studio9';
+import {arrange,preload} from './souvenir.mjs?v=studio10';
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt)e.textContent=txt;return e};
 const key=s=>s.toLowerCase().replaceAll('ё','е').trim();
@@ -119,7 +119,7 @@ export function choosePanel({type,hero,index,dialog,close,warn,choose,upload,ope
    b.type='button';b.setAttribute('aria-label',o.label);b.title=o.label;
    if(o.code){b.dataset.code=o.code;b.title=o.code+' · '+o.label}
    if((isPose||type==='outfit')&&o.fields.pose){
-     b.append(catalogTile(o.fields.pose));
+     b.append(catalogTile(o.fields.pose,null,hero.standName||hero.name));
    }else if(isFace&&o.slot==null){
      b.append(catalogTile(hero.pose,o.k));
    }else if(o.src){

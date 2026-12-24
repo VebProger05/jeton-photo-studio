@@ -43,11 +43,11 @@ export function mountStudio(ctx){
  function tokens(){
    dialog('Жетоны','<div class="tokenLinks"><strong>Гравировка</strong><a href="../#tags" target="_blank" rel="noopener">Ажурная резка ↗</a><a href="../cut.html" target="_blank" rel="noopener">Контур для резки ↗</a></div><iframe title="Двусторонний жетон" id="otisk" src="otisk.html?v=studio7"></iframe>',true);
  }
- async function library(){
+ async function library(section='all'){
    const signal=dialog('Моя библиотека','<progress aria-label="Открываем библиотеку"></progress>');
    try{
-     const {openLibrary}=await import('./library.mjs?v=studio7');
-     if(!signal.aborted)openLibrary({dialog,modal,icon,warn,tell,download,shelf,resume:()=>$('resumeNav').click()});
+     const {openLibrary}=await import('./library.mjs?v=studio10');
+     if(!signal.aborted)openLibrary({section,usePhoto:ctx.usePhoto,dialog,modal,icon,warn,tell,download,shelf,resume:()=>$('resumeNav').click()});
    }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();warn('Не удалось открыть библиотеку. Обновите страницу.');console.error(e)}}
  }
  function invite(){
@@ -97,8 +97,11 @@ export function mountStudio(ctx){
    show(0);auto(!matchMedia('(prefers-reduced-motion: reduce)').matches);
  }
  for(const [id,fn] of Object.entries({invite,register:registration,tokenNav:tokens,figureNav:models,
-  libraryNav:library,openDirectory:companies,mapNav:map,villageNav:village,tourHelp:()=>$('help').click()})){
+  libraryNav:()=>library(),mapNav:map,villageNav:village})){
    $(id).onclick=fn;
+ }
+ for(const b of document.querySelectorAll('[data-library]')){
+   b.onclick=()=>library(b.dataset.library);
  }
  return {library,map,village,companies,registration,tokens};
 }
