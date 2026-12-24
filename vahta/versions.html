@@ -44,7 +44,7 @@ nav { display: flex; align-items: center; gap: 22px; min-height: 72px; padding-b
 h1 { font-size: clamp(19px, 1.5vw, 24px); line-height: 1.2; font-weight: 400; margin-right: auto }
 .back { padding-right: 20px; min-height: 32px; border-right: 1px solid var(--rule) }
 .options { display: flex; align-items: center; gap: 2px; font-size: 14px }
-.options button { min-height: 36px; border: 1px solid transparent; padding-inline: 12px; border-radius: 5px }
+.options button { min-height: 36px; border: 1px solid transparent; padding-inline: 12px; border-radius: 5px; white-space: nowrap }
 .options button[aria-pressed="true"] { border-color: #83a4bf; font-weight: 600; color: #173957 }
 .devices { border-left: 1px solid var(--rule); padding-left: 22px }
 main {
@@ -74,10 +74,11 @@ section { min-width: 0; container-type: inline-size }
 }
 .tabs { display: flex; gap: 2px; align-items: stretch; align-self: stretch }
 .tabs button {
-  padding-inline: clamp(8px, 1.8cqw, 18px);
+  padding-inline: clamp(6px, 1.5cqw, 16px);
   color: #52657a;
   position: relative;
   font-size: 14px;
+  white-space: nowrap;
 }
 .tabs button[aria-pressed="true"] { color: var(--accent); font-weight: 600 }
 .tabs button[aria-pressed="true"]::after {
@@ -136,36 +137,40 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
   button:hover { background: #edf4fa }
   a:hover { text-decoration: underline; text-underline-offset: 3px }
 }
-@media (max-width: 1020px) {
+@media (max-width: 1090px) {
   nav { gap: 12px }
   .devices { padding-left: 12px }
   .options button { padding-inline: 8px }
   .back { padding-right: 12px }
 }
+@media (max-width: 975px) {
+  .devices button { min-width: 36px }
+  .devices span { display: none }
+}
 @media (max-width: 850px) {
   nav { flex-wrap: wrap; padding-block: 7px; row-gap: 8px; column-gap: 0 }
   .back { margin-right: 14px }
-  h1 { width: 60%; flex-grow: 1 }
-  .options { margin-right: auto }
+  .options:first-of-type { order: 1; width: 100%; justify-content: center }
+  .options:first-of-type button { flex: 1; max-width: 150px }
   .devices { padding-left: 0; border-left: 0; margin-right: 0 }
   main:not(.phone) { grid-template-columns: 100% }
 }
 @media (max-width: 640px) {
   main.phone { grid-template-columns: 100%; max-width: 392px }
-  .options button { padding-inline: 7px }
-  .devices button { min-width: 36px }
-  .devices span { display: none }
+  .options button { padding-inline: 3px }
 }
 @media (max-width: 485px) {
   header { position: sticky; top: 0; z-index: 1 }
+  .back { padding-right: 8px; margin-right: 8px; min-width: 32px }
+  .back span { display: none }
 }
 @media (max-width: 359px) {
-  .back span { display: none }
+  h1 { font-size: 17px }
   .options { font-size: 13px }
-  .options button { padding-inline: 4px }
+  .options button { padding-inline: 2px }
   .devices button { min-width: 31px }
 }
-@container (max-width: 475px) {
+@container (max-width: 514px) {
   .head { min-height: 45px; padding-inline: 10px }
   .tabs { display: none }
   select { display: block }
@@ -176,13 +181,14 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 <body>
 <header>
   <nav aria-label="Сравнение">
-    <a class="back" href="./?v=studio10" aria-label="Вернуться в Вахтовик">
+    <a class="back" href="./?v=studio11" aria-label="Вернуться в Вахтовик">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       <span>Вахтовик</span>
     </a>
     <h1>Сравнение версий</h1>
     <div class="options" role="group" aria-label="Что сравнить">
       <button data-view="home" aria-pressed="true">Главная</button>
+      <button data-view="calendar" aria-pressed="false">Календарь</button>
       <button data-view="menu" aria-pressed="false">Меню</button>
       <button data-view="catalog" aria-pressed="false">Столбцы</button>
     </div>
@@ -200,7 +206,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 </header>
 <noscript>
   Включите JavaScript для сравнения или откройте одну из версий.
-  <a href="./?v=studio10">Обновлённая</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
+  <a href="./?v=studio11">Новая версия</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
 </noscript>
 <main></main>
 <footer hidden>
@@ -227,24 +233,36 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
   </section>
 </template>
 <script type="module">
+// Stored link IDs are permanent. Display order puts the newest releases first.
+const order = [0, 3, 1, 2];
 const editions = [
   {
-    name: 'Обновлённая', url: './?v=studio10',
-    home: 'Календарь слева, код сборки и кнопка под изображением.',
+    name: 'Новая', url: './?v=studio11',
+    home: 'Узкая панель слева и приветствие Мишутки при наведении курсора.',
+    calendar: 'Два месяца в отдельной панели. Второй месяц можно свернуть.',
     menu: 'Шестнадцать приложений в четырёх цветовых группах.',
     catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
   },
   {
     name: '23 декабря', url: '../studio9/',
     home: 'Кнопки масштаба и подставки на изображении.',
+    calendar: 'Верхняя панель с датой и кнопкой «Мои задачи».',
     menu: 'Поиск по приложениям и быстрый доступ к файлам.',
     catalog: 'Пять разделов с вертикальной и горизонтальной раскладкой.'
   },
   {
     name: 'Классическая', url: '../merch/',
     home: 'Четыре раздела и отдельная строка «Ваш выбор».',
+    calendar: 'В классической версии календаря ещё нет. Показан главный экран.',
     menu: 'Приложения в боковом меню.',
     catalog: 'Четыре столбца с карточками и подписями справа от фото.'
+  },
+  {
+    name: '24 декабря, утро', url: '../studio10/',
+    home: 'Быстрые действия слева, код сборки и кнопка под изображением.',
+    calendar: 'Один месяц поверх картинки. Щелчок за пределами панели закрывает календарь.',
+    menu: 'Шестнадцать приложений в четырёх цветовых группах.',
+    catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
   }
 ];
 const main = document.querySelector('main');
@@ -281,6 +299,10 @@ function align(panel) {
   menu.hidden = !expanded;
   doc.querySelector('#shade').hidden = !expanded || pinned;
   launcher.setAttribute('aria-expanded', String(expanded));
+  const toggle = doc.querySelector('#stripToggle');
+  if (toggle && (toggle.getAttribute('aria-expanded') === 'true') !== (view === 'calendar')) {
+    toggle.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  }
   // Keep the canvas at full size even when the catalogue fills the frame,
   // so returning to the main preview doesn't re-create the figure.
   panel.catalogStyle.disabled = view !== 'catalog';
@@ -298,13 +320,13 @@ function mount(panel, version) {
   panel.ready = false;
   panel.state.textContent = 'Загрузка…';
   panel.state.hidden = false;
-  const open = panel.element.querySelector('.open');
-  open.href = edition.url;
-  open.setAttribute('aria-label', 'Открыть «' + edition.name + '» в новой вкладке');
   panel.select.value = version;
   panel.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === version)));
   const frame = document.createElement('iframe');
   panel.frame = frame;
+  // Where supported, drafts and planner entries stay outside these read-only
+  // previews, including releases that have no preview mode of their own.
+  frame.credentialless = true;
   frame.title = edition.name;
   frame.tabIndex = -1;
   frame.inert = true;
@@ -324,7 +346,7 @@ function mount(panel, version) {
     align(panel);
     panel.state.hidden = true;
   });
-  frame.src = edition.url;
+  frame.src = version === 0 ? edition.url + '&preview=1' : edition.url;
   panel.screen.replaceChildren(frame);
   scale(panel);
 }
@@ -362,7 +384,12 @@ function update() {
   sizes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === size)));
   parts.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   for (const panel of pair) {
-    panel.caption.textContent = editions[panel.version][view];
+    const edition = editions[panel.version];
+    const calendar = view === 'calendar' && panel.version === 0;
+    panel.caption.textContent = edition[view];
+    panel.open.href = edition.url + (calendar ? '&calendar=1' : '');
+    panel.open.setAttribute('aria-label', calendar ? 'Открыть новую версию с календарём в новой вкладке' :
+      'Открыть «' + edition.name + '» в новой вкладке');
     scale(panel);
     requestAnimationFrame(() => align(panel));
   }
@@ -406,16 +433,18 @@ function create(index, version) {
     screen: element.querySelector('.screen'),
     state: element.querySelector('.state'),
     caption: element.querySelector('.caption'),
+    open: element.querySelector('.open'),
     select: element.querySelector('select'),
     tabs: []
   };
   label(panel, index);
-  editions.forEach(({ name }, number) => {
+  order.forEach(number => {
+    const { name } = editions[number];
     const button = document.createElement('button');
     button.textContent = name;
     button.onclick = () => choose(panel, number);
     element.querySelector('.tabs').append(button);
-    panel.tabs.push(button);
+    panel.tabs[number] = button;
     panel.select.add(new Option(name, number));
   });
   panel.select.onchange = () => choose(panel, Number(panel.select.value));
@@ -425,20 +454,26 @@ function create(index, version) {
   mount(panel, version);
 }
 
+function readLink() {
+  const hash = location.hash.match(/^#([0-3])-([0-3])-(home|calendar|menu|catalog)-(desktop|phone)$/);
+  const saved = hash && hash[1] !== hash[2];
+  view = saved ? hash[3] : 'home';
+  size = saved ? hash[4] : 'desktop';
+  main.classList.toggle('phone', size === 'phone');
+  const versions = saved ? [Number(hash[1]), Number(hash[2])] : order.slice(0, 2);
+  versions.forEach((version, index) => {
+    if (!pair[index]) create(index, version);
+    else if (pair[index].version !== version) mount(pair[index], version);
+  });
+  update();
+}
+
 function start() {
   copyButton.parentElement.hidden = false;
-  const hash = location.hash.match(/^#([012])-([012])-(home|menu|catalog)-(desktop|phone)$/);
-  const saved = hash && hash[1] !== hash[2];
-  if (saved) {
-    view = hash[3];
-    size = hash[4];
-    main.classList.toggle('phone', size === 'phone');
-  }
-  create(0, saved ? Number(hash[1]) : 0);
-  create(1, saved ? Number(hash[2]) : 1);
   parts.forEach(b => b.onclick = () => { view = b.dataset.view; update() });
   sizes.forEach(b => b.onclick = () => { size = b.dataset.size; update() });
-  update();
+  window.addEventListener('hashchange', readLink);
+  readLink();
 }
 
 if (!window.frameElement?.closest('.screen[inert]')) start();

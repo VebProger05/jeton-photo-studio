@@ -1,0 +1,124 @@
+/* The calendar fills the scene. It adapts to the remaining space next to the two miniature months. */
+.mcView{
+ container:mc / size;
+ width:100%;
+ height:100%;
+ display:grid;
+ grid-template-rows:auto auto minmax(0,1fr) auto;
+ background:#fff;
+ color:#16314b;
+ font-variant-numeric:tabular-nums;
+ --mc-line:#dce5ee;
+ --mc-blue:#006bb5;
+}
+.mc-birthday{--tag:#7645ab;--tint:#f2eafb}
+.mc-holiday{--tag:#ad3941;--tint:#ffebee}
+.mc-home{--tag:#056958;--tint:#dcf6ed}
+.mc-task{--tag:#075fa0;--tint:#e4f1ff}
+.mc-note{--tag:#85520b;--tint:#fff1d5}
+.mcView button{font:inherit;line-height:1.15;border:0;background:none;padding:0}
+.mcView button:focus-visible{outline:2px solid var(--mc-blue);outline-offset:-2px}
+.mcHead{
+ display:flex;
+ align-items:center;
+ min-width:0;
+ gap:3px;
+ padding:clamp(4px,1.7cqh,11px) clamp(8px,1.4cqw,22px);
+ border-bottom:1px solid var(--mc-line);
+}
+.mcHead h2{margin:0 auto 0 clamp(4px,1cqw,15px);min-width:0;font-size:clamp(16px,1.9cqw,21px);font-weight:500;line-height:1.4}
+.mcHead button{flex:none;height:clamp(30px,8.8cqh,38px);min-width:31px;border-radius:5px;font-size:14px;gap:6px}
+.mcHead button:enabled:hover{background:#e9f3fb;color:var(--mc-blue)}
+.mcHead .ico{width:18px;height:18px;stroke-width:1.6}
+.mcHead [data-month-action=today]{padding:0 10px;border:1px solid #bbccdc;margin-right:4px}
+.mcHead [data-month-action=prev] .ico{transform:rotate(90deg)}
+.mcHead [data-month-action=next] .ico{transform:rotate(-90deg)}
+.mcHead [data-month-action=close],.mcHead [data-month-action=write]{padding:0 10px;color:var(--mc-blue)}
+.mcHead [data-month-action=close]{border:1px solid #bbccdc}
+.mcKey{display:flex;align-items:center;gap:3px 11px;flex-wrap:wrap;max-width:39%;margin:0 9px;font-size:12px;line-height:1.25;color:#4c5d6e}
+.mcKey span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mcKey span:before,.mcDots i{content:"";background:var(--tag);width:6px;height:6px;border-radius:50%;flex:none}
+.mcWeek,.mcGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mcWeek{font-size:clamp(12px,1.3cqw,14px);color:#536a7f;line-height:clamp(21px,6.8cqh,30px);background:#f7f9fc;border-bottom:1px solid var(--mc-line)}
+.mcWeek span{padding-left:clamp(8px,1.1cqw,18px)}
+.mcWeek span:nth-last-child(-n+2){color:#9b4b55}
+.mcGrid{gap:1px;background:var(--mc-line);min-height:0;border-bottom:1px solid var(--mc-line)}
+.mcGrid .mcDay{
+ display:flex;flex-direction:column;align-items:start;justify-content:flex-start;
+ position:relative;overflow:hidden;min-width:0;min-height:0;gap:2px;container:mcCell / size;
+ background:#fff;padding:clamp(2px,.7cqh,6px) clamp(3px,.48cqw,8px);
+ font-size:clamp(13px,1.4cqw,16px);
+}
+.mcGrid .mcDay:is(:nth-child(7n+6),:nth-child(7n)){background:#fbfcfe}
+.mcGrid .mcDay.mcOutside{color:#778797;background:#f6f9fc}
+.mcOutside .mcEvent{opacity:.75}
+.mcGrid .mcDay:hover:enabled{background:#eef6fc}
+.mcGrid .mcDay[aria-pressed=true]{background:#e7f3fd;box-shadow:inset 0 0 0 1.5px #3281bf}
+.mcDay .mcNumber{
+ display:grid;place-items:center;flex:none;
+ width:clamp(20px,35cqh,27px);
+ aspect-ratio:1;
+ border-radius:50%;
+}
+.mcDay[aria-current=date] .mcNumber{color:#fff;background:var(--mc-blue);font-weight:600}
+.mcEvent{
+ display:block;flex:none;max-width:100%;min-width:0;overflow:hidden;
+ font-size:clamp(12px,8.6cqw,15px);line-height:clamp(17px,26cqh,23px);
+ text-overflow:ellipsis;text-align:left;
+ color:var(--tag);background:var(--tint);border-left:3px solid var(--tag);border-radius:3px;padding:0 6px;
+}
+.mcMore,.mcExtra{position:absolute;top:4px;right:7px;font-size:12px;color:#45627d}
+.mcDone{text-decoration:line-through}
+.mcEvent+.mcEvent,.mcExtra,.mcDots,.mcAgenda{display:none}
+@container mcCell (min-height:56px){
+ .mcEvent+.mcEvent,.mcExtra{display:block}
+ .mcMore{display:none}
+}
+@container mc (max-width:973px){
+ .mcKey{display:none}
+}
+@container mc (max-width:710px){
+ .mcHead [data-month-action=write] span,.mcHead [data-month-action=close] span{display:none}
+ .mcHead [data-month-action=write],.mcHead [data-month-action=close]{padding:0 5px}
+}
+@container mc (max-width:550px) or (max-height:345px){
+ .mcHead{gap:1px;padding:4px}
+ .mcHead h2{font-size:clamp(13px,4cqw,17px)}
+ .mcHead button{min-width:30px}
+ .mcWeek{text-align:center;line-height:20px}
+ .mcWeek span{padding:0}
+ .mcGrid .mcDay{align-items:center;justify-content:center;padding:0 0 6px}
+ .mcDay .mcNumber{width:21px}
+ .mcGrid .mcEvent,.mcGrid .mcMore,.mcGrid .mcExtra{display:none}
+ .mcDots{display:flex;align-items:center;justify-content:center;gap:2px;position:absolute;left:0;right:0;bottom:clamp(2px,8cqh,6px)}
+ .mcDots i{width:5px;height:5px}
+ .mcAgenda:not(:empty){
+   display:flex;align-items:center;gap:6px;min-width:0;overflow:auto;
+   overscroll-behavior-x:contain;padding:4px 6px;scrollbar-width:thin;
+   scroll-padding-inline:6px;scroll-snap-type:x proximity;
+ }
+ .mcAgenda .mcItem{
+   display:flex;gap:6px;align-items:center;
+   color:var(--tag);background:var(--tint);font-size:13px;
+   max-width:100%;flex:none;min-height:30px;
+   border-left:3px solid var(--tag);border-radius:4px;padding:0 8px;scroll-snap-align:start;
+ }
+ .mcItemName{overflow:hidden;text-overflow:ellipsis}
+ .mcItemDate{flex:none;font-weight:600}
+}
+@container mc (max-width:423px){
+ .mcHead [data-month-action=today] span{display:none}
+ .mcHead [data-month-action=today]{padding:0 4px;margin-right:2px}
+}
+@container mc (max-width:301px){
+ .mcHead [data-month-action=write]{display:none}
+ .mcHead h2{margin-left:2px}
+}
+@container mc (max-height:275px){
+ .mcHead{padding:2px 4px}
+ .mcDay .mcNumber{width:18px;font-size:12px}
+ .mcDots{bottom:1px}
+ .mcDots i{width:4px;height:4px}
+ .mcAgenda .mcItem{min-height:25px}
+ .mcAgenda:not(:empty){padding:2px 4px}
+}

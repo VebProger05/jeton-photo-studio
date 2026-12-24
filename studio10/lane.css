@@ -1,0 +1,310 @@
+/* All five lists retain their own vertical position. Only the outer viewport
+   can move sideways on a narrow display. */
+#lanes, #laneJump {
+  --inset: var(--catalog-inset, clamp(12px, 1.4vw, 24px));
+  --selected: #0769ba;
+  --edge: #d6e0e9;
+  --muted: #516780;
+  color: #203447;
+  font: inherit;
+  letter-spacing: normal;
+  min-width: 0;
+  width: 100%;
+}
+#lanes {
+  --gap: 12px;
+  --row: clamp(78px, 6.1vw, 108px);
+  --radius: 9px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: 0 var(--inset) max(10px, env(safe-area-inset-bottom));
+  position: relative;
+  flex: 1 1 0px;
+  min-height: 194px;
+  overflow: hidden;
+}
+#lanes .lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  scroll-snap-align: start;
+}
+#lanes .laneHead {
+  padding: 4px 0 6px;
+  display: flex;
+  gap: 2px;
+}
+#lanes .laneHead button {
+  border: none;
+  height: 36px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #324d64;
+  background: transparent;
+}
+#lanes .laneHead .laneTitle {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 1px 7px;
+  font-size: clamp(13px, 1.02vw, 16px);
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+#lanes .laneHead .sectionCode {
+  color: var(--muted);
+  background: transparent;
+  width: 23px;
+  height: 23px;
+  border: 1px solid #b1c0d0;
+  border-radius: 5px;
+  font-size: .93em;
+}
+#lanes .laneHead .laneName {
+  flex: 1;
+  text-align: center;
+}
+#lanes .laneTitle .ico {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.55;
+}
+#lanes .laneHead .addOwn,
+#controls #lanes .laneHead #upload {
+  color: var(--muted);
+  min-width: 30px;
+  width: 32px;
+  align-self: center;
+  margin: 0;
+  display: flex;
+}
+#lanes .laneHead .addOwn .ico {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+#lanes .laneList {
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  padding: 0;
+  flex: 1;
+  gap: 8px;
+  scroll-snap-type: y proximity;
+  scroll-padding: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c9d9 transparent;
+}
+#lanes .pickOption { scroll-snap-align: start; }
+#lanes .option {
+  box-sizing: border-box;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  height: var(--fit, var(--row));
+  flex-direction: row;
+  gap: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: #fff;
+  color: inherit;
+  font-family: inherit;
+  font-size: clamp(14px, 1.08vw, 16px);
+  font-weight: 400;
+  line-height: 1.24;
+  overflow: hidden;
+  box-shadow: 0 1px 2px #12395505;
+}
+#lanes .option .pickArt {
+  width: 33.333%;
+  height: 100%;
+  min-width: 0;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: linear-gradient(145deg, #edf4fa, #d4e2ed);
+  border-radius: 0;
+}
+#lanes .pickArt :is(canvas, img) {
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+#lanes .pickArt .catFigure { padding-block: 2px; }
+#lanes .option .itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0 clamp(9px, .88vw, 16px);
+  height: auto;
+  gap: 6px;
+  text-align: left;
+}
+#lanes .option .itemName {
+  font: inherit;
+  letter-spacing: normal;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+}
+#lanes .option .itemCode {
+  color: var(--muted);
+  display: inline-block;
+  font-size: clamp(11px, .87vw, 13px);
+  line-height: 1.12;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+  border: 1px solid #c3cfdb;
+  letter-spacing: .025em;
+  padding: 2px 5px;
+  min-width: 27px;
+  text-align: center;
+}
+#lanes .option[aria-pressed=true] {
+  background: #f2f8ff;
+  border-color: #78ace0;
+  color: #153856;
+  font-weight: 600;
+}
+#lanes .option[aria-pressed=true] .itemCode {
+  color: #fff;
+  border-color: var(--selected);
+  background: var(--selected);
+  font-weight: 600;
+}
+#lanes :is(.option, .laneHead button):focus-visible,
+#laneJump .jumpColumn:focus-visible {
+  outline: 2px solid #004885;
+  outline-offset: -3px;
+}
+@media (hover:hover) {
+  #lanes .option:hover {
+    background: #f1f7fd;
+    border-color: #8eb3d6;
+  }
+  #lanes .laneHead button:hover,
+  #controls #lanes .laneHead #upload:is(:hover, .drop),
+  #laneJump .jumpColumn:hover {
+    color: #0e5796;
+    background: #e5f1fd;
+  }
+  #lanes .laneTitle:hover .sectionCode,
+  #lanes .laneTitle:hover .ico {
+    color: inherit;
+    border-color: currentColor;
+  }
+}
+#laneJump { display: none; }
+#lanes.compact .option { font-size: 13px; }
+#lanes.compact .option .itemText { gap: 4px; }
+#lanes.compact .option .itemCode { font-size: 11px; }
+@media (min-width: 1100px) {
+  /* Centre each name over the whole column including the upload affordance. */
+  #lanes .lane:not(.plot) .laneName { padding-left: 32px; }
+}
+@media (min-width: 1100px) and (max-width: 1250px) {
+  #lanes .lane.company .laneName { padding-left: 10px; }
+}
+@media (max-width:1180px) {
+  #lanes { --gap: 10px; }
+  #lanes .laneHead .laneTitle { gap: 6px; padding-right: 3px; font-size: 12px; letter-spacing: .02em; }
+  #lanes .laneHead .sectionCode { width: 20px; height: 20px; }
+  #lanes .option .itemText { padding-inline: 8px; }
+}
+@media (min-width:981px) and (max-width:1050px) {
+  #lanes .laneHead .laneTitle { font-size: 11.5px; gap: 4px; }
+}
+@media (max-width:980px) {
+  #lanes {
+    --inset: var(--catalog-inset, 10px);
+    --gap: 9px;
+    --row: 79px;
+    --cols: 4;
+    grid-template-columns: repeat(5, calc((100% - var(--gap) * (var(--cols) - 1)) / var(--cols)));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--inset);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  #lanes .laneHead { padding: 1px 0 3px; }
+  #laneJump {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 1px var(--inset) 0;
+    gap: 1px;
+  }
+  #laneJump .jumpColumn {
+    min-width: 0;
+    height: 34px;
+    display: flex;
+    gap: 5px;
+    color: var(--muted);
+    border-bottom: 2px solid #e4ebf2;
+    font: inherit;
+    font-size: 13px;
+  }
+  #laneJump .jumpColumn.inView {
+    color: #0b5593;
+    border-bottom-color: var(--selected);
+    font-weight: 600;
+  }
+  #laneJump .jumpColumn span:first-child { font-size: .9em; color: var(--muted); }
+}
+@media (max-width:835px) {
+  #lanes { --cols: 3; }
+}
+@media (max-width:640px) {
+  #lanes { --cols: 2; --row: 77px; }
+  #lanes .laneHead .laneTitle { font-size: 12px; letter-spacing: .01em; gap: 6px; }
+  #lanes .laneHead button { height: 38px; }
+  #laneJump .jumpColumn { font-size: 12px; height: 32px; }
+  #laneJump .jumpColumn span:first-child { display: none; }
+}
+@media (max-width:420px) {
+  #lanes { --inset: 8px; --gap: 7px; }
+  #lanes .option { font-size: 13px; }
+  #lanes .option .itemText { padding-inline: 6px; }
+  #lanes .laneHead .laneTitle { gap: 4px; font-size: 11px; letter-spacing: 0; }
+  #lanes .laneHead .sectionCode { height: 18px; width: 18px; font-size: 11px; }
+  #lanes .laneTitle .ico { width: 14px; height: 14px; }
+}
+@media (max-width:370px) {
+  #lanes .company .laneName { font-size: 0; }
+  #lanes .company .laneName::after { content: 'Фирма'; font-size: 11px; }
+  #lanes .option .itemText { padding-inline: 5px; }
+  #laneJump .jumpColumn { font-size: 11.5px; }
+}
+.plotPicker{display:grid;gap:12px}
+.plotPicker .plotStage{display:grid;place-items:center;background:linear-gradient(155deg,#e1edf8,#c5d6e5);border-radius:12px;overflow:hidden}
+.plotPicker canvas{max-width:100%;max-height:36svh;display:block;object-fit:contain}
+.plotPicker .plotStage canvas{height:min(310px,36svh);width:100%}
+.plotPicker .plotStep{display:flex;align-items:center;justify-content:space-between;text-align:center;gap:6px;font-size:.96rem}
+.plotPicker .plotStep button{width:38px;min-height:38px;flex-shrink:0;border:1px solid #d8e1eb;border-radius:8px;color:#0c5d9c}
+.plotPicker .plotStep button:first-child .ico{transform:rotate(90deg)}
+.plotPicker .plotStep button:last-child .ico{transform:rotate(-90deg)}
+.plotPicker .plotSamples{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.plotPicker .plotSamples button{min-width:0;overflow:hidden;border-radius:7px;display:grid;background:#e2edf7;border:2px solid transparent;position:relative}
+.plotPicker .plotSamples button[aria-pressed=true]{border-color:#115da7}
+.plotPicker .plotSamples button span{position:absolute;top:2px;left:2px;color:white;background:#143651d9;border-radius:4px;padding:3px;font-size:11px;line-height:1}
+.plotPicker .plotSamples button[aria-pressed=true] span{background:#115da7}
+#inner .plotPicker p{margin:0}
+@media (max-width:520px) {
+  .plotPicker .plotSamples { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plotPicker .plotSamples button canvas { max-height: 9svh; }
+  .plotPicker .plotStage canvas { height: min(240px, 27svh); }
+}

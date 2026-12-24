@@ -381,3 +381,28 @@ dialog .btn,dialog .rowlabel,#preferences label,#preferences button,#preferences
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-duration:0s!important;scroll-behavior:auto!important}
 }
+
+#helloPrefs{margin:15px 0;padding:10px 12px;border:1px solid #cedde9;border-radius:7px;font-size:14px}
+#helloPrefs summary{cursor:pointer;color:#153957}
+#helloPrefs p{font-size:13px;color:#415d73;margin:8px 0;line-height:1.42}
+#helloPrefs>div{display:flex;flex-wrap:wrap;gap:6px}
+#helloPrefs .btn{margin:0;padding:7px 11px;min-height:34px;font-size:13px}
+#helloPrefs .btn .ico{width:16px;height:16px}
+#helloPrefs label.tick{display:flex;gap:7px;align-items:center;font-size:14px}
+#helloPrefs #enableHello{width:16px;margin:0;height:16px;accent-color:#0967a9}
+#stage #mascot .hello,#stage #mascot.greeting .intro{display:none}
+#stage #mascot.greeting .hello{display:block}
+#stage #visual #mascot.greeting .bearCaption{
+ display:block;white-space:normal;width:169px;bottom:13%;
+ font-size:13px;line-height:1.36;padding:11px 14px;background:white;
+}
+#stage #mascot .hello strong{font-size:15px;font-weight:600}
+#stage #mascot .hello b{font-weight:650}
+@media(prefers-reduced-motion:no-preference){
+ #stage #visual #mascot.greeting .bearCaption{animation:greetIn .16s ease both;transform-origin:right center}
+ #stage #visual #mascot[data-speaking] [data-joint=mouth]{
+  transform-origin:175px 160px;animation:greetTalk .63s ease-in-out infinite
+ }
+}
+@keyframes greetIn{from{opacity:0;transform:translateX(4px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes greetTalk{0%,65%,100%{transform:scaleY(.95)}17%,49%,83%{transform:scaleY(.28)}30%{transform:scaleY(.74)}}

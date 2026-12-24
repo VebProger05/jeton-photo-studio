@@ -1,5 +1,5 @@
-import {initAgenda} from './agenda.mjs?v=studio10';
-import {openPlanner} from './planner.mjs?v=studio10';
+import {initAgenda} from './agenda.mjs?v=studio11';
+import {openPlanner} from './planner.mjs?v=studio11';
 import {openJobs} from './jobs.mjs?v=studio10';
 const $=id=>document.getElementById(id);
 
@@ -38,7 +38,7 @@ export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,ex
  const closeMenu=mountLauncher(),stage=$('stage');
  const planner=(options={})=>openPlanner({card:name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!'),...options});
  $('plannerNav').onclick=()=>planner();
- initAgenda({planner,dialog,close,tell,icon,shareCode,exportProject});
+ const agenda=initAgenda({planner,dialog,close,tell,icon,shareCode,exportProject});
  $('standNav').onclick=()=>$('standOption').click();
  $('jobsNav').onclick=()=>openJobs({dialog,close,icon,tell,hero:getHero(),planner:()=>planner(),resume:()=>$('resumeNav').click()});
  $('loadProject').onclick=()=>$('project').click();
@@ -77,5 +77,5 @@ export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,ex
    else if(stage.classList.contains('focus'))exit();
 
  });
- return {planner,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
+ return {planner,month:agenda.month,notebook:agenda.notebook,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
 }

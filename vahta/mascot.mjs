@@ -138,9 +138,9 @@ export function mountMascot(button){
   if(button.id==='mascot'){
     const tag=document.createElement('span');
     tag.className='bearCaption';
-    tag.innerHTML='<strong>Мишутка</strong>Задайте мне вопрос';
-    button.title='Мишутка · Помощник по конструктору';
-    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-label','Мишутка · Задать вопрос');
+    tag.setAttribute('aria-hidden','true');
+    tag.innerHTML='<span class="intro"><strong>Мишутка</strong>Задай мне вопрос</span><span class="hello"><strong>Здравствуйте!</strong><b>Задай</b> мне вопрос — я знаю ответ!</span>';
     button.prepend(tag);
   }
   const parts={};
@@ -215,7 +215,107 @@ export function mountMascot(button){
   document.addEventListener('pointerdown',aim,options);
   document.documentElement.addEventListener('pointerleave',rest,options);
   window.addEventListener('blur',rest,options);
+  if(button.id==='mascot')greeting(button,options);
   button.addEventListener('pointerenter',wave,options);
   button.addEventListener('focus',wave,options);
   return ()=>{abort.abort();observer.disconnect();resume();root.remove()};
+}
+
+// Only the launcher greets visitors. Other copies of the bear are illustrations.
+function greeting(button,options){
+ const $=id=>document.getElementById(id);
+ const storeKey='vahta.hello.recording',silentKey='vahta.hello.off';
+ const status=$('helloStatus'),enable=$('enableHello'),file=$('helloFile'),test=$('testHello');
+ const player=new Audio();
+ const preview=window!==window.top&&new URLSearchParams(location.search).has('preview');
+ let dismiss,last=-Infinity,custom='',timer;
+ const builtIn='';
+ const allowed=/^data:audio\/(?:mpeg|mp4|wav|webm|ogg);base64,[A-Za-z0-9+/=]+$/;
+ if(!preview)try{
+   const saved=localStorage.getItem(storeKey);
+   if(saved&&saved.length<1400000&&allowed.test(saved))custom=saved;
+   enable.checked=!localStorage.getItem(silentKey);
+ }catch{}
+ const notice=text=>{status.textContent=text};
+ const reset=()=>{
+   player.pause();clearTimeout(timer);
+   button.removeAttribute('data-speaking');
+   test.textContent='Послушать';
+ };
+ function sync(){
+   reset();
+   const src=custom||builtIn;
+   if(src)player.src=src;else player.removeAttribute('src');
+   $('helloLabel').hidden=test.hidden=!src;
+   $('clearHello').hidden=!custom;
+   notice(custom?'Ваша запись хранится только в этом браузере.':src?'Браузер может разрешить звук только после первого нажатия на странице.':'Можно добавить короткую запись до 1 МБ. Она останется только в этом браузере.');
+ }
+ function play(manual){
+   if(!(custom||builtIn)||preview||document.hidden)return;
+   if(!manual&&(!enable.checked||performance.now()-last<6500||document.querySelector('dialog[open]')))return;
+   if(!player.paused){if(manual)reset();return}
+   last=performance.now();
+   player.currentTime=0;
+   player.play().then(()=>{
+     if(player.paused)return;
+     button.dataset.speaking='true';test.textContent='Остановить';
+     clearTimeout(timer);timer=setTimeout(reset,9000);
+   }).catch(e=>{
+     if(e.name!=='AbortError')notice(e.name==='NotAllowedError'?'Браузер заблокировал звук. Нажмите «Послушать».':'Не удалось воспроизвести запись. Выберите другой аудиофайл.');
+   });
+ }
+ function hello(ev){
+   if(ev.type==='pointerenter'&&ev.pointerType==='touch')return;
+   if(ev.type==='focus'&&!button.matches(':focus-visible'))return;
+   clearTimeout(dismiss);
+   button.classList.add('greeting');
+   play(false);
+ }
+ function rest(){
+   clearTimeout(dismiss);
+   dismiss=setTimeout(()=>button.classList.remove('greeting'),160);
+ }
+ button.addEventListener('pointerenter',hello,options);
+ button.addEventListener('focus',hello,options);
+ button.addEventListener('pointerleave',rest,options);
+ button.addEventListener('blur',rest,options);
+ button.addEventListener('click',()=>{button.classList.remove('greeting');if(player.paused)play(false)},options);
+ player.onended=reset;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()},options);
+ window.addEventListener('pagehide',reset,options);
+ document.addEventListener('click',e=>{
+   if(!button.contains(e.target)&&!$('helloPrefs').contains(e.target))reset();
+ },{...options,capture:true});
+ $('preferences').addEventListener('close',reset,options);
+ enable.onchange=()=>{
+   if(!enable.checked)reset();
+   try{if(enable.checked)localStorage.removeItem(silentKey);else localStorage.setItem(silentKey,'1')}catch{notice('Настройка действует до обновления страницы.')}
+ };
+ $('loadHello').onclick=()=>file.click();
+ file.onchange=async()=>{
+   const audio=file.files[0];file.value='';if(!audio)return;
+   const type={mp3:'mpeg',wav:'wav',m4a:'mp4',ogg:'ogg',webm:'webm'}[audio.name.split('.').pop().toLowerCase()];
+   if(!type||!audio.size||audio.size>1000000)return notice('Выберите MP3, M4A, WAV, OGG или WebM до 1 МБ.');
+   const reader=new FileReader();
+   reader.onload=()=>{
+    const value=reader.result;
+    if(!allowed.test(value))return notice('Не удалось прочитать запись.');
+    const probe=new Audio();
+    probe.onloadedmetadata=()=>{
+     if(Number.isFinite(probe.duration)&&probe.duration>9.05)return notice('Сократите приветствие до 9 секунд.');
+     custom=value;sync();
+     try{localStorage.setItem(storeKey,value)}catch{notice('Не хватило места. Запись доступна до перезагрузки.')}
+    };
+    probe.onerror=()=>notice('Этот файл не воспроизводится. Попробуйте другой формат.');
+    probe.src=value;
+   };
+   reader.onerror=()=>notice('Не удалось прочитать запись.');
+   reader.readAsDataURL(new Blob([audio],{type:'audio/'+type}));
+ };
+ $('clearHello').onclick=()=>{
+   try{localStorage.removeItem(storeKey)}catch{}
+   custom='';sync();
+ };
+ test.onclick=()=>play(true);
+ sync();
 }

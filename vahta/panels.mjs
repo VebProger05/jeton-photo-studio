@@ -119,7 +119,9 @@ export function mountPanels({getHero, apply, preview, openSection, storyChange, 
   });
   let previewCode = '', appliedCode = '';
 
+  const comparing = window !== window.top && new URLSearchParams(location.search).has('preview');
   function remember() {
+    if(comparing)return;
     try {
       const shown = snapshot(getHero());
       const state = {
@@ -453,6 +455,7 @@ export function mountPanels({getHero, apply, preview, openSection, storyChange, 
   });
 
   function restore() {
+    if(comparing)return null;
     try {
       return JSON.parse(sessionStorage.getItem(memoryKey) ?? sessionStorage.getItem('vahta.catalog.9'));
     } catch {

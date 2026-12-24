@@ -1,13 +1,13 @@
 import {stories,byPose,companies} from './catalog.mjs?v=studio7';
 import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=studio10';
-import {mountMascot} from './mascot.mjs?v=studio10';
+import {mountMascot} from './mascot.mjs?v=studio11';
 import {icon} from './icons.mjs?v=studio10';
 
 // Only these locally defined commands can change the editor, always after a click.
 // Questions, ratings and replies live in the current page and never enter a project file.
 const log=[];
 const links={
- planner:['Мои задачи','calendar'],jobs:['Работа','case'],plots:['Сюжеты','movie'],merch:['Мерч-Студия','shirt'],
+ notebook:['Блокнот','file'],month:['Мой календарь','calendar'],planner:['Мои задачи','calendar'],jobs:['Работа','case'],plots:['Сюжеты','movie'],merch:['Мерч-Студия','shirt'],
  library:['Моя библиотека','folder'],map:['Страна героев','center'],village:['Посёлок героев','spark'],
  companies:['Организации','building'],registration:['Профиль','user'],tokens:['Жетоны','disks'],
  song:['Песня на свои стихи','movie'],resume:['Мои резюме','file'],
@@ -40,7 +40,7 @@ const explain=(t,text,...buttons)=>({topic:t,text,buttons:buttons.map(b=>typeof 
 function answer(raw,h,last){
  const s=normalize(raw).replace(/^мишутка (?=.{4})/,'');
  if(/сравн.*верси|верси.*сравн|стар(ая|ую|ой).*верси|предыдущ.*верси|прежн.*верси/.test(s))
-  return explain('versions','Откройте «Сравнить версии» рядом с шестерёнкой. Выберите два варианта и сравните главную, меню или столбцы. Можно переключиться на вид с телефона.','versions');
+  return explain('versions','Откройте «Сравнить версии» рядом с шестерёнкой. Выберите два варианта и сравните главную, меню, столбцы или календарь. Можно переключиться на вид с телефона.','versions');
  if(/поделит|передать|отправить.*(героя|сборку|ссылку)|ссылк.*сборк/.test(s))
   return explain('share','Нажмите «Передать» слева от картинки. Ссылка повторяет выбор из готовых образцов. Для своих фотографий и надписей скачайте и передайте файл проекта .vahta.','share','project');
  const at=(rx,topic)=>rx.test(s)||!!(topic&&last?.topic===topic&&/^(а |и |тогда )?(дальше|еще|как|зачем|где|покажи|как это|как сделать|почему|подробнее|что дальше|а потом)$/.test(s));
@@ -50,7 +50,11 @@ function answer(raw,h,last){
  const prompt=describe(brief);
  const site=Object.keys(aka).find(id=>aka[id].test(s));
  const story=stories.find(x=>s.includes(normalize(x.label)))||stories.find(x=>x.pattern.test(s));
- if(/календар|сегодня|планировщик|задач|сколько.*домой|дата отъезда|напомин|записать.*день рожден/.test(s))
+ if(/блокнот|заметк|записать мысл|записать иде/.test(s))
+  return explain('notebook','Выберите дату в календаре слева и нажмите «Записать». Текст сохранится в этом браузере. Заметку за этот день можно найти и в разделе «Мои задачи».','notebook','month');
+ if(/календар|когда.*день рожден|именинник|какие праздник|посмотреть.*праздник/.test(s))
+  return explain('month','Нажмите на три полоски слева. В панели появятся два месяца. Стрелка под вторым месяцем сворачивает его. Отметьте «Мой календарь», чтобы увидеть праздники, дни рождения и задачи вместо картинки. Нажмите на дату, чтобы добавить событие.','month','planner','notebook');
+ if(/сегодня|планировщик|задач|сколько.*домой|дата отъезда|напомин|записать.*день рожден/.test(s))
   return explain('planner','Слева под четырьмя квадратами нажмите три полоски и откройте «Мои задачи». Выберите дату отъезда, чтобы увидеть обратный отсчёт. Можно добавить задачу, заметку или день рождения и подготовить открытку. Записи хранятся в этом браузере.','planner');
  if(/ваканс|отклик|ищу работу|искать работу|трудоустро/.test(s))
   return explain('jobs','В разделе «Работа» можно найти предложения на hh.ru, сохранить ссылку, условия вахты и статус отклика. Резюме и задачи открываются оттуда же.','jobs','resume');
@@ -264,7 +268,7 @@ export function openGuide({dialog,close,getHero,run}){
  const unmount=mountMascot(bear);
  header.append(bear);
  const welcome=el('div','ngWelcome');
- welcome.append(el('strong','','Привет! Я Мишутка.'),el('span','','Можно спросить голосом или написать. Помогу собрать героя, подписать подставку и подготовить подарок.'));
+ welcome.append(el('strong','','Здравствуйте!'),el('span','','Задай мне вопрос — я знаю ответ!'));
  header.append(welcome);history.before(header);
  const starter=el('div','ngStarter');
  let device,model,modelSession,currentTask,busy=false,recognizer;

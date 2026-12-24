@@ -1,0 +1,65 @@
+#modal.libraryOpen{width:min(950px,calc(100% - 24px));max-height:94dvh}
+#vaLib{--fine:#536980}
+#vaLib :is(.lbActions,.lbSearch,.lbFilter,.lbInfo,.lbFoot){display:flex;gap:8px;align-items:center}
+#vaLib .lbActions{flex-wrap:wrap;margin:10px 0 16px}
+#lbAdd{margin-left:auto}
+#vaLib .btn{font-size:.86rem;min-height:40px;padding:8px 13px}
+#vaLib .lbFilter{padding:4px;border-radius:13px;background:var(--snow);gap:1px}
+#vaLib .lbFilter button{font-size:.84rem;padding:8px 13px;border-radius:10px}
+#vaLib [aria-pressed=true]{background:#1e334a;color:white}
+#vaLib [aria-pressed=false]:hover{background:#e4edf5}
+#vaLib #lbFind{min-height:42px}
+#vaLib .lbInfo{margin:13px 0;color:var(--fine);font-size:.8rem}
+#vaLib .ico{width:19px;height:19px;flex:none}
+#lbStatus{font-weight:600;padding:9px 12px;border-radius:10px;font-size:.83rem;background:#e6f8ef;color:#185845;margin:10px 0}
+#lbStatus.lbError{color:#952e14;background:#fff2e8}
+#vaLib .lbWorkspace{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);border-radius:17px;border:1px solid var(--line);overflow:hidden}
+#lbList{overflow:auto;max-height:min(500px,58dvh);padding:7px;scrollbar-width:thin;overscroll-behavior:contain}
+#lbList button{width:100%;text-align:left;justify-content:flex-start;padding:12px;gap:12px;border-radius:11px}
+#lbList button span{min-width:0}
+#lbList strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88rem}
+#lbList small{display:block;font-weight:550;opacity:.83;margin-top:4px}
+#lbPlayer{display:flex;flex-direction:column;gap:15px;justify-content:space-between;min-height:290px;background:#f1f5f9;padding:18px}
+#vaLib .lbMeta strong{display:block;font-size:1rem;overflow-wrap:anywhere}
+#vaLib .lbMeta small,#lbSpace{color:var(--fine);font-size:.78rem;font-weight:570}
+#lbSpace{display:block;margin-top:9px}
+#vaLib .lbShow,#vaLib .lbBlank{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:var(--fine);font-size:.88rem;text-align:center;line-height:1.52}
+#vaLib .lbShow :is(img,video){max-height:min(310px,38dvh);max-width:100%;object-fit:contain;display:block;border-radius:10px}
+#vaLib .lbShow video{background:#152537;width:100%}
+#vaLib .lbShow audio{width:100%;font-family:Arial,sans-serif}
+#vaLib .lbShow p,#vaLib .lbBlank p{margin:0}
+#vaLib .lbBlank{gap:8px;margin:auto}
+#vaLib .lbBlank strong{font-size:1.16rem;color:var(--ink)}
+#vaLib .lbBlank .ico{color:#3e6892;width:45px;height:45px;stroke-width:1.3;margin-bottom:5px}
+#vaLib .lbCover{display:grid;place-content:center;justify-items:center;gap:9px;width:104px;height:134px;color:white;background:linear-gradient(155deg,#397aa1,#162d47);border-radius:5px 13px 13px 5px;box-shadow:inset 5px 0 #ffffff22,0 5px 16px #192c5126}
+#vaLib .lbSong{height:104px;border-radius:50%;border:8px solid #20364c;box-shadow:0 5px 16px #192c5126}
+#vaLib .lbCover .ico{width:36px;height:36px}
+#vaLib .lbReader{display:block;max-height:310px;overflow:auto;white-space:pre-wrap;text-align:left;background:white;border-radius:12px;padding:16px;color:var(--ink);font-size:1rem;line-height:1.58;overflow-wrap:anywhere}
+#vaLib .lbFoot{justify-content:space-between;flex-wrap:wrap}
+#vaLib .lbFoot strong{font-size:.85rem}
+#vaLib #lbTrash,#vaLib #lbYes{color:#982f27}
+#vaLib .lbEmpty{display:block}
+#vaLib .lbEmpty #lbList{display:none}
+@media(max-width:735px){
+ #vaLib .lbSearch{display:grid;grid-template-columns:100%}
+ #vaLib .lbFilter button{flex:1;padding-inline:2px;font-size:.8rem}
+ #vaLib .lbActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:5px 0 10px}
+ #vaLib #lbAdd{grid-column:1/-1;margin:0}
+ #vaLib .lbWorkspace{display:block}
+ #vaLib .btn{font-size:.82rem;padding:7px 8px}
+ #lbList{max-height:146px}
+ #lbList button{padding:8px}
+ #lbPlayer{min-height:180px;gap:10px;padding:12px}
+ #vaLib .lbInfo{font-size:.74rem;line-height:1.4;margin:9px 0}
+ #vaLib .lbFoot strong{width:100%}
+}
+@media(max-width:419px){
+ #modal.libraryOpen{width:calc(100% - 12px)}
+ #modal.libraryOpen #inner{padding-inline:10px}
+ #vaLib .lbFilter button{font-size:.74rem}
+ #vaLib .lbBlank strong{font-size:1rem}
+}
+@media(max-width:345px){
+ #vaLib .lbFilter button{font-size:.66rem}
+ #vaLib .btn{font-size:.77rem;gap:5px}
+}

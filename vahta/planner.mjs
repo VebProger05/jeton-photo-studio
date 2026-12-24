@@ -1,5 +1,7 @@
 import {icon} from './icons.mjs?v=studio10';
 
+import {holiday} from './holidays.mjs?v=studio11';
+
 const key='vahta.plans.v1';
 const labels={task:'Задача',note:'Заметка',birthday:'День рождения'};
 const two=n=>String(n).padStart(2,'0');
@@ -29,7 +31,18 @@ function read(){
  return {home:'',items:[]};
 }
 export function countdown(){return daysLeft(read().home)}
-function occurs(i,day){
+export const plansTemporary=()=>!!memory;
+export function savePlans(data){
+ try{
+  localStorage.setItem(key,JSON.stringify(data));
+  memory=null;
+ }catch{
+  memory=data;
+ }
+ window.dispatchEvent(new Event('vahta-plans'));
+ return !memory;
+}
+export function occurs(i,day){
  return i.day===day || (i.kind==='birthday'&&i.day<=day&&i.day.slice(5)===day.slice(5));
 }
 function next(i,day){
@@ -85,7 +98,10 @@ export function drawMonth(grid,selected,data,choose,allWeeks=false){
    button.type='button';
    const marks=new Set(data.items.filter(i=>occurs(i,s)).map(i=>i.kind));
    if(data.home===s)marks.add('home');
-   const title=[dayName(s),...Array.from(marks,k=>labels[k]||'Отъезд домой')].join(', ');
+   const feast=holiday(s);
+   if(feast)marks.add('holiday');
+   button.dataset.day=s;
+   const title=[dayName(s),...Array.from(marks,k=>labels[k]||(k==='holiday'?feast:'Отъезд домой'))].join(', ');
    button.title=title;button.setAttribute('aria-label',title);
    button.setAttribute('aria-pressed',String(selected===s));
    if(s===now)button.setAttribute('aria-current','date');
@@ -145,12 +161,7 @@ export function openPlanner({card,selectedDay,focusField}={}){
  dialog.onclose=()=>dialog.remove();
  dialog.onkeydown=e=>e.stopPropagation();
  function save(){
-  try{
-   localStorage.setItem(key,JSON.stringify(data));memory=null;
-  }catch{
-   memory=data;dialog.querySelector('.vpFoot').textContent='Браузер не смог сохранить записи. Они доступны до обновления страницы.';
-  }
-  window.dispatchEvent(new Event('vahta-plans'));
+  dialog.querySelector('.vpFoot').textContent=savePlans(data)?'Записи сохраняются только в этом браузере.':'Браузер не смог сохранить записи. Они доступны до обновления страницы.';
   draw();
  }
  function choose(s){
@@ -202,6 +213,7 @@ export function openPlanner({card,selectedDay,focusField}={}){
   }
   selected=day.value;
   const item={kind,text,day:selected,done:kind==='task'&&!!edit?.done};
+  if(edit?.notebook&&(kind!=='note'||(edit.day!==selected&&data.items.some(i=>i.day===selected&&i.kind==='note'&&i.notebook))))delete edit.notebook;
   if(edit)Object.assign(edit,item);else data.items.unshift(item);
   reset();save();
   $('List').scrollTop=0;
@@ -235,10 +247,12 @@ export function openPlanner({card,selectedDay,focusField}={}){
  function draw(){
   calendar();
   const list=$('List');list.replaceChildren();
+  const feast=holiday(selected);
+  if(feast)list.append(el('strong','vpHomeDay vpFeast',feast));
   if(selected===data.home)list.append(el('strong','vpHomeDay','День отъезда домой'));
   const all=data.items.map(i=>({i,s:next(i,selected)}));
   const now=all.filter(r=>r.s===selected);
-  if(!now.length&&selected!==data.home)list.append(el('p','vpEmpty','На этот день записей нет.'));
+  if(!now.length&&!feast&&selected!==data.home)list.append(el('p','vpEmpty','На этот день записей нет.'));
   for(const {i,s} of now)list.append(line(i,s));
   for(const upcoming of [true,false]){
    const rows=all.filter(({s})=>upcoming?s>selected:s<selected).sort((a,b)=>(upcoming?1:-1)*a.s.localeCompare(b.s));

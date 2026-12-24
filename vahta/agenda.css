@@ -1,138 +1,217 @@
-/* Rail and calendar are a single overlay, sized to the preview. */
+/* The preview always owns the space to the right of the rail.
+   A docked calendar has its own place in this grid. */
+:root{--bar:55px;--rail-size:calc(var(--bar) - 1px)}
+#mast{padding-right:calc((var(--rail-size) - var(--control))/2)}
+#mast #layout{width:var(--rail-size);height:var(--rail-size)}
+#workshop>#stage{
+ --qa-panel:clamp(218px,17.3vw,284px);
+ --qa-width:0px;
+ background:#fff;
+ color:var(--nav);
+}
+#workshop>#stage.withCalendar{--qa-width:var(--qa-panel)}
+#workshop:has(.withCalendar){--stage-height:max(395px,min(49svh,46vw,750px))}
+@media(min-width:701px) and (max-height:770px){
+ #workshop:has(.withCalendar){--stage-height:max(371px,min(49svh,46vw))}
+ #quickCalendar.paired .qaMonths{--step:clamp(17px,(100cqh - 164px) / var(--rows),36px)}
+ #quickCalendar .qaWeek{height:15px}
+ #quickCalendar .qaMonth{height:25px}
+ #quickCalendar #qaFold{height:19px}
+ #quickCalendar .qaFooter label{height:24px}
+}
+#stageContent{
+ position:absolute;inset:0 0 0 calc(var(--rail-size) + var(--qa-width));
+ transition:left .22s cubic-bezier(.2,.65,.2,1);
+ overflow:hidden;
+ container:stageContent / size;
+}
+#visual,#dateWorkspace{position:absolute;inset:0}
+#visual{background:#e3ebf1 url(art/north.webp) center/cover;isolation:isolate}
+#dateWorkspace{z-index:5;color:#183754;background:#fff;overflow:hidden}
+#stage.working #visual{visibility:hidden}
 #quickRail {
  --qa-ink:#183754;
  --qa-tint:#e9f3fb;
- --qa-line:#dce6ef;
+ --qa-line:#dae4ed;
  --qa-blue:#006bb5;
- --qa-side:var(--rail-size,82px);
- --qa-btn:var(--control,40px);
  position:absolute;
  inset:0 auto 0 0;
  z-index:7;
- width:var(--qa-side);
+ width:var(--rail-size);
  height:100%;
- padding:0;
- margin:0;
+ padding:0;margin:0;
  border:0;
  overflow:visible;
- isolation:isolate;
+ background:#fff;
  color:var(--qa-ink);
  font-weight:400;
 }
-#quickRail .qaTools {
- display:flex;
- flex-direction:column;
- align-items:center;
- gap:clamp(4px,2.25cqh,16px);
- position:relative;
- z-index:2;
+#quickRail .qaTools{
+ display:flex;flex-direction:column;align-items:center;
+ gap:clamp(2px,2.1cqh,12px);
  height:100%;
- padding:var(--inset,14px) 0 4px;
- background:#ffffffef;
- border-right:1px solid #d8e1eb70;
- box-shadow:1px 0 4px #1d476608;
+ padding:var(--inset) 0 4px;
+ border-right:1px solid var(--qa-line);
+ overflow:auto;scrollbar-width:none;
 }
-#quickRail button {
+#quickRail button{
  flex:none;
- border-radius:5px;
- box-shadow:none;
+ border-radius:5px;box-shadow:none;
  scroll-margin-top:0;
- font-size:14px;
- font-weight:400;
- line-height:1.25;
- padding:0;
+ font-size:14px;font-weight:400;line-height:1.22;
+ padding:0;min-height:0;
  color:inherit;
 }
-#quickRail .ico {stroke-width:1.55}
-#quickRail .qaTools button {
- flex-direction:column;
- width:calc(100% - 8px);
- height:clamp(52px,13cqh,64px);
- font-size:12px;
- gap:5px;
+#quickRail .ico{stroke-width:1.55}
+#quickRail .qaTools button{
+ flex-direction:column;gap:5px;
+ width:100%;height:clamp(45px,14cqh,58px);
+ font-size:10px;letter-spacing:-.18px;
 }
-#quickRail .qaTools .ico {width:23px;height:23px}
-#quickRail #stripToggle {
- position:static;
- width:min(var(--qa-btn),100% - 4px);
- height:var(--qa-btn);
- min-height:0;
- background:none;
-}
-#quickRail button:enabled:hover,
-#quickRail #stripToggle:hover {background:var(--qa-tint);color:var(--qa-blue)}
-#quickRail #stripToggle[aria-expanded=true] {
- background:white;
- color:var(--qa-blue);
- box-shadow:inset 0 0 0 1px #83b6de;
-}
-#quickRail button:focus-visible {outline:2px solid var(--qa-blue);outline-offset:-2px}
+#quickRail .qaTools .ico{width:21px;height:21px}
+#quickRail #stripToggle{width:var(--control);height:var(--control)}
+#quickRail button:enabled:hover,#quickRail .qaTools button[aria-pressed=true],
+#quickRail #stripToggle[aria-expanded=true]{background:var(--qa-tint);color:var(--qa-blue)}
+#quickRail button:focus-visible{outline:2px solid var(--qa-blue);outline-offset:-2px}
 #quickCalendar {
  position:absolute;
- z-index:1;
- top:0;
- left:100%;
- width:min(326px,100cqw - var(--qa-side));
- height:100%;
- padding:10px 16px;
- display:flex;
- flex-direction:column;
- background:white;
- box-shadow:5px 0 16px #092e4b21;
- overflow:auto;
- scrollbar-width:thin;
+ inset:0 auto 0 100%;
+ width:var(--qa-panel);height:100%;
+ overflow:auto;scrollbar-width:thin;
+ padding:5px 11px;
+ display:flex;flex-direction:column;
+ background:#f8fafc;
+ border-right:1px solid var(--qa-line);
  overscroll-behavior:contain;
- transition:transform .2s ease,visibility 0s;
 }
-#quickCalendar[inert] {
- pointer-events:none;
- transition-delay:0s,.2s;
- transform:translateX(-105%);
- visibility:hidden;
+#quickCalendar[inert]{visibility:hidden;pointer-events:none}
+#quickCalendar>*{flex:none}
+.qaMonths{--step:clamp(18px,(100cqh - 172px) / var(--rows),36px)}
+.paired .qaMonths{--step:clamp(18px,(100cqh - 176px) / var(--rows),36px)}
+#quickCalendar:not(.paired) .qaMonths{--step:clamp(25px,(100cqh - 150px) / var(--rows),36px)}
+.qaMonth{display:flex;align-items:center;gap:1px;height:27px;color:#1e3040;font-size:14px;font-weight:500}
+#qaMonthName{margin-right:auto}
+#qaMonthTwo{padding-left:4px}
+#quickCalendar .qaMonth button{width:24px;height:25px}
+#quickCalendar .qaMonth .ico{width:16px;height:16px}
+#quickCalendar #calendarNav{color:var(--qa-blue);margin-right:2px}
+#quickCalendar #qaPrev svg{transform:rotate(180deg)}
+#qaSecond{margin-top:3px}
+.qaWeek,.qaGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;text-align:center}
+.qaWeek{height:17px;font-size:11px;color:#53677a}
+#quickCalendar .qaGrid button{
+ position:relative;isolation:isolate;
+ width:100%;height:var(--step);min-width:0;
+ font-size:clamp(12px,2.7cqh,14px);
+ font-variant-numeric:tabular-nums;border-radius:3px;
 }
-#quickCalendar>* {flex:none}
-.qaHeader,.qaMonth {display:flex;align-items:center;gap:3px}
-.qaHeader {border-bottom:1px solid var(--qa-line);padding-bottom:7px}
-.qaHeader time {margin:auto;color:#526b83;font-size:13px}
-.qaMonth {margin-top:6px}
-#qaMonthName {margin-right:auto;font-size:17px}
-#quickRail :is(.qaMonth,.qaHeader) button {width:34px;height:34px}
-#quickRail #calendarNav {color:var(--qa-blue);width:auto;border:1px solid #c3d7e6;padding:0 9px}
-#quickRail #calendarNav .ico {width:15px}
-#quickRail #qaPrev svg {transform:rotate(90deg)}
-#quickRail #qaNext svg {transform:rotate(-90deg)}
-#qaDays,.qaWeek {
- display:grid;
- grid-template-columns:repeat(7,minmax(0,1fr));
- text-align:center;
- gap:2px;
+#quickCalendar .vpMuted{visibility:hidden}
+#quickCalendar .qaGrid button[aria-pressed=true]{background:#d7edfd;color:#064f8b;font-weight:600;box-shadow:inset 0 0 0 1px #4995bc}
+#quickCalendar .qaGrid button[aria-current=date]{color:white;font-weight:600}
+#quickCalendar .qaGrid button[aria-current=date]::before{
+ content:"";position:absolute;z-index:-1;aspect-ratio:1;
+ width:min(92%,var(--step) - 1px);border-radius:50%;background:#0071bf;
 }
-.qaWeek {font-size:13px;color:#526b83;margin:9px 0 5px}
-#quickRail #qaDays button {
- height:clamp(28px,8cqh,40px);
- position:relative;
+#quickCalendar .vpDots{bottom:0;gap:2px}
+#quickCalendar .vpDots i{width:3px;height:3px;box-shadow:0 0 0 .6px #fcfdff}
+#quickCalendar .vpDots i.task{background:#167ac5}
+#quickCalendar .vpDots i.note{background:#048c6c}
+#quickCalendar .vpDots i.home{background:#f16a27}
+#quickCalendar .vpDots i.birthday{background:#8e42ae}
+#quickCalendar .vpDots i.holiday,.vpDots i.holiday{background:#c83c51}
+.vp .vpFeast{background:#fff0f1;color:#a72d41}
+#quickCalendar #qaFold{width:100%;height:21px;gap:7px;color:#526e87}
+#qaFold::before,#qaFold::after{content:"";flex:1;height:1px;background:#c6d2dc}
+#qaFold .ico{width:16px;height:16px}
+#qaFold[aria-expanded=true] .ico{transform:rotate(180deg)}
+.qaFooter label{display:flex;align-items:center;height:27px;gap:8px;padding:0 4px;font-size:14px;cursor:pointer}
+.qaFooter input{margin:0;width:16px;height:16px;accent-color:var(--qa-blue)}
+.qaLinks{display:flex;justify-content:space-between;align-items:center;gap:2px}
+#quickRail .qaFooter .qaLinks button{height:26px;font-size:12px;gap:3px;color:#21597e;min-width:0;letter-spacing:-.15px}
+#quickRail .qaLinks .ico{display:none}
+#qaTaskCount:empty{display:none}
+#qaTaskCount{font-size:11px;color:#0672b9}
+@media(min-width:701px){
+@container(min-height:465px){
+ #quickCalendar{padding-block:9px}
+ .qaMonth{font-size:15px;height:29px}
+ .qaWeek{font-size:12px;height:20px}
+ .paired .qaMonths{--step:clamp(20px,(100cqh - 202px) / var(--rows),36px)}
+ #quickRail .qaFooter .qaLinks button{height:30px}
+ #quickCalendar #qaFold{height:24px}
 }
-#quickRail .qaWeek span:nth-child(n+6),
-#quickRail #qaDays button:is(:nth-child(7n+6),:nth-child(7n)) {color:#ad413d}
-#quickRail #qaDays button.vpMuted {color:#7b8997}
-#quickRail #qaDays button[aria-current] {box-shadow:inset 0 0 0 1px var(--qa-blue)}
-#quickRail #qaDays button[aria-pressed=true] {
- background:var(--qa-blue);
- color:white;
- font-weight:600;
+@container(min-height:535px){
+ .paired .qaMonths{--step:clamp(20px,(100cqh - 253px) / var(--rows),36px)}
+ #quickRail .qaLinks{display:block}
+ #quickRail .qaFooter .qaLinks button{font-size:14px;width:100%;height:35px;padding-left:4px;gap:8px;justify-content:flex-start}
+ #quickRail .qaLinks .ico{display:block;width:16px;height:16px}
+ .qaFooter label{height:36px}
 }
-#quickRail #qaDays button[aria-pressed=true]:focus-visible {outline:1px solid white;outline-offset:-3px}
-#qaDays .vpDots {bottom:2px;gap:2px}
-#qaDays .vpDots i {width:4px;height:4px}
-#quickRail .qaFooter {
- margin-top:10px;
- border-top:1px solid var(--qa-line);
- padding-top:6px;
- display:grid;
 }
-#quickRail .qaFooter button {justify-content:flex-start;padding:0 6px;min-height:38px}
-#quickRail .qaFooter .ico {height:18px;width:18px;color:var(--qa-blue)}
-#qaTaskCount {margin-left:auto;color:var(--qa-blue)}
+@container stageContent (max-width:870px){
+ #visual #mascot .bearCaption{display:none}
+}
+@container stageContent (max-width:455px){
+ #stage #mascot{width:clamp(42px,14cqw,60px);right:6px;bottom:6px}
+}
+@container(max-height:299px){
+ #quickRail .qaTools button span{display:none}
+ #quickRail .qaTools button{height:36px}
+}
+@media(max-width:800px){
+ :root{--bar:49px}
+ #quickRail .qaTools button span{display:none}
+ #quickRail .qaTools button{height:43px}
+}
+@media(max-width:700px){
+ :root{--bar:47px}
+ #workshop>#stage{--top-days:0px}
+ #workshop>#stage.withCalendar{--top-days:253px;--qa-width:0px;height:calc(var(--stage-height) + var(--top-days))}
+ #workshop>#stage.withCalendar:has(#qaSecond[hidden]){--top-days:229px}
+ #workshop>#stage.withCalendar.focus{height:100dvh;overflow:auto}
+ #workshop:has(.withCalendar){--stage-height:clamp(245px,min(40svh,83vw),387px)}
+ #stageContent{top:var(--top-days);min-height:235px;transition:top .18s}
+ #quickCalendar{width:calc(100cqw - var(--rail-size));height:var(--top-days);border-bottom:1px solid var(--qa-line);padding:4px 8px;border-right:none}
+ #quickCalendar.paired .qaMonths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;--step:calc(140px / var(--rows))}
+ #quickCalendar:not(.paired) .qaMonths{--step:calc(116px / var(--rows))}
+ #qaSecond{margin-top:0}
+ #quickCalendar .qaMonth{font-size:13px;height:24px}
+ #quickCalendar .qaWeek{height:16px;font-size:11px}
+ #quickCalendar .qaGrid button{font-size:12px}
+ #quickCalendar #qaFold{height:22px}
+ #quickCalendar #calendarNav{display:none}
+ #quickCalendar .qaFooter{display:flex;align-items:center;justify-content:space-between;gap:3px}
+ #quickCalendar .qaFooter label{height:32px;font-size:13px;gap:5px;padding:0}
+ #quickCalendar .qaLinks{display:flex;gap:9px}
+ #quickCalendar .qaFooter .qaLinks button{font-size:12px;width:auto;letter-spacing:-.25px;padding:0;height:32px}
+ #quickCalendar .qaLinks .ico{display:none}
+ #quickCalendar #qaMonthTwo{padding:0}
+ #quickCalendar .qaFooter input{width:15px;height:15px}
+}
+@media(max-width:415px){
+ #quickCalendar .qaMonth button{width:21px}
+ #quickCalendar.paired .qaMonths{gap:6px}
+ #quickCalendar .qaMonth{font-size:12px}
+ #quickCalendar .qaLinks{gap:6px}
+ #quickCalendar .qaFooter label{font-size:12px}
+ #quickCalendar .qaFooter .qaLinks button{font-size:11px}
+}
+@media(max-width:379px){
+ #quickCalendar .qaLinks #homeInfo span{display:none}
+ #quickCalendar .qaLinks #homeInfo .ico{display:block;width:18px}
+ #quickCalendar .qaLinks #homeInfo{width:30px;justify-content:center}
+ #quickCalendar .qaMonth{font-size:11px}
+ #quickCalendar .qaGrid button{font-size:11px}
+}
+@media(max-width:350px){
+ #mast #settings,#mast #register,#mast #versions{height:34px}
+}
+@media(min-width:701px) and (max-width:900px){
+ #quickRail .qaTools button span{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #stageContent{transition:none}
+}
 #qaPhone,#qaShare {font-size:15px;line-height:1.45}
 #qaShare label,#qaPhone label {display:block;margin-bottom:6px}
 #qaShare label {margin-top:15px}
@@ -152,76 +231,3 @@
 #qaShare .btn .ico,#qaPhone .btn .ico {width:17px;height:17px}
 #qaResult:empty {margin:0}
 #qaShare #qaResult {color:#065b9d}
-@media(max-width:800px){
- #quickRail {--qa-side:var(--rail-size,44px)}
-}
-@container (max-width:800px) or (max-height:275px){
- #quickRail .qaTools button span {display:none}
- #quickRail .qaTools .ico {width:21px;height:21px}
- #quickRail .qaTools button {height:42px}
- #quickRail .qaTools {gap:4px}
-}
-@container (max-width:410px){
- #quickCalendar {padding-inline:10px}
- #quickRail #calendarNav {font-size:13px}
- .qaHeader time {font-size:12px}
- #qaMonthName {font-size:16px}
-}
-@container (max-height:430px){
- #quickCalendar {padding-block:6px}
- .qaHeader {padding-bottom:4px}
- .qaMonth {margin-top:3px}
- .qaWeek {margin:4px 0}
- #quickRail .qaFooter {margin-top:6px;padding-top:3px}
- #quickRail .qaFooter button {min-height:35px}
-}
-@container (max-height:365px){
- #quickRail #qaDays button {height:27px}
- #quickRail .qaFooter {margin-top:3px}
- #quickRail .qaFooter button {min-height:31px}
- #quickRail :is(.qaMonth,.qaHeader) button {height:29px}
- .qaWeek {margin:2px 0}
-}
-@container (max-height:210px){
- #quickRail .qaTools {padding-block:4px;gap:0;overflow:auto}
- #quickRail .qaTools button,#quickRail #stripToggle {height:max(28px,24cqh)}
-}
-@media(prefers-reduced-motion:reduce){
- #quickCalendar {transition:none}
-}
-@container (max-height:345px){
- #quickRail .qaFooter {
-  grid-template-columns:auto minmax(0,1fr);
-  gap:4px;
- }
- #quickRail .qaFooter button {
-  padding:0 4px;
-  gap:4px;
-  font-size:13px;
-  justify-content:center;
-  white-space:normal;
- }
- #quickRail .qaFooter .ico {display:none}
- #qaTaskCount {margin-left:0}
- #quickRail #qaDays button {height:26px}
-}
-/* In landscape, keep six complete weeks and both shortcuts in view. */
-@container (max-height:305px){
- #quickCalendar {padding-block:4px}
- #quickCalendar .qaHeader {position:absolute;top:4px;left:10px;margin:0;padding:0;border:0}
- #quickCalendar :is(#todayInfo,#qaClose) {display:none}
- #quickCalendar .qaMonth {margin:0 0 0 83px}
- #quickRail #calendarNav {font-size:13px;padding:0 6px}
- #qaMonthName {font-size:14px}
- #quickRail .qaMonth button {width:27px}
- .qaWeek {margin:2px 0 1px}
- #quickRail #qaDays button {height:25px}
- #quickRail .qaFooter {margin-top:3px;padding-top:0}
- #quickRail .qaFooter button {min-height:28px}
-}
-@container (max-height:258px){
- #quickRail #qaDays button {height:24px}
- #quickCalendar #qaDays {row-gap:1px}
- #quickCalendar .qaWeek {margin:0}
- #quickCalendar {padding-block:3px}
-}

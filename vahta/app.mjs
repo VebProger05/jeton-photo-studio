@@ -1,15 +1,15 @@
-import {initHub} from './hub.mjs?v=studio10';
+import {initHub} from './hub.mjs?v=studio11';
 import {plots} from './plots.mjs?v=studio9';
 import {mountStudio} from './studio.mjs?v=studio10';
 import {openMap,fieldsForOrg} from './orgs.mjs?v=studio10';
 import {openVillage} from './village.mjs?v=studio7';
-import {mountPanels} from './panels.mjs?v=studio10';
+import {mountPanels} from './panels.mjs?v=studio11';
 import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio10';
 import {openCutout} from './cutout.mjs?v=studio7';
-import {mountMascot} from './mascot.mjs?v=studio10';
+import {mountMascot} from './mascot.mjs?v=studio11';
 import {openStand} from './pedestal.mjs?v=studio10';
 import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio10';
-import {openGuide} from './guide.mjs?v=studio10';
+import {openGuide} from './guide.mjs?v=studio11';
 import {icons,icon} from './icons.mjs?v=studio10';
 import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio10';
 import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio10';
@@ -94,13 +94,14 @@ document.addEventListener('keydown',e=>{
 });
 function painting(){
  if(mode||!res)return;
- const w=stage.clientWidth,H=stage.clientHeight,k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
+ const w=scene.clientWidth,H=scene.clientHeight;if(!w||!H)return;
+ const k=Math.min(2,Math.max(1.35,devicePixelRatio||1),Math.sqrt(3600000/(w*H)));
  const W=Math.round(w*k),Y=Math.round(H*k);if(scene.width!==W||scene.height!==Y){scene.width=W;scene.height=Y}
  arrange(scene,res,{...cam,top:Math.max(Y*.05,(w<600?31:10)*k),bottom:Y*.074,right:0});
 }
 function frame(){stage.classList.toggle('crowded',!!(res?.cast?.length>1||cam.zoom>1.05||cam.px>.04||res?.cast?.[0]?.mascot));cancelAnimationFrame(redrawFrame);redrawFrame=requestAnimationFrame(painting)}
 const resizeStage=new ResizeObserver(frame);
-resizeStage.observe(stage);
+resizeStage.observe(scene);
 let justCreated=false;
 function creationDone(){
  if(!justCreated)return;
@@ -229,7 +230,7 @@ function display(){
  $('mm').textContent=h.height+' мм';
  if(byPose[h.pose])previousStory=h.pose;
  $('detailWrap').hidden=!h.photo;$('detail').checked=!!h.detail;
- stage.style.backgroundImage=h.background?'url("'+h.background+'")':'url("art/'+h.place+'.webp")';
+ $('visual').style.backgroundImage=h.background?'url("'+h.background+'")':'url("art/'+h.place+'.webp")';
  $('ownInfo').hidden=!h.cutout;
  if(!mode)$('dimensions').textContent='Для просмотра размеров выберите режим 3D.';
  $('crew').querySelector('span').textContent=h.group.length?'Бригада · '+(h.group.length+1):'Бригада';
@@ -470,7 +471,8 @@ button('help',()=>dialog('Как собрать героя',`
  <h3>Выбор героя</h3><p>Выберите организацию, фон, лицо, модель и сюжет. Нажмите на заголовок раздела, чтобы открыть все варианты. Чтобы добавить свой материал, нажмите значок рядом с заголовком. На телефоне переключайтесь между столбцами по названиям.</p>
  <h3>Код сборки</h3><p>Нажмите «Собрать» или клавишу Enter в поле кода. Картинка обновляется сразу. Кнопка с синей рамкой подтверждает сборку. Для готовых образцов можно повторить сочетание по коду, например ЛП-B5C4D15E8. Чтобы перенести свои фото и надписи, скачайте проект.</p>
  <h3>Просмотр и печать</h3><p>Перетаскивайте фигурку, регулируйте масштаб или разверните кадр на весь экран. Сюжет и свой силуэт видны на иллюстрации. В 3D вы увидите стилизованную модель без этих дополнений. «Подставка» открывает три кольца с гравировкой и выгрузку комплекта для пробной печати.</p>
- <h3>Приложения и файлы</h3><p>Четыре квадрата открывают приложения. Кнопка «Сравнить версии» рядом с шестерёнкой показывает текущий и прежние варианты сайта. Три полоски слева открывают календарь. Через «Передать» можно скопировать ссылку на сборку или скачать проект со своими материалами. Для настройки, сохранения и экспорта нажмите на шестерёнку.</p>
+ <h3>Календарь и блокнот</h3><p>Три полоски слева открывают два месяца. Стрелка под датами сворачивает второй месяц. Отметьте «Мой календарь», чтобы увидеть дни рождения и праздники на месте картинки. Выберите день и добавьте событие. Дни рождения повторяются ежегодно. Кнопка «Записать» открывает блокнот на выбранную дату. Записи дня также видны в разделе «Мои задачи».</p>
+ <h3>Приложения и файлы</h3><p>Четыре квадрата открывают приложения. Кнопка «Сравнить версии» рядом с шестерёнкой показывает текущий и прежние варианты сайта. Через «Передать» можно скопировать ссылку на сборку или скачать проект со своими материалами. Для настройки, сохранения и экспорта нажмите на шестерёнку.</p>
  <p>Профиль, герои и записи хранятся в этом браузере. Для переноса героя используйте «Экспорт» → «Проект» и «Открыть проект». Файл может содержать фотографии. Передавайте их с согласия участников.</p>`));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
@@ -713,7 +715,7 @@ const panels=mountPanels({
  preview(draft){
    if(mode&&(draft.cutout||draft.plot!==h.plot))toggle(false);
    else if(mode){
-     stage.style.backgroundImage=draft.background?'url("'+draft.background+'")':'url("art/'+draft.place+'.webp")';
+     $('visual').style.backgroundImage=draft.background?'url("'+draft.background+'")':'url("art/'+draft.place+'.webp")';
      sculpt(draft,190);
    }else picture(draft)
  },
