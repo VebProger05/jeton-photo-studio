@@ -1,4 +1,4 @@
-import {jobs,title} from './data.mjs?v=studio10';
+import {jobs,title} from './data.mjs?v=studio12';
 
 const key='vahta.jobs.v1';
 const stages=['Интересно','Отклик отправлен','Собеседование','Предложение','В архиве'];
@@ -28,6 +28,7 @@ export function openJobs({dialog,close,icon,resume,planner,hero}){
   <div class="vjActions">
    <button id="vjCV">${icon('file')} Резюме</button>
    <button id="vjPlan">${icon('check')} Мои задачи</button>
+   <a id="vjGazprom" href="https://vacancies.club/?s=${encodeURIComponent('Газпром')}" target="_blank" rel="noopener noreferrer" title="Результаты поиска по слову «Газпром» в новой вкладке">Газпром на Vacancies.Club <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
   </div>
   <form id="vjForm">
    <label>Должность<input name="role" type="text" required maxlength="120" placeholder="Например, сварщик"></label>

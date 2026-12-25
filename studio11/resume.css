@@ -1,0 +1,137 @@
+#modal.resumeOpen{--cvPad:clamp(16px,2.1vw,28px);width:min(1150px,calc(100% - 24px));max-height:94vh;max-height:94dvh;padding:0;overflow:hidden}
+.resumeOpen .dialogHead{border-bottom:1px solid var(--line);padding:12px calc(var(--cvPad) - 7px) 12px var(--cvPad)}
+.resumeOpen #inner{padding:0}
+#vaCV{display:flex;flex-direction:column;height:min(755px,calc(94vh - 64px));height:min(755px,calc(94dvh - 64px));background:white}
+#vaCV *{min-width:0}
+#vaCV .cvWorkspace{display:grid;grid-template-columns:42% 58%;min-height:0;flex:1}
+#vaCV .cvForm{display:flex;flex-direction:column;min-height:0}
+#vaCV .cvTabs,#vaCV .cvSwitch{display:flex;gap:4px;padding:4px;background:var(--snow);border-radius:13px;margin:18px var(--cvPad) 4px;flex-shrink:0}
+#vaCV .cvSwitch{display:none}
+#vaCV [data-tab],#vaCV button[data-view]{border-radius:10px;gap:6px;min-height:38px;flex:1;font-size:.88rem;color:#526174}
+#vaCV [aria-pressed=true]{color:white!important;background:#1e3249;box-shadow:0 2px 6px #19344c1f}
+#vaCV [aria-pressed=false]:hover{background:#e5eaf1}
+#vaCV .ico,#vaCV button svg{width:18px;height:18px;flex:none}
+#cvFields,#vaCV .cvStage{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#cvFields{padding:0 var(--cvPad) 20px;scroll-padding-block:20px}
+#vaCV .cvQuick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:15px 0}
+#vaCV .cvQuick button,#vaCV .cvWorkTop button{min-height:35px;border:1px solid var(--line);border-radius:10px;font-size:.82rem;color:#35526d;gap:6px;padding:4px 10px}
+#vaCV .cvQuick button:hover,#vaCV .cvWorkTop button:hover{border-color:#b9c9d6;background:#f7f9fc}
+#vaCV .cvQuick #cvNoPhoto{width:34px;padding:0}
+#vaCV .cvQuick img{width:27px;height:27px;object-fit:cover;border-radius:50%}
+#cvHero{margin-left:auto}
+#vaCV .cvField{display:block;color:#22354b;font-size:.84rem;font-weight:710;line-height:1.32;margin-top:14px}
+#vaCV .cvField span{display:block;margin-bottom:6px}
+#vaCV .cvField input,#vaCV .cvField textarea{font-size:.92rem;font-weight:560;padding:10px 12px;min-height:42px;width:100%;margin:0;line-height:1.45}
+#vaCV .cvField textarea{min-height:76px}
+#vaCV .cvPair{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#vaCV .cvNote{display:flex;gap:9px;align-items:flex-start;font-size:.79rem;line-height:1.48;color:var(--faded);margin:18px 0 0}
+#vaCV .cvNote svg{margin-top:1px}
+#vaCV .cvWork{padding:14px 0}
+#vaCV .cvWork+.cvWork{border-top:1px solid var(--line)}
+#vaCV .cvWorkTop{display:flex;align-items:center;justify-content:space-between;font-size:.94rem;font-weight:750}
+#vaCV .cvWorkTop button{border:0}
+#cvAddJob{width:100%;margin-top:3px}
+#vaCV .cvStage{background:#f0f4f8;border-left:1px solid var(--line);padding:23px var(--cvPad) var(--cvPad)}
+#vaCV .cvStageHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;font-size:.95rem;line-height:1.42}
+#vaCV .cvStageHead span{font-size:.77rem;color:#526479;text-align:right}
+#vaCV .cvJump{color:#486681;font-size:.92em;gap:6px;font-weight:640}
+#vaCV .cvJump:hover{color:var(--accent)}
+#vaCV .cvFooter,#vaCV .cvClearBar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:15px var(--cvPad);flex-shrink:0}
+#vaCV .cvFooter .btn,#vaCV .cvClearBar .btn{font-size:.89rem;min-height:42px;padding:10px 16px}
+#vaCV #cvClear{width:42px;padding-inline:0;color:#58687a}
+#cvPrint,#cvCancel{margin-left:auto}
+#vaCV .cvClearBar strong{font-size:.89rem}
+#vaCV #cvDelete{color:#a32222;border-color:#ffc4bc}
+#cvFeedback{padding:10px var(--cvPad);font-size:.85rem;color:#185845;font-weight:620;background:#e6f8ef;line-height:1.38}
+#cvFeedback.cvError{color:#952e14;background:#fff2e8}
+.cvPrintFrame{position:fixed;left:-10000px;top:0;width:800px;height:1100px;border:0;pointer-events:none}
+@media(min-width:841px) and (max-width:1000px){
+ #modal.resumeOpen{--cvPad:16px}
+ #vaCV .cvTabs .ico{display:none}
+ #vaCV .cvQuick button{padding-inline:7px}
+}
+@media(max-width:840px){
+ #modal.resumeOpen{--cvPad:16px;width:min(670px,calc(100% - 16px));max-height:96vh;max-height:96dvh;border-radius:17px}
+ .resumeOpen .dialogHead{padding-block:7px}
+ .resumeOpen .dialogHead h2{font-size:1.12rem}
+ #vaCV{height:min(812px,calc(96vh - 54px));height:min(812px,calc(96dvh - 54px))}
+ #vaCV .cvWorkspace{display:flex;min-height:0}
+ #vaCV .cvForm,#vaCV .cvStage{width:100%}
+ #vaCV .cvStage{padding-top:14px}
+ #vaCV .cvSwitch{display:flex;margin:12px var(--cvPad) 6px}
+ #vaCV[data-view=edit] .cvStage,#vaCV[data-view=see] .cvForm{display:none}
+ #vaCV .cvStageHead strong{display:none}
+ #vaCV .cvStageHead{justify-content:center;margin-bottom:12px}
+ #vaCV .cvTabs{margin-top:0;background:none;padding:0;gap:0;border-bottom:1px solid var(--line);border-radius:0}
+ #vaCV .cvTabs [data-tab]{font-size:.86rem;border-radius:0;border-bottom:2px solid transparent;line-height:1.3}
+ #vaCV .cvTabs [aria-pressed=true]{color:var(--ink)!important;background:none;box-shadow:none;border-bottom-color:var(--orange)}
+ #vaCV .cvField input,#vaCV .cvField textarea{font-size:16px}
+ #vaCV .cvFooter,#vaCV .cvClearBar{padding:11px var(--cvPad);gap:8px}
+ #vaCV .cvFooter .btn,#vaCV .cvClearBar .btn{padding-inline:12px;font-size:.85rem;gap:6px}
+}
+@media(max-width:535px){
+ #modal.resumeOpen{--cvPad:13px}
+ #vaCV .cvTabs .ico,#cvPrint span{display:none}
+ #vaCV .cvPair{grid-template-columns:1fr;gap:0}
+ #vaCV .cvFooter{display:grid;grid-template-columns:1fr 38px 38px 1.24fr;gap:6px}
+ #vaCV .cvFooter .btn{font-size:.8rem;padding:8px 4px;gap:5px;width:100%}
+ #vaCV #cvClear{width:100%}
+ #vaCV .cvClearBar{flex-wrap:wrap}
+ #vaCV .cvClearBar strong{flex-basis:100%}
+ #vaCV .cvQuick{gap:5px}
+ #vaCV .cvQuick button{font-size:.8rem;padding-inline:8px}
+ #cvFeedback{font-size:.78rem}
+}
+@media(max-width:397px){
+ #cvSave .ico,#cvDownload .ico,#cvHero .ico{display:none}
+ #vaCV .cvFooter{grid-template-columns:1fr 36px 36px 1.27fr;gap:5px}
+ #vaCV .cvFooter .btn{font-size:.765rem;padding-inline:0}
+ #vaCV .cvQuick button{font-size:.78rem;padding-inline:6px}
+}
+@media(max-width:340px){
+ #modal.resumeOpen{--cvPad:10px}
+ #vaCV .cvFooter{gap:4px}
+ #vaCV .cvFooter .btn{font-size:.725rem}
+ #vaCV .cvQuick button{font-size:.74rem}
+}
+@media(max-height:500px){
+ #vaCV{overflow-y:auto}
+ #vaCV .cvWorkspace{flex:none}
+ #cvFields,#vaCV .cvStage{overflow:visible}
+ #vaCV .cvStage{display:block}
+ #vaCV .cvWorkspace .cvStage{min-height:0}
+ #vaCV .cvFooter{position:sticky;bottom:0;background:#fff}
+ #vaCV .cvForm{min-height:auto}
+}
+#vaCV .cvShelf{display:flex;align-items:center;gap:8px;padding:12px var(--cvPad);border-bottom:1px solid var(--line)}
+#vaCV .cvShelf select{flex:1;min-height:39px;padding:7px 11px;font-size:.9rem;text-overflow:ellipsis}
+#vaCV .cvShelf button{min-height:39px;padding:7px 11px;font-size:.87rem}
+#vaCV .cvTabs{margin-top:12px}
+#vaCV .cvTabs button{font-size:.82rem;line-height:1.3}
+#vaCV .cvTabs .ico{display:none}
+#vaCV .cvHelp{font-size:.88rem;line-height:1.52;margin:13px 0;color:#46617c}
+#vaCV .cvShortcut{color:#175589;font-size:.85rem}
+#vaCV .cvShortcut:hover{text-decoration:underline}
+#vaCV #cvMonitor{width:100%;max-height:244px;display:block;border-radius:12px;background:#162c45}
+#vaCV #cvStop,#vaCV #cvClock{color:#ae2820;font-weight:700}
+#vaCV #cvClock{font-size:.9rem;margin-top:9px;text-align:center}
+#vaCV .cvSectionBar{display:flex;align-items:center;gap:4px}
+#vaCV .cvSectionRow{border:1px solid #dbe4ec;padding:8px 10px;border-radius:12px;margin-bottom:6px}
+#vaCV .cvSectionBar strong{flex:1;font-size:.9rem}
+#vaCV .cvSectionBar button{background:#f0f5f9;border-radius:8px;width:33px;height:33px}
+#vaCV .cvSectionBar button:hover:enabled{background:#dae9f4}
+#vaCV .cvSectionBar [data-up] svg{transform:rotate(180deg)}
+#vaCV #cvAddBlock{width:100%;margin-top:6px}
+@media(max-width:840px){
+ #vaCV .cvShelf{padding-block:8px;gap:5px}
+ #vaCV .cvTabs{margin-top:0}
+ #vaCV .cvShelf select{font-size:16px;padding:5px}
+ #vaCV .cvShelf button{padding:7px;font-size:.79rem;gap:4px}
+ #vaCV .cvSwitch{margin-top:8px}
+}
+@media(max-width:390px){
+ #vaCV .cvTabs button{font-size:.74rem}
+}
+@media(max-width:340px){
+ #vaCV .cvTabs button{font-size:.68rem}
+}

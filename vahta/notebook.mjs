@@ -1,5 +1,5 @@
 import {icon} from './icons.mjs?v=studio10';
-import {occurs,planDay,planToday,plansTemporary,readPlans,savePlans} from './planner.mjs?v=studio11';
+import {occurs,planDay,planToday,plansTemporary,readPlans,savePlans} from './planner.mjs?v=studio12';
 
 const LIMIT=2000;
 const dateOf=day=>new Date(day+'T12:00:00');

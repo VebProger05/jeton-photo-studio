@@ -1,44 +1,16 @@
-import {initAgenda} from './agenda.mjs?v=studio11';
-import {openPlanner} from './planner.mjs?v=studio11';
-import {openJobs} from './jobs.mjs?v=studio10';
+import {createPortal} from './portal.mjs?v=studio12';
+import {initContacts} from './contact.mjs?v=studio12';
+import {initAgenda} from './agenda.mjs?v=studio12';
+import {openPlanner} from './planner.mjs?v=studio12';
+import {openJobs} from './jobs.mjs?v=studio12';
 const $=id=>document.getElementById(id);
 
-function mountLauncher(){
- const menu=$('toolsList'),launcher=$('layout'),list=$('navScroll'),mask=$('shade');
- const tiles=Array.from(list.children);
- const hide=(focus=false)=>{
-   menu.hidden=mask.hidden=true;
-   launcher.setAttribute('aria-expanded','false');
-   if(focus)launcher.focus({preventScroll:true});
- };
- launcher.onclick=()=>{
-   if(!menu.hidden)return hide(true);
-   menu.hidden=mask.hidden=false;
-   launcher.setAttribute('aria-expanded','true');
-   menu.scrollTop=0;
-   tiles[0].focus({preventScroll:true});
- };
- mask.onclick=()=>hide(true);
- menu.addEventListener('click',e=>{if(e.target.closest('button'))hide(true)},true);
- document.addEventListener('focusin',e=>{
-   if(!menu.hidden&&!menu.contains(e.target)&&!launcher.contains(e.target))hide();
- });
- list.addEventListener('keydown',e=>{
-   const n=tiles.indexOf(e.target);
-   if(n<0)return;
-   const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4,Home:-n,End:tiles.length-n-1};
-   if(!Object.hasOwn(moves,e.key))return;
-   e.preventDefault();
-   tiles[(n+moves[e.key]+tiles.length)%tiles.length].focus();
- });
- return ()=>{if(menu.hidden)return false;hide(true);return true};
-}
-
-export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,exportProject}){
- const closeMenu=mountLauncher(),stage=$('stage');
+export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,exportProject,onFigure}){
+ const {start,closeMenu}=createPortal({tell,close,onFigure}),stage=$('stage');
  const planner=(options={})=>openPlanner({card:name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!'),...options});
  $('plannerNav').onclick=()=>planner();
  const agenda=initAgenda({planner,dialog,close,tell,icon,shareCode,exportProject});
+ initContacts({dialog,close,icon,tell,notebook:agenda.notebook});
  $('standNav').onclick=()=>$('standOption').click();
  $('jobsNav').onclick=()=>openJobs({dialog,close,icon,tell,hero:getHero(),planner:()=>planner(),resume:()=>$('resumeNav').click()});
  $('loadProject').onclick=()=>$('project').click();
@@ -77,5 +49,5 @@ export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,ex
    else if(stage.classList.contains('focus'))exit();
 
  });
- return {planner,month:agenda.month,notebook:agenda.notebook,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
+ return {start,planner,month:agenda.month,notebook:agenda.notebook,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
 }

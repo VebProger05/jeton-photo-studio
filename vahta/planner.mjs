@@ -24,9 +24,11 @@ function daysLeft(home){
 let memory;
 function read(){
  if(memory)return memory;
+ // A comparison link must never display private notes from the active profile.
+ if(window!==window.top&&new URLSearchParams(location.search).has('preview'))return {home:'',items:[]};
  try{
   const p=JSON.parse(localStorage.getItem(key));
-  if(Array.isArray(p?.items))return {home:valid(p.home)?p.home:'',items:p.items.filter(i=>i&&valid(i.day)&&Object.hasOwn(labels,i.kind)&&typeof i.text==='string')};
+  if(Array.isArray(p?.items))return {home:valid(p.home)?p.home:'',items:p.items.filter(i=>i&&(valid(i.day)||(i.day===''&&i.kind==='task'))&&Object.hasOwn(labels,i.kind)&&typeof i.text==='string')};
  }catch{}
  return {home:'',items:[]};
 }
@@ -193,6 +195,8 @@ export function openPlanner({card,selectedDay,focusField}={}){
  }
  function mode(k){
   kind=k;
+  day.required=kind!=='task'||edit?.day!=='';
+  if(day.required&&!day.value)day.value=selected;
   input.setCustomValidity('');
   for(const b of $('Types').children)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
   input.placeholder={task:'Что нужно сделать?',note:'Напишите заметку',birthday:'Кого поздравить? Повторяется каждый год.'}[kind];
@@ -201,7 +205,7 @@ export function openPlanner({card,selectedDay,focusField}={}){
   $('Add').textContent=edit?'Сохранить':'Добавить';
   $('Cancel').hidden=!edit;
  }
- function reset(){edit=null;input.value='';input.setCustomValidity('');mode('task')}
+ function reset(){edit=null;day.value=selected;day.required=true;input.value='';input.setCustomValidity('');mode('task')}
  for(const b of $('Types').children)b.onclick=()=>{mode(b.dataset.kind);input.focus()};
  $('Cancel').onclick=reset;
  input.oninput=()=>input.setCustomValidity('');
@@ -211,8 +215,8 @@ export function openPlanner({card,selectedDay,focusField}={}){
   if(!text||text.length>input.maxLength){
    input.setCustomValidity(text?'Сократите имя до 90 символов.':'Введите текст записи.');input.reportValidity();return;
   }
-  selected=day.value;
-  const item={kind,text,day:selected,done:kind==='task'&&!!edit?.done};
+  if(day.value)selected=day.value;
+  const item={kind,text,day:day.value,done:kind==='task'&&!!edit?.done};
   if(edit?.notebook&&(kind!=='note'||(edit.day!==selected&&data.items.some(i=>i.day===selected&&i.kind==='note'&&i.notebook))))delete edit.notebook;
   if(edit)Object.assign(edit,item);else data.items.unshift(item);
   reset();save();
@@ -226,8 +230,8 @@ export function openPlanner({card,selectedDay,focusField}={}){
    chk.onchange=()=>{i.done=chk.checked;save()};row.append(chk);
   }
   const info=el('div','vpContent');
-  const label=el('button','vpLabel',s===selected?labels[i.kind]:fmt(s,{day:'numeric',month:'short',year:s.slice(0,4)!==selected.slice(0,4)?'numeric':undefined})+' · '+labels[i.kind]);
-  label.onclick=()=>choose(s);
+  const label=el('button','vpLabel',!s?'Без даты':s===selected?labels[i.kind]:fmt(s,{day:'numeric',month:'short',year:s.slice(0,4)!==selected.slice(0,4)?'numeric':undefined})+' · '+labels[i.kind]);
+  label.onclick=()=>s?choose(s):change.click();
   info.append(label,el('div',i.done?'vpDone':'',i.text));
   if(i.kind==='birthday'&&card){
    const b=el('button','vpCard','Создать открытку');
@@ -235,7 +239,9 @@ export function openPlanner({card,selectedDay,focusField}={}){
    info.append(b);
   }
   const change=action('Изменить','tune',()=>{
-   edit=i;choose(i.day);mode(i.kind);input.value=i.text;input.setCustomValidity('');input.focus();
+   edit=i;choose(i.day);mode(i.kind);input.value=i.text;input.setCustomValidity('');
+   if(!i.day){day.value='';day.required=false}
+   input.focus();
   });
   const remove=action('Удалить','trash',()=>{
    if(!confirm(i.kind==='birthday'?'Удалить день рождения на все годы?':'Удалить эту запись?'))return;
@@ -254,8 +260,11 @@ export function openPlanner({card,selectedDay,focusField}={}){
   const now=all.filter(r=>r.s===selected);
   if(!now.length&&!feast&&selected!==data.home)list.append(el('p','vpEmpty','На этот день записей нет.'));
   for(const {i,s} of now)list.append(line(i,s));
+  const undated=all.filter(r=>!r.s);
+  if(undated.length)list.append(el('h4','','Мои задачи без даты'));
+  for(const {i,s} of undated)list.append(line(i,s));
   for(const upcoming of [true,false]){
-   const rows=all.filter(({s})=>upcoming?s>selected:s<selected).sort((a,b)=>(upcoming?1:-1)*a.s.localeCompare(b.s));
+   const rows=all.filter(({s})=>s&&(upcoming?s>selected:s<selected)).sort((a,b)=>(upcoming?1:-1)*a.s.localeCompare(b.s));
    if(rows.length)list.append(el('h4','',upcoming?'Дальше по календарю':'Ранее'));
    for(const {i,s} of rows)list.append(line(i,s));
   }

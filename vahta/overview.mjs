@@ -1,5 +1,5 @@
-import {entriesFor,sectionLetter,companyTile} from './collection.mjs?v=studio7';
-import {catalogTile} from './catalog3d.mjs?v=studio7';
+import {entriesFor,sectionLetter,companyTile} from './collection.mjs?v=studio12';
+import {catalogTile} from './catalog3d.mjs?v=studio12';
 
 const addLabels={
  company:'Своя организация',background:'Загрузить свой фон',face:'Загрузить своё фото',

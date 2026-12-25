@@ -113,3 +113,45 @@
 }
 @keyframes ngNod{from{transform:rotate(-3deg)}to{transform:rotate(2deg)}}
 @keyframes ngMicPulse{from{box-shadow:0 0 0 1px #b9341c25}to{box-shadow:0 0 0 5px #b9341c25}}
+
+/* Compact playback controls for both sides of the conversation. */
+#north .ngWelcome strong{font-weight:400}
+#north .ngHero.ngSmall .ngWelcome span{display:block}
+#north .ngDiaryInfo{padding:7px var(--gutter);font-size:12px;line-height:1.4;color:#576e83;flex:none}
+#north .ngTrack,#north .ngDraft{display:flex;align-items:center;gap:8px}
+#north .ngDraft{background:#fff;padding:7px var(--gutter)}
+#north .ngDraft audio{width:auto;flex:1;min-width:0;height:38px}
+#north .ngDraft button{height:35px;width:35px;color:#912f26}
+#north .ngTrack{font-size:13px;white-space:nowrap;margin-bottom:5px}
+#north .ngPlay,#north .ngMore{width:34px;height:34px;border-radius:50%;flex:none}
+#north .ngPlay{background:#deebf8;color:#07528a}
+#north .ngPlay .ico{width:15px;height:15px;fill:currentColor}
+#north .ngPlay[aria-pressed=false] .ico{transform:translateX(1px)}
+#north .ngBy{font-weight:500;color:#15547d}
+#north .ngTime,#north .ngDuration{font-variant-numeric:tabular-nums;font-size:12px}
+#north .ngTime{margin-left:auto;color:#63788c}
+#north .ngMore{color:#31546f}
+#north .ngMore .ico{width:21px;stroke-width:3}
+#north .ngMore:hover,#north .ngMore[aria-expanded=true],#north .ngPlay:hover{background:#cde4f8}
+#north .ngMine,#north .ngReply{min-width:min(225px,94%);padding:10px 14px 13px}
+#north .ngMine{background:#0e5991}
+#north .ngMine:first-child{margin-top:0}
+#north .ngMine .ngBy,#north .ngMine .ngTime{color:white}
+#north .ngMine .ngPlay{background:#ffffff26;color:white}
+#north .ngMine .ngPlay:hover{background:#ffffff45}
+#north .ngPlay[aria-pressed=true],#north .ngMine .ngPlay[aria-pressed=true]{background:#f58137;color:#202025}
+#north .ngText{overflow-wrap:anywhere}
+#north .ngSend:enabled{background:#0467ac}
+#north .ngSend:enabled:hover{background:#064b82}
+#north:has(.ngLog:empty){min-height:0}
+#north .ngLog:empty{display:none}
+@media(max-width:440px){
+ #north .ngTrack{gap:5px}
+ #north .ngDiaryInfo{font-size:11px}
+ #north .ngMine,#north .ngReply{padding:8px 10px 11px}
+ #north .ngHero.ngSmall .ngBear{max-width:54px}
+}
+@media(max-height:560px){
+ #north .ngDiaryInfo{display:none}
+ #north .ngHero.ngSmall{display:none}
+}

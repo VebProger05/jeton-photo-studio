@@ -1,11 +1,12 @@
 import {stories,byPose,companies} from './catalog.mjs?v=studio7';
-import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=studio10';
-import {mountMascot} from './mascot.mjs?v=studio11';
+import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=studio12';
+import {mountMascot} from './mascot.mjs?v=studio12';
 import {icon} from './icons.mjs?v=studio10';
 
 // Only these locally defined commands can change the editor, always after a click.
-// Questions, ratings and replies live in the current page and never enter a project file.
-const log=[];
+// The local diary is separate from project files.
+import {capture,canRecord,mmss} from './voice-input.mjs?v=studio12';
+import {localDiary} from './diary.mjs?v=studio12';
 const links={
  notebook:['Блокнот','file'],month:['Мой календарь','calendar'],planner:['Мои задачи','calendar'],jobs:['Работа','case'],plots:['Сюжеты','movie'],merch:['Мерч-Студия','shirt'],
  library:['Моя библиотека','folder'],map:['Страна героев','center'],village:['Посёлок героев','spark'],
@@ -21,16 +22,6 @@ const links={
 };
 const command=(action,value,label)=>({action,value,label:label||links[action][0]});
 const suggest=(question,label,glyph)=>({question,label,glyph});
-const shortcuts=[
- suggest('Как оформить подставку?','Надпись на подставке','disks'),
- suggest('Как добавить своё фото?','Герой по фото','camera'),
- suggest('Как сделать открытку со звуком?','Открытка со звуком','picture'),
- suggest('Как подготовить фигурку к печати?','Файл для 3D-печати','cube'),
- suggest('Подбери модель','Выбрать модель','grid'),
- suggest('Собери героя по описанию','Собрать по описанию','tune'),
- suggest('Как добавить видео в резюме?','Видеорезюме','file'),
- suggest('Где посёлок героев?','Посёлок героев','spark')
-];
 const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 const aka={north:/(^| )стройк|стройплощад/,forest:/зимн.*лес|лесу|лес$/,camp:/посел/,taiga:/тайг/,pipes:/газопровод/,diner:/столов/,port:/(^| )порт(у|а)?($| )/,rig:/буров/,pass:/перевал|горы|горах/};
 const sceneChoice=s=>command('story',s.id,s.label);
@@ -41,6 +32,10 @@ function answer(raw,h,last){
  const s=normalize(raw).replace(/^мишутка (?=.{4})/,'');
  if(/сравн.*верси|верси.*сравн|стар(ая|ую|ой).*верси|предыдущ.*верси|прежн.*верси/.test(s))
   return explain('versions','Откройте «Сравнить версии» рядом с шестерёнкой. Выберите два варианта и сравните главную, меню, столбцы или календарь. Можно переключиться на вид с телефона.','versions');
+ if(/истори.*(разговор|переписк|диалог|чата)|прослушать|повтори.*(ответ|вопрос)|сохран.*(разговор|диалог|переписк)/.test(s))
+  return explain('history','Кнопка с треугольником у каждого вопроса и ответа включает повтор. В этом браузере сохраняются последние 30 пар. Чтобы очистить историю, нажмите на корзину вверху и подтвердите удаление.');
+ if(/голосов.*(сообщ|отправ)|сообщ.*голос|написать.*(макс|max)|почт|через max/.test(s))
+  return explain('messages','Нажмите «Написать» слева. Выберите MAX, «Голосом» или «Почта». Голосовое сообщение можно прослушать и сохранить на устройстве. Для отправки выберите получателя в своём приложении.');
  if(/поделит|передать|отправить.*(героя|сборку|ссылку)|ссылк.*сборк/.test(s))
   return explain('share','Нажмите «Передать» слева от картинки. Ссылка повторяет выбор из готовых образцов. Для своих фотографий и надписей скачайте и передайте файл проекта .vahta.','share','project');
  const at=(rx,topic)=>rx.test(s)||!!(topic&&last?.topic===topic&&/^(а |и |тогда )?(дальше|еще|как|зачем|где|покажи|как это|как сделать|почему|подробнее|что дальше|а потом)$/.test(s));
@@ -53,19 +48,19 @@ function answer(raw,h,last){
  if(/блокнот|заметк|записать мысл|записать иде/.test(s))
   return explain('notebook','Выберите дату в календаре слева и нажмите «Записать». Текст сохранится в этом браузере. Заметку за этот день можно найти и в разделе «Мои задачи».','notebook','month');
  if(/календар|когда.*день рожден|именинник|какие праздник|посмотреть.*праздник/.test(s))
-  return explain('month','Нажмите на три полоски слева. В панели появятся два месяца. Стрелка под вторым месяцем сворачивает его. Отметьте «Мой календарь», чтобы увидеть праздники, дни рождения и задачи вместо картинки. Нажмите на дату, чтобы добавить событие.','month','planner','notebook');
+  return explain('month','Нажмите «Календарь» слева, чтобы увидеть праздники, дни рождения и задачи. Выберите дату и добавьте событие. Ещё одно нажатие на «Календарь» вернёт изображение.','month','planner','notebook');
  if(/сегодня|планировщик|задач|сколько.*домой|дата отъезда|напомин|записать.*день рожден/.test(s))
-  return explain('planner','Слева под четырьмя квадратами нажмите три полоски и откройте «Мои задачи». Выберите дату отъезда, чтобы увидеть обратный отсчёт. Можно добавить задачу, заметку или день рождения и подготовить открытку. Записи хранятся в этом браузере.','planner');
+  return explain('planner','Откройте «Календарь» и запишите дело в «Мои задачи». Перетащите его на дату в календаре. Если планы изменятся, перенесите задачу на другой день или верните в список. Кнопка «Сегодня» вернёт текущую дату.','planner');
  if(/ваканс|отклик|ищу работу|искать работу|трудоустро/.test(s))
   return explain('jobs','В разделе «Работа» можно найти предложения на hh.ru, сохранить ссылку, условия вахты и статус отклика. Резюме и задачи открываются оттуда же.','jobs','resume');
  if(/позвон|телефон.*номер|набрать номер/.test(s))
-  return explain('phone','Выберите «Позвонить» под тремя полосками. Введите номер и подтвердите переход в приложение для звонков. Сайт не сохраняет номер.','phone');
+  return explain('phone','Нажмите «Позвонить» слева. Введите номер и подтвердите переход в приложение для звонков. Сайт не сохраняет номер.','phone');
  if(/мерч|стар[ауо].*верси|прежн.*вариант/.test(s))
-  return explain('merch','В меню с четырьмя квадратами выберите «Мерч». Там есть прежний конструктор и мастерская сувениров.','merch');
+  return explain('merch','Откройте меню с четырьмя квадратами. В последней строке находятся фигурки, жетоны, флаги и мерч.','merch');
  if(/код (сборки|героя)|собрать по коду|как вводить код|enter/.test(s))
-  return explain('intro','Код рядом с ENTER запоминает сочетание готовых вариантов. Введите, например, ЛП-B5C4D15E8 и нажмите ENTER. После сборки у кнопки появится синяя рамка. Для своих файлов скачайте полный проект.','overview','project');
+  return explain('intro','В строке выбора слева введите номера готовых вариантов в поля рядом с буквами и нажмите «Пуск». Для своих файлов скачайте полный проект.','overview','project');
  if(/за рулем|сюжет|трактор|фонар.*кабин|костер|костра/.test(s)&&!/сделай|собери/.test(s))
-  return explain('plots','Сюжет добавляет детали к иллюстрации, например кабину трактора или костёр. Выберите его в разделе E и нажмите «Собрать». Поза, лицо и фон сохранятся. Для 3D и печати используется только фигурка.','plots','stories');
+  return explain('plots','Сюжет добавляет детали к иллюстрации, например кабину трактора или костёр. Выберите его в разделе E и нажмите «Пуск». Поза, лицо и фон сохранятся. Для 3D и печати используется только фигурка.','plots','stories');
  if(/библиотек|мои фильм|мои книг|моя музык/.test(s))
   return explain('library','Нажмите на четыре квадрата и выберите «Библиотека». Здесь можно добавить книги, музыку и фильмы. Доступ к коллекции привязан к этому браузеру.','library');
  if(/поселок героев|поселка героев|экскурси|прогулк|книжк.*героя|професси.*дня|поселк.*геро/.test(s)||/поселок/.test(s)&&!/фон|в посел|на фон/.test(s))
@@ -74,12 +69,14 @@ function answer(raw,h,last){
   return explain('map','Откройте «Страну героев» и выберите точку на карте. Цвет подскажет, к какой организации относится объект.','map','companies');
  if(/регистрац|зарегистр|войти|профил|аккаунт|пароль|личный кабинет/.test(s))
   return explain('registration','Нажмите на кнопку справа в шапке. Данные профиля хранятся в этом браузере. На другом устройстве их нужно указать заново.','registration');
+ if(/флаг/.test(s))
+  return explain('flags','Откройте последнюю строку в меню с четырьмя квадратами и выберите «Флаги». Настройте форму полотна, картинку и надпись.');
  if(/жетон/.test(s))
   return explain('tokens','В меню приложений выберите «Жетоны». Для объёмного персонажа вернитесь в раздел «Фигурки».','tokens');
  if(/организац|компани/.test(s)&&!/надпис|собери|добавь|на диск|печат|сделай|подстав|создай/.test(s))
   return explain('companies','Выберите карточку в столбце A. На подставке появится название организации. Если вы уже задали имя, оно сохранится, а организация обновится на среднем кольце.','companies','map');
  if(/алис[аеуы]|поговор|голосом|микрофон|ты говор|ты слыш|озвуч|тебя слыш|разговар|как говор/.test(s)&&!/открытк|музык|резюме|запис/.test(s))
-  return explain('voice','Нажмите на микрофон рядом с полем ввода и задайте вопрос. Я отвечу вслух, если браузер поддерживает озвучку. Кнопка с динамиком вверху включает и выключает голос. Если микрофон недоступен, напишите мне.');
+  return explain('voice','Нажмите на микрофон и запишите вопрос. Проверьте текст, затем отправьте. Кнопка с треугольником повторит запись или прочитает текст вслух, если устройство поддерживает озвучку.');
  if(/сохран.*(надпис|диск|текст|гравир)|(надпис|диск|гравир).*(сохран|таблиц)|таблиц|регистр|строчны|прописны|заглавны|мои надписи|csv/.test(s))
   return explain('stand','В разделе «Подставка» нажмите «Сохранить надписи». Буквы останутся такими, как вы их ввели. «Мои надписи» откроет таблицу в этом браузере. Там можно найти нужный набор, применить его к другой фигурке или скачать таблицу CSV.','stand');
  if(/ступен|штыр|ос[ьи] подстав|кольц|глух[ао]|прикле|скле.*(диск|подстав)|(диск|подстав|фигурк).*(клеит|клей|крепит)|высот.*диск|диаметр.*(диск|подстав)|подстав.*(размер|диаметр|высот)|гнезд.*диск/.test(s))
@@ -97,10 +94,10 @@ function answer(raw,h,last){
  if(/сво[ийеюя].*фон|фон.*(сним|фото|загруз|сво)|фото.*фон/.test(s))
   return explain('places','В окне «Фон» нажмите «Загрузить свой фон», выберите фото и подтвердите выбор. На открытке можно использовать тот же фон или другой снимок.','places','holiday');
  if(/каталог|меню|пере[кл].*картин|смен.*картин|листать|прокрутк|слайд шоу/.test(s))
-  return explain('intro','В каталоге пять разделов. Выберите организацию, фон, лицо, модель и сюжет, затем нажмите «Собрать». Четыре квадрата открывают приложения, три полоски показывают календарь. Сохранение и экспорт находятся под шестерёнкой.','overview');
+  return explain('intro','В каталоге пять разделов. Выберите организацию, фон, лицо, модель и сюжет, затем нажмите «Пуск». Четыре квадрата открывают приложения. Календарь находится слева. Сохранение и экспорт находятся под шестерёнкой.','overview');
  if(story&&s===normalize(story.label))return explain('story','При выборе сюжета «'+story.label+'» фон останется прежним. Изменить его можно в разделе «Фон».',sceneChoice(story),'stories');
  if(/^(привет( мишутка)?|приветствую|добр(ый|ое) (вечер|утро|день)|здравствуй(те)?|что (ты )?умеешь|помоги|помощь|кто ты|начать)$/.test(s)||/возможност|чем (ты )?можешь помочь|как пользоваться/.test(s))
-  return explain('intro','Я Мишутка, помощник «Вахтовика». Задайте вопрос голосом, напишите мне или выберите задачу.',...shortcuts);
+  return explain('intro','Я Мишутка! Со мной можно на ты. Я помогу выбрать героя, сделать открытку или запланировать дела.');
  if(/^(спасибо|благодарю|супер|класс|отлично|ок|хорошо|понятно)( тебе| большое| за помощь)?$/.test(s))
   return explain('intro','Рад помочь! Если захотите вернуться к герою на другом устройстве, сохраните проект .vahta.','project');
  if(/где хран|конфиденц|переда[ею]|приватн|данные|на сервер|удалить фото|убрать фото/.test(s))
@@ -166,7 +163,7 @@ function answer(raw,h,last){
  if(/подбери|подобрать|посовет|порекомендуй|подходит|предложи|для (инженер|водител|мастер|механик|монтажник)/.test(s)&&!story){
   const job=prompt.job||h.job;
   const list=nextScenes[job]||['hug','story14'];
-  return explain('story','Для профессии «'+title({...h,job})+'» предлагаю начать с этих сюжетов.',...list.map(id=>sceneChoice(byPose[id])),'stories');
+  return explain('story','Для профессии «'+title({...h,job})+'» подойдут '+list.map(id=>'«'+byPose[id].label+'»').join(' или ')+'.',...list.map(id=>sceneChoice(byPose[id])),'stories');
  }
  if((/фон|место|локаци/.test(s)||site)&&!story&&!prompt.job&&!prompt.name){
   return explain('places','Сейчас выбран фон «'+(h.background?'Свой фон':places[h.place])+'». Его можно поменять отдельно от героя.',...(site?[command('place',site,places[site])]:[command('place','forest',places.forest),command('place','rig',places.rig)]),'places');
@@ -181,9 +178,9 @@ function answer(raw,h,last){
   return explain('story','В каталоге '+Object.keys(poses).length+' модели. Можно искать по названию или профессии. Базовые модели и инструменты доступны в настройках.',...(story?[sceneChoice(story)]:[]),'stories','settings');
  if(/организац|компани|форм[ауые]|професси|цвет|одежд|каск|экипиров|настрой|имя/.test(s))
   return explain('settings','Выберите организацию в разделе A. Профессию, цвет формы, каску и инструмент можно менять в настройках. Для длинного ФИО есть отдельное поле на верхнем диске.','settings','stand');
- if(last?.buttons&&/^(да|давай|сделай|применить|покажи|открой|хочу|и как)$/.test(s))
-  return explain(last.topic,'Выберите действие, чтобы продолжить.',...last.buttons);
- return explain('unknown','Я помогаю с конструктором «Вахтовик». Что вам ближе — сделать героя по описанию, подписать подставку или выбрать файл для печати?',shortcuts[5],shortcuts[0],shortcuts[3]);
+ if(last?.buttons?.some(b=>b.action)&&/^(да|давай|сделай|применить|покажи|открой|хочу|и как)$/.test(s))
+  return explain(last.topic,'Откройте меню с тремя точками у ответа и выберите действие.',...last.buttons);
+ return explain('unknown','Я помогаю с конструктором «Вахтовик». Что вам ближе — сделать героя по описанию, подписать подставку или выбрать файл для печати?');
 }
 function printKit(){
  return explain('stand','В «Подставке» проверьте надписи на трёх дисках и на дне. В архиве четыре STL и инструкция. Нижнее кольцо печатается вместе со штырём. Наденьте среднее кольцо и верхнее с именем. Приклейте основание фигурки только к верхнему кольцу.','stand');
@@ -235,7 +232,7 @@ const speaker=soundIcon('M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0
 const silent=soundIcon('M3 9h4l5-4v14l-5-4H3ZM16 10l5 5M16 15l5-5');
 const microphone=soundIcon('M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3');
 const stopIcon=soundIcon('M6 6h12v12H6z');
-const thumb='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 9h4v11H3zM7 10l5-8q3 0 2 4l-.5 3H20q2 0 1.5 2l-2 8q-.3 1-2 1H7"/></svg>';
+const playIcon=soundIcon('M6 4l13 8-13 8Z');
 const send='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 3-8-3-8ZM6 12h14"/></svg>';
 const el=(tag,css,text)=>{
  const node=document.createElement(tag);node.className=css;
@@ -257,7 +254,8 @@ export function openGuide({dialog,close,getHero,run}){
      <button class="ngBegin" type="button" hidden>Говорить</button>
      <button class="ngDismiss" type="button" aria-label="Закрыть подсказку">${icon('close')}</button>
     </div>
-    <form class="ngAsk"><button type="button" class="ngMic" title="Спросить голосом" aria-label="Спросить голосом" aria-pressed="false">${microphone}</button><input type="text" maxlength="450" placeholder="Спросите Мишутку…" aria-label="Сообщение Мишутке" autocomplete="off"><button type="submit" class="ngSend" aria-label="Отправить" disabled>${send}</button></form>
+    <div class="ngDraft" hidden><audio controls></audio><button type="button" aria-label="Удалить запись" title="Удалить запись">${icon('trash')}</button></div>
+    <form class="ngAsk"><button type="button" class="ngMic" title="Спросить голосом" aria-label="Спросить голосом" aria-pressed="false">${microphone}</button><input type="text" maxlength="450" placeholder="Спросите меня…" aria-label="Сообщение Мишутке" autocomplete="off"><button type="submit" class="ngSend" aria-label="Отправить" disabled>${send}</button></form>
    </section>`,true);
  const modal=document.getElementById('modal');
  modal.classList.add('northDialog');
@@ -268,23 +266,36 @@ export function openGuide({dialog,close,getHero,run}){
  const unmount=mountMascot(bear);
  header.append(bear);
  const welcome=el('div','ngWelcome');
- welcome.append(el('strong','','Здравствуйте!'),el('span','','Задай мне вопрос — я знаю ответ!'));
+ const diary=localDiary(),log=diary.rows;
+ const shortName=diary.name.split(/\s+/).slice(-2).join(' ');
+ welcome.append(el('strong','','Привет! Я — Мишутка.'),el('span','','Задай мне вопрос — я знаю ответ!'));
  header.append(welcome);history.before(header);
- const starter=el('div','ngStarter');
+ const clear=q('.ngClear');
+ let loading=true,clip,clipUrl;
+ const draftBox=q('.ngDraft'),listen=q('.ngDraft audio');
+ function releaseClip(){
+  listen.pause();listen.removeAttribute('src');listen.load();
+  clip=null;if(clipUrl)URL.revokeObjectURL(clipUrl);
+  clipUrl=null;draftBox.hidden=true;
+ }
+ q('.ngDraft button').onclick=()=>{releaseClip();notice('');sync();input.focus()};
+ listen.onplay=()=>stopVoice();
+ const hint=el('div','ngDiaryInfo','В этом браузере остаются 30 последних вопросов и ответов.');
+ history.after(hint);
  let device,model,modelSession,currentTask,busy=false,recognizer;
  const scroll=()=>{history.scrollTop=history.scrollHeight};
  const sync=()=>{
-  submit.disabled=busy||!!recognizer||!input.value.trim();
+  submit.disabled=loading||busy||!!recognizer||!input.value.trim();
   input.disabled=busy;
   input.readOnly=!!recognizer;
-  mic.disabled=busy;
+  mic.disabled=loading||busy||!!clip;clear.disabled=loading||!log.length;
  };
  const open=(action,value)=>{if(!signal.aborted&&Object.hasOwn(links,action)){close();run(action,value)}};
  bear.onclick=()=>open('bear');
  const mic=q('.ngMic'),volume=q('.ngAloud'),note=q('.ngVoiceNote'),start=q('.ngBegin');
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const tts=window.speechSynthesis,canSpeak=!!(tts?.speak&&window.SpeechSynthesisUtterance);
- let aloud=false,reading,confirmed=false,spokenChoice=false,listenTimeout,transcript='',draft='';
+ let aloud=false,reading,confirmed=false,spokenChoice=false;
  function notice(message,askConsent=false){
   note.hidden=!message;note.querySelector('span').textContent=message;
   start.hidden=!askConsent;
@@ -295,16 +306,39 @@ export function openGuide({dialog,close,getHero,run}){
   volume.innerHTML=aloud?speaker:silent;
   volume.title=aloud?'Выключить голос':'Включить голос';
  }
+ function playerState(button,playing){
+  if(!button)return;
+  button.innerHTML=playing?stopIcon:playIcon;
+  button.title=playing?'Остановить':button.dataset.label;
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-pressed',String(playing));
+ }
  function stopVoice(){
   if(!reading)return;
-  const {button,timer}=reading;
+  const {button,timer,player,url}=reading;
   reading=null;clearTimeout(timer);
   bear.removeAttribute('data-speaking');
-  if(button){button.innerHTML=speaker;button.title='Прочитать ответ вслух';button.setAttribute('aria-label',button.title)}
-  tts.cancel();
+  playerState(button,false);
+  if(player){player.pause();URL.revokeObjectURL(url)}
+  else tts?.cancel();
+ }
+ function playClip(blob,button){
+  stopVoice();listen.pause();
+  const url=URL.createObjectURL(blob);
+  const player=new Audio(url);
+  const task=reading={player,url,button};
+  const finish=(failed=false)=>{
+   if(reading!==task)return;
+   stopVoice();
+   if(failed)notice('Не удалось воспроизвести запись в этом браузере.');
+  };
+  player.onended=()=>finish();player.onerror=()=>finish(true);
+  playerState(button,true);player.play().catch(()=>finish(true));
  }
  function speak(text,button){
-  if(!canSpeak||signal.aborted||recognizer)return;
+  if(signal.aborted||recognizer)return;
+  if(!canSpeak)return notice('В этом браузере нет озвучки. Текст разговора доступен в ленте.');
+  listen.pause();
   stopVoice();
   const utter=new SpeechSynthesisUtterance(text);
   utter.lang='ru-RU';
@@ -318,28 +352,29 @@ export function openGuide({dialog,close,getHero,run}){
   }
   utter.onstart=()=>{
    if(reading!==task)return;
-   bear.dataset.speaking='true';
+   if(!button?.closest('.ngMine'))bear.dataset.speaking='true';
    clearTimeout(task.timer);task.timer=setTimeout(()=>finish(true),Math.max(30000,text.length*175));
   };
   utter.onend=()=>finish();utter.onerror=()=>finish(true);
-  if(button){button.innerHTML=stopIcon;button.title='Остановить озвучку';button.setAttribute('aria-label',button.title)}
+  playerState(button,true);
   task.timer=setTimeout(()=>finish(true),6500);
   try{tts.speak(utter)}catch{finish(true)}
  }
  volume.onclick=()=>{
-  if(!canSpeak)return notice('В этом браузере нет озвучки. Все ответы доступны в чате.');
   if(recognizer)return;
+  if(!canSpeak)return notice('В этом браузере нет озвучки. Все ответы доступны в чате.');
   spokenChoice=true;stopVoice();setAloud(!aloud);notice('');
-  if(aloud)speak(log.at(-1)?.text||'Привет! Я Мишутка. О чём хотите спросить?',log.at(-1)?.play);
+  if(aloud)speak(log.at(-1)?.text||'Привет! Я — Мишутка. Задай мне вопрос — я знаю ответ!',log.at(-1)?.play);
  };
  function endInput(){
-  if(!recognizer)return;
-  const current=recognizer;recognizer=null;
-  clearTimeout(listenTimeout);input.value=draft;
+  const session=recognizer;recognizer=null;
+  if(!session)return;
+  session.recording?.cancel();
+  try{session.speech?.abort()}catch{}
+  input.value=session.original;
   mic.setAttribute('aria-pressed','false');
   mic.title='Спросить голосом';mic.setAttribute('aria-label',mic.title);mic.innerHTML=microphone;
   bear.removeAttribute('data-listening');
-  try{current.abort()}catch{}
   sync();
  }
  function resetAudio(){endInput();stopVoice();notice('')}
@@ -347,53 +382,63 @@ export function openGuide({dialog,close,getHero,run}){
   if(recognizer||busy||signal.aborted)return;
   confirmed=true;stopVoice();panel(false);
   if(!spokenChoice)setAloud(true);
-  const fail=err=>{
-   endInput();
-   const errors={
-    'not-allowed':'Нет доступа к микрофону. Разрешите его в настройках сайта или напишите вопрос.',
-    'service-not-allowed':'Распознавание речи отключено в браузере. Напишите вопрос.',
-    'network':'Нет связи со службой распознавания. Повторите попытку или напишите вопрос.',
-    'audio-capture':'Микрофон недоступен. Проверьте подключение или напишите вопрос.',
-    'no-speech':'Не расслышал. Нажмите микрофон и повторите или напишите вопрос.'
-   };
-   notice(errors[err]||'Голосовой ввод сейчас недоступен. Попробуйте написать вопрос.');
+  const session=recognizer={original:input.value,transcript:''};
+  const close=()=>{
+   if(!session.started){resetAudio();return}
+   if(session.finishing)return;session.finishing=true;
+   try{session.speech?.stop()}catch{}
+   session.recording.stop();
   };
-  try{
-   const rec=recognizer=new Speech();
-   draft=input.value;transcript='';
-   rec.lang='ru-RU';rec.interimResults=true;rec.continuous=false;
-   rec.onstart=()=>{if(recognizer===rec){notice('Слушаю…');bear.dataset.listening='true'}};
-   rec.onerror=e=>{if(recognizer===rec)fail(e.error)};
-   rec.onresult=e=>{
-    if(recognizer!==rec)return;
-    let text='';
-    for(const result of Array.from(e.results))text+=result[0].transcript+' ';
-    transcript=text.trim().slice(0,450);
-    input.value=transcript;
-   };
-   rec.onend=()=>{
-    if(recognizer!==rec)return;
-    if(!transcript)return fail('no-speech');
-    const question=transcript,keep=draft;endInput();
-    ask(question).then(()=>{if(keep&&!signal.aborted&&!recognizer&&!input.value){input.value=keep;sync()}});
-   };
-   mic.title='Отменить голосовой ввод';mic.setAttribute('aria-label',mic.title);
-   mic.setAttribute('aria-pressed','true');mic.innerHTML=stopIcon;
-   sync();notice('Подключаю микрофон…');
-   listenTimeout=setTimeout(()=>{if(recognizer===rec)fail('no-speech')},28000);
-   rec.start();
-  }catch{fail('not-allowed')}
+  sync();
+  mic.setAttribute('aria-pressed','true');mic.innerHTML=stopIcon;
+  mic.title='Остановить запись';mic.setAttribute('aria-label',mic.title);
+  notice('Подключаю микрофон…');
+  session.recording=capture({signal,limit:45,
+   onTick:t=>{if(recognizer===session)notice('Идёт запись · '+mmss(t)+' / 00:45')},
+   onStart(){
+    if(recognizer!==session)return;
+    session.started=true;bear.dataset.listening='true';
+    notice('Идёт запись · 00:00 / 00:45');
+    if(!Speech||session.original)return;
+    try{
+     const speech=session.speech=new Speech();
+     speech.lang='ru-RU';speech.interimResults=true;speech.continuous=false;
+     speech.onresult=e=>{
+      if(recognizer!==session)return;
+      session.transcript=Array.from(e.results,r=>r[0].transcript).join(' ').trim().slice(0,450);
+      input.value=session.transcript;
+     };
+     speech.onend=()=>{if(recognizer===session&&session.transcript)close()};
+     speech.start();
+    }catch{/* Voice recording remains available even without a transcript. */}
+   },
+   onSave(recording){
+    if(recognizer!==session||signal.aborted)return;
+    endInput();
+    clip=recording;listen.src=clipUrl=URL.createObjectURL(clip.blob);
+    draftBox.hidden=false;
+    input.value=session.transcript||session.original;
+    notice(input.value?'Проверьте текст вопроса и нажмите «Отправить».':'Запись готова. Напишите вопрос под ней, чтобы я мог ответить.');
+    sync();input.focus();
+   },
+   onFailure:m=>{if(recognizer===session){endInput();notice(m+' Можно написать вопрос.')}}
+  });
+  session.end=close;
  }
  mic.onclick=()=>{
-  if(recognizer)return resetAudio();
+  if(recognizer)return recognizer.end();
   stopVoice();panel(false);
-  if(!Speech||!window.isSecureContext)return notice('Голосовой ввод недоступен в этом браузере. Напишите вопрос или используйте диктовку клавиатуры.');
-  if(confirmed)begin();
-  else notice('Задайте один вопрос. Браузер может передать звук службе распознавания речи. Мишутка ответит вслух, если включена озвучка.',true);
+  if(!canRecord())return notice('Запись недоступна. Напишите вопрос или используйте диктовку клавиатуры.');
+  if(confirmed)return begin();
+  start.onclick=begin;start.textContent='Говорить';
+  notice('Запись сохранится в этом браузере после отправки.'+(Speech?' Для распознавания браузер может передать звук своей службе.':' Добавьте текст к записи вручную.'),true);
  };
- start.onclick=begin;
  q('.ngDismiss').onclick=resetAudio;
- document.addEventListener('visibilitychange',()=>{if(document.hidden)resetAudio()},{signal});
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return;
+  stopVoice();listen.pause();
+  if(recognizer)recognizer.end();
+ },{signal});
 
  function actions(box,list){
   for(const a of list){
@@ -403,51 +448,70 @@ export function openGuide({dialog,close,getHero,run}){
    box.append(b);
   }
  }
- actions(starter,shortcuts);
- function render(row){
-  history.append(el('div','ngMine',row.question));
-  const box=el('div','ngReply');
-  box.append(el('div','ngText',row.text));
-  const bar=el('div','ngActions');actions(bar,row.buttons);box.append(bar);
-  const rating=el('div','ngRating');
-  const label=el('span','',row.ai?'Ответ ИИ · проверьте детали':'Мишутка');
-  rating.append(label);
-  if(canSpeak){
-   const play=row.play=el('button','ngPlay');
-   play.type='button';play.title='Прочитать ответ вслух';play.setAttribute('aria-label',play.title);
-   play.innerHTML=speaker;
-   play.onclick=()=>{if(!busy&&!recognizer){if(reading?.button===play)stopVoice();else speak(row.text,play)}};
-   rating.append(play);
-  }
-  const rates=[1,-1].map(n=>{
-   const b=el('button',n===1?'ngUp':'ngDown');
-   b.type='button';b.innerHTML=thumb;b.title=n===1?'Полезно':'Не помогло';b.setAttribute('aria-label',b.title);
-   b.setAttribute('aria-pressed',String(row.rate===n));
-   b.onclick=()=>{
-    row.rate=row.rate===n?0:n;
-    rates.forEach((v,i)=>v.setAttribute('aria-pressed',String(row.rate===[1,-1][i])));
-    label.textContent=row.rate===1?'Спасибо!':row.rate===-1?'Выберите другую тему ниже':row.ai?'Ответ ИИ · проверьте детали':'Мишутка';
-    fallback.hidden=row.rate!==-1;
-    if(row.rate===-1)fallback.scrollIntoView({block:'nearest'});
+ function track(row,mine){
+  const box=el('div',mine?'ngMine':'ngReply');
+  const body=mine?row.question:row.text;
+  const recording=mine?row.clip:null;
+  const bar=el('div','ngTrack'),play=el('button','ngPlay');
+  play.type='button';
+  play.dataset.label=recording?'Прослушать запись':mine?'Прослушать вопрос':'Прослушать ответ';
+  playerState(play,false);
+  if(!mine)row.play=play;
+  play.onclick=()=>{
+   if(busy||recognizer)return;
+   if(reading?.button===play)return stopVoice();
+   if(recording)playClip(recording.blob,play);
+   else speak(body,play);
+  };
+  const by=mine?'Вы':row.ai?'Мишутка · ИИ':'Мишутка';
+  const label=el('span','ngBy',by);
+  const when=new Date(row.time);
+  const timestamp=el('time','ngTime',when.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+  timestamp.title=when.toLocaleString('ru-RU');timestamp.dateTime=when.toISOString();
+  bar.append(play,label);
+  if(recording)bar.append(el('span','ngDuration',mmss(Math.ceil(recording.duration))));
+  bar.append(timestamp);
+  box.append(bar,el('div','ngText',body));
+  const actionsAvailable=row.buttons?.filter(a=>a.action&&Object.hasOwn(links,a.action));
+  if(!mine&&actionsAvailable?.length){
+   const more=el('button','ngMore');
+   more.type='button';more.title='Действия по ответу';more.setAttribute('aria-label',more.title);
+   more.setAttribute('aria-expanded','false');
+   more.innerHTML=soundIcon('M5 12h.5M12 12h.5M19 12h.5');
+   const details=el('div','ngActions');details.hidden=true;
+   actions(details,actionsAvailable);
+   more.onclick=()=>{
+    details.hidden=!details.hidden;
+    more.setAttribute('aria-expanded',String(!details.hidden));
+    if(!details.hidden)details.scrollIntoView({block:'nearest'});
    };
-   rating.append(b);return b;
-  });
-  const fallback=el('div','ngActions');actions(fallback,shortcuts);fallback.hidden=row.rate!==-1;
-  box.append(rating,fallback);history.append(box);
+   bar.append(more);box.append(details);
+  }
+  return box;
  }
+ function render(row){history.append(track(row,true),track(row,false))}
  function refresh(){
   header.classList.toggle('ngSmall',!!log.length);
-  starter.hidden=!!log.length;
-  history.replaceChildren(starter);log.forEach(render);scroll();
+  history.replaceChildren();log.forEach(render);scroll();sync();
  }
+ function saveDiary(){
+  diary.save().then(ok=>{
+   if(signal.aborted)return;
+   hint.textContent=ok?'В этом браузере остаются 30 последних вопросов и ответов.':
+     log.length?'Хранилище недоступно. Изменения останутся до перезагрузки.':'Не удалось удалить историю из хранилища браузера.';
+  });
+ }
+
  async function ask(raw){
   const question=raw.trim();
-  if(!question||busy||signal.aborted)return;
-  if(recognizer)endInput();
+  if(!question||busy||loading||signal.aborted)return;
+  if(recognizer)return;
   stopVoice();notice('');
-  header.classList.add('ngSmall');starter.hidden=true;
+  header.classList.add('ngSmall');
   input.value='';
   const row=answer(question,getHero(),log.at(-1));row.question=question;
+  row.time=Date.now();if(clip){row.clip=clip;releaseClip()}
+  if(shortName&&row.topic==='intro'&&row.text.startsWith('Я Мишутка!'))row.text='Привет, '+shortName+'! '+row.text;
   if(model&&question.split(/\s+/).length>2&&['unknown','wish','intro','holiday','story','settings','crew','places','photo'].includes(row.topic)){
    const task=currentTask=new AbortController();
    busy=true;sync();
@@ -468,8 +532,9 @@ export function openGuide({dialog,close,getHero,run}){
    row.buttons=options;
   }
   log.push(row);
-  if(log.length>18){log.shift();history.children[1].remove();history.children[1].remove()}
-  render(row);scroll();sync();
+  if(log.length>30){log.shift();history.firstElementChild.remove();history.firstElementChild.remove()}
+  render(row);scroll();sync();saveDiary();
+  if(!matchMedia('(pointer:coarse)').matches)input.focus({preventScroll:true});
   if(aloud)speak(row.text,row.play);
  }
  form.onsubmit=e=>{e.preventDefault();ask(input.value)};
@@ -489,7 +554,7 @@ export function openGuide({dialog,close,getHero,run}){
   device=await capabilities();
   if(signal.aborted||info.hidden)return;
   if(!device){
-   status.textContent='На этом устройстве нет доступной модели с поддержкой русского языка. Я продолжу отвечать по справке конструктора. История чата останется на этой странице.';
+   status.textContent='На этом устройстве нет доступной модели с поддержкой русского языка. Я продолжу отвечать по справке конструктора. Для разговора достаточно обычного режима.';
    return;
   }
   status.textContent='Модель браузера поможет с развёрнутыми ответами и текстами поздравлений.'+(device.lang==='en'?' Перевод выполняется на устройстве.':'')+(device.ready?'':' Браузер может загрузить языковые модели объёмом в несколько ГБ.')+' Распознавание речи может использовать онлайн-службу браузера. ИИ может ошибаться.';
@@ -511,8 +576,22 @@ export function openGuide({dialog,close,getHero,run}){
   }
  };
  cancel.onclick=disable;
- q('.ngClear').onclick=()=>{resetAudio();disable();log.length=0;input.value='';sync();refresh()};
- signal.addEventListener('abort',()=>{resetAudio();log.forEach(row=>delete row.play);disable();unmount();modal.classList.remove('northDialog')},{once:true});
- refresh();
+ clear.onclick=()=>{
+  resetAudio();panel(false);
+  notice('Удалить все вопросы, записи и ответы в этом браузере?');
+  start.hidden=false;start.textContent='Удалить';
+  start.onclick=()=>{
+   resetAudio();releaseClip();disable();log.length=0;input.value='';refresh();saveDiary();
+   input.focus();
+  };
+ };
+ signal.addEventListener('abort',()=>{resetAudio();releaseClip();log.forEach(row=>delete row.play);disable();diary.close();unmount();modal.classList.remove('northDialog')},{once:true});
+ sync();
+ diary.load().then(ok=>{
+  if(signal.aborted){diary.close();return}
+  loading=false;
+  if(!ok)hint.textContent='Хранилище недоступно. История останется до перезагрузки.';
+  refresh();
+ });
  if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
 }

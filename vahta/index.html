@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="art/north.webp">
 <link rel="preload" as="image" href="art/hug.webp">
 <link rel="stylesheet" href="style.css?v=studio7">
-<link rel="stylesheet" href="guide.css?v=studio7">
+<link rel="stylesheet" href="guide.css?v=studio12">
 <link rel="stylesheet" href="stand-v4.css?v=studio7">
 <link rel="stylesheet" href="holiday.css?v=studio7">
 <link rel="stylesheet" href="samples.css?v=studio7">
@@ -31,9 +31,14 @@
 <link rel="stylesheet" href="jobs.css?v=studio9">
 <link rel="stylesheet" href="hub.css?v=studio11">
 <link rel="stylesheet" href="lane.css?v=studio10">
-<link rel="stylesheet" href="agenda.css?v=studio11">
-<link rel="stylesheet" href="month.css?v=studio11">
+<link rel="stylesheet" href="agenda.css?v=studio12">
+<link rel="stylesheet" href="month.css?v=studio12">
 <link rel="stylesheet" href="notebook.css?v=studio11">
+<link rel="stylesheet" href="contact.css?v=studio12">
+<link rel="stylesheet" href="workshop.css?v=studio12">
+<link rel="stylesheet" href="portal.css?v=studio12">
+<link rel="stylesheet" href="figures12.css?v=studio12">
+<link rel="stylesheet" href="layout.css?v=studio12">
 </head>
 <body>
 <header id="mast">
@@ -46,13 +51,16 @@
    </svg>
  </button>
  <h1 id="wordmark">ВАХТОВИК</h1>
- <a id="versions" title="Сравнить версии" href="versions.html" target="_blank" rel="noopener" aria-label="Сравнить версии"><i data-i="compare"></i><span>Сравнить версии</span></a>
+ <a id="versions" title="Сравнить версии" href="versions.html#0-4-home-desktop" target="_blank" rel="noopener" aria-label="Сравнить версии"><i data-i="compare"></i><span>Сравнить версии</span></a>
  <button id="settings" aria-label="Настройки и файлы" aria-haspopup="dialog" title="Настройки и файлы"><i data-i="gear"></i></button>
  <button type="button" id="register" aria-haspopup="dialog"><span>Вход</span><i data-i="login"></i></button>
 </header>
 <div id="shade" hidden></div>
 <nav id="toolsList" aria-label="Приложения" hidden>
- <div id="navScroll">
+ <div id="navScroll"></div>
+ <a href="./?v=studio12" class="portalHome" data-home><i data-i="grid"></i>Виртуальная реальность</a>
+</nav>
+<div id="destinations" hidden>
   <button id="mapNav"><i data-i="map"></i>Страна</button>
   <button id="villageNav"><i data-i="tent"></i>Посёлок</button>
   <button id="jobsNav"><i data-i="case"></i>Работа</button>
@@ -72,9 +80,14 @@
   <button id="figureNav"><i data-i="cube"></i>Фигурки</button>
   <button id="merchNav"><i data-i="shirt"></i>Мерч</button>
   <button id="standNav"><i data-i="disks"></i>Подставка</button>
- </div>
-</nav>
+</div>
+<main id="portal" hidden>
+ <div id="slides"></div>
+ <div id="sections"></div>
+ <div id="thematic"></div>
+</main>
 <main id="workshop">
+<div id="figPanes" hidden></div>
 <section id="stage" aria-label="Предпросмотр персонажа">
  <aside id="quickRail" aria-label="Календарь и быстрые действия"></aside>
  <div id="stageContent">
@@ -95,19 +108,18 @@
 <section id="controls" aria-label="Каталог">
   <div id="picks">
    <div id="catalogBar">
-    <div class="history" role="group" aria-label="История сборки">
-     <button id="undo" aria-label="Отменить" title="Отменить (Ctrl+Z)" disabled><i data-i="undo"></i></button>
-     <button id="redo" aria-label="Вернуть" title="Вернуть (Ctrl+Shift+Z)" disabled><i data-i="redo"></i></button>
-    </div>
+    <div id="quickCode" role="group" aria-label="Код сборки"></div>
     <h2>Виртуальная реальность</h2>
     <div class="buildActions">
      <span id="draftStatus" role="status"></span>
-     <input id="selectionCode" type="text" aria-label="Код сборки" title="Код сборки. Введите код или скопируйте текущий" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
-     <button id="createHero" aria-label="Собрать · ENTER" title="Собрать героя (Enter)" aria-pressed="false"><span>Собрать</span><kbd>Enter</kbd><i data-i="enter"></i></button>
+     <input id="selectionCode" hidden type="text" aria-label="Код сборки" title="Код сборки. Введите код или скопируйте текущий" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
+     <button id="createHero" aria-label="Пуск" title="Применить выбор (Enter)" aria-pressed="false"><span>Пуск</span><i data-i="login"></i></button>
     </div>
    </div>
   </div>
+  <div id="chosenRow" role="group" aria-label="Ваш выбор"></div>
   <div id="lanes"></div>
+  <input type="file" hidden id="plotFile" accept="image/jpeg,image/png,image/webp">
   <input type="file" hidden id="backFile" accept="image/jpeg,image/png,image/webp">
   <input type="file" hidden id="imagefile" accept="image/jpeg,image/png,image/webp">
   <p id="ownInfo" class="hint" hidden>Собственная модель используется в иллюстрации. Для 3D и печати сохранена последняя объёмная модель.</p>
@@ -116,6 +128,10 @@
 <dialog id="preferences" aria-labelledby="settingsTitle">
   <div class="dialogHead"><h2 id="settingsTitle">Настройки и файлы</h2><button class="iconOnly" id="closeSettings" aria-label="Закрыть настройки"><i data-i="close"></i></button></div>
   <div class="optionsBody">
+    <div class="history" role="group" aria-label="История сборки">
+     <button id="undo" aria-label="Отменить" title="Отменить (Ctrl+Z)" disabled><i data-i="undo"></i></button>
+     <button id="redo" aria-label="Вернуть" title="Вернуть (Ctrl+Shift+Z)" disabled><i data-i="redo"></i></button>
+    </div>
   <div class="shortcuts hubActions">
    <button class="btn" id="save" title="Сохранить героя в этом браузере"><i data-i="save"></i>Сохранить</button>
    <button class="btn" id="export"><i data-i="download"></i>Экспорт</button>
@@ -149,7 +165,7 @@
   </div>
   <details id="helloPrefs">
     <summary>Приветствие Мишутки</summary>
-    <p>«Здравствуйте! Задай мне вопрос — я знаю ответ!»</p>
+    <p>«Привет! Я — Мишутка. Задай мне вопрос — я знаю ответ!»</p>
     <div><button type="button" class="btn" id="loadHello"><i data-i="upload"></i>Своя запись</button>
      <button type="button" class="btn" id="testHello" hidden>Послушать</button>
      <button type="button" class="btn" id="clearHello" hidden>Убрать</button>
@@ -193,10 +209,10 @@
 
   </div>
 </dialog>
-<dialog id="modal" aria-labelledby="title"><div class="dialogHead"><h2 id="title"></h2><button id="close" class="iconOnly" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="inner"></div></dialog>
+<dialog id="modal" aria-labelledby="title"><div class="dialogHead"><h2 id="title"></h2><button id="returnToList" hidden><i data-i="forward"></i>Вернуться</button><button id="close" class="iconOnly" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="inner"></div></dialog>
 <input type="file" hidden id="project" accept=".vahta,.json,application/json">
 <div id="toast" hidden role="status"></div>
 <noscript>Включите JavaScript, чтобы открыть конструктор.</noscript>
-<script type="module" src="app.mjs?v=studio11"></script>
+<script type="module" src="app.mjs?v=studio12"></script>
 </body>
 </html>

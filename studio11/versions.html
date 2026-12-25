@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<title>Сравнение версий · Вахтовик</title>
+<link rel="icon" href="./polar.svg" type="image/svg+xml">
+<style>
+:root {
+  font: 400 15px/1.4 "Segoe UI", Arial, sans-serif;
+  color: #182d43;
+  background: #f4f7fa;
+  --accent: #006bb5;
+  --rule: #d4dfe9;
+  --gutter: clamp(12px, 2vw, 32px);
+  --gaps: clamp(14px, 1.6vw, 28px);
+}
+* { box-sizing: border-box }
+body, h1, p { margin: 0 }
+body { padding-bottom: max(12px, env(safe-area-inset-bottom)) }
+button, select, a {
+  color: inherit;
+  font: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button, a { display: inline-flex; align-items: center; justify-content: center; gap: 7px }
+a { color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+svg { width: 19px; height: 19px; stroke: currentColor; stroke-linecap: round;
+  stroke-linejoin: round; stroke-width: 1.65; fill: none; flex-shrink: 0 }
+header { background: white; border-bottom: 1px solid var(--rule) }
+nav, main {
+  width: min(100% - var(--gutter) * 2, 1840px);
+  margin-inline: auto;
+}
+nav { display: flex; align-items: center; gap: 22px; min-height: 72px; padding-block: 10px }
+h1 { font-size: clamp(19px, 1.5vw, 24px); line-height: 1.2; font-weight: 400; margin-right: auto }
+.back { padding-right: 20px; min-height: 32px; border-right: 1px solid var(--rule) }
+.options { display: flex; align-items: center; gap: 2px; font-size: 14px }
+.options button { min-height: 36px; border: 1px solid transparent; padding-inline: 12px; border-radius: 5px; white-space: nowrap }
+.options button[aria-pressed="true"] { border-color: #83a4bf; font-weight: 600; color: #173957 }
+.devices { border-left: 1px solid var(--rule); padding-left: 22px }
+main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: start;
+  gap: var(--gaps);
+  padding-block: var(--gutter);
+  --screen-width: 1280;
+  --screen-height: 960;
+}
+main.phone {
+  --screen-width: 390;
+  --screen-height: 780;
+  max-width: calc(clamp(286px, 50svh - 114px, 392px) * 2 + var(--gaps));
+}
+section { min-width: 0; container-type: inline-size }
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding-inline: 10px 15px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 9px 9px 0 0;
+}
+.tabs { display: flex; gap: 2px; align-items: stretch; align-self: stretch }
+.tabs button {
+  padding-inline: clamp(6px, 1.5cqw, 16px);
+  color: #52657a;
+  position: relative;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.tabs button[aria-pressed="true"] { color: var(--accent); font-weight: 600 }
+.tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 5px;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: currentColor;
+}
+select { display: none; max-width: 64%; height: 42px; color: #153959; font-size: 16px; padding-right: 3px }
+.open { min-height: 40px; font-size: 14px }
+.open svg { width: 16px; height: 16px }
+.frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: white;
+}
+.screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--screen-width) / var(--screen-height);
+  overflow: hidden;
+}
+iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: calc(var(--screen-width) * 1px);
+  height: calc(var(--screen-height) * 1px);
+  transform-origin: 0 0;
+  transform: scale(var(--scale, 1));
+  pointer-events: none;
+  border: 0;
+}
+.state {
+  display: grid; place-items: center;
+  position: absolute; inset: 0;
+  background: #fff;
+  text-align: center; padding: 20px; color: #52657a;
+}
+[hidden] { display: none !important }
+.caption { color: #50657c; font-size: 14px; margin: 10px 4px 0 }
+noscript { display: block; padding: 16px }
+footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
+#copy { color: var(--accent); min-height: 40px; padding-inline: 10px; border-radius: 6px }
+#copy:hover { background: #e4f0fa }
+#shareURL { display: block; margin: 4px auto; width: min(100%, 590px); padding: 8px; border: 1px solid var(--rule); font: inherit; color: inherit; border-radius: 6px }
+#shareURL[hidden],footer[hidden] { display:none }
+@media (hover: hover) {
+  button:hover { background: #edf4fa }
+  a:hover { text-decoration: underline; text-underline-offset: 3px }
+}
+@media (max-width: 1090px) {
+  nav { gap: 12px }
+  .devices { padding-left: 12px }
+  .options button { padding-inline: 8px }
+  .back { padding-right: 12px }
+}
+@media (max-width: 975px) {
+  .devices button { min-width: 36px }
+  .devices span { display: none }
+}
+@media (max-width: 850px) {
+  nav { flex-wrap: wrap; padding-block: 7px; row-gap: 8px; column-gap: 0 }
+  .back { margin-right: 14px }
+  .options:first-of-type { order: 1; width: 100%; justify-content: center }
+  .options:first-of-type button { flex: 1; max-width: 150px }
+  .devices { padding-left: 0; border-left: 0; margin-right: 0 }
+  main:not(.phone) { grid-template-columns: 100% }
+}
+@media (max-width: 640px) {
+  main.phone { grid-template-columns: 100%; max-width: 392px }
+  .options button { padding-inline: 3px }
+}
+@media (max-width: 485px) {
+  header { position: sticky; top: 0; z-index: 1 }
+  .back { padding-right: 8px; margin-right: 8px; min-width: 32px }
+  .back span { display: none }
+}
+@media (max-width: 359px) {
+  h1 { font-size: 17px }
+  .options { font-size: 13px }
+  .options button { padding-inline: 2px }
+  .devices button { min-width: 31px }
+}
+@container (max-width: 514px) {
+  .head { min-height: 45px; padding-inline: 10px }
+  .tabs { display: none }
+  select { display: block }
+  .caption { font-size: 13px; margin-top: 7px }
+}
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Сравнение">
+    <a class="back" href="./?v=studio11" aria-label="Вернуться в Вахтовик">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      <span>Вахтовик</span>
+    </a>
+    <h1>Сравнение версий</h1>
+    <div class="options" role="group" aria-label="Что сравнить">
+      <button data-view="home" aria-pressed="true">Главная</button>
+      <button data-view="calendar" aria-pressed="false">Календарь</button>
+      <button data-view="menu" aria-pressed="false">Меню</button>
+      <button data-view="catalog" aria-pressed="false">Столбцы</button>
+    </div>
+    <div class="options devices" role="group" aria-label="Размер экрана">
+      <button data-size="desktop" aria-label="Компьютер" title="Компьютер" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/></svg>
+        <span>Компьютер</span>
+      </button>
+      <button data-size="phone" aria-label="Телефон" title="Телефон" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        <span>Телефон</span>
+      </button>
+    </div>
+  </nav>
+</header>
+<noscript>
+  Включите JavaScript для сравнения или откройте одну из версий.
+  <a href="./?v=studio11">Новая версия</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
+</noscript>
+<main></main>
+<footer hidden>
+  <button type="button" id="copy">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2m2 5a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+    <span aria-live="polite">Скопировать ссылку на сравнение</span>
+  </button>
+  <input id="shareURL" readonly hidden aria-label="Ссылка на это сравнение">
+</footer>
+<template id="preview">
+  <section>
+    <div class="head">
+      <div class="tabs" role="group"></div>
+      <select></select>
+      <a class="open" target="_blank" rel="noopener noreferrer">Открыть
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M13 3h8v8m0-8L10 14"/></svg>
+      </a>
+    </div>
+    <div class="frame">
+      <div class="screen" inert aria-hidden="true"></div>
+      <p class="state" role="status">Загрузка…</p>
+    </div>
+    <p class="caption" aria-live="polite"></p>
+  </section>
+</template>
+<script type="module">
+// Stored link IDs are permanent. Display order puts the newest releases first.
+const order = [0, 3, 1, 2];
+const editions = [
+  {
+    name: 'Новая', url: './?v=studio11',
+    home: 'Узкая панель слева и приветствие Мишутки при наведении курсора.',
+    calendar: 'Два месяца в отдельной панели. Второй месяц можно свернуть.',
+    menu: 'Шестнадцать приложений в четырёх цветовых группах.',
+    catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
+  },
+  {
+    name: '23 декабря', url: '../studio9/',
+    home: 'Кнопки масштаба и подставки на изображении.',
+    calendar: 'Верхняя панель с датой и кнопкой «Мои задачи».',
+    menu: 'Поиск по приложениям и быстрый доступ к файлам.',
+    catalog: 'Пять разделов с вертикальной и горизонтальной раскладкой.'
+  },
+  {
+    name: 'Классическая', url: '../merch/',
+    home: 'Четыре раздела и отдельная строка «Ваш выбор».',
+    calendar: 'В классической версии календаря ещё нет. Показан главный экран.',
+    menu: 'Приложения в боковом меню.',
+    catalog: 'Четыре столбца с карточками и подписями справа от фото.'
+  },
+  {
+    name: '24 декабря, утро', url: '../studio10/',
+    home: 'Быстрые действия слева, код сборки и кнопка под изображением.',
+    calendar: 'Один месяц поверх картинки. Щелчок за пределами панели закрывает календарь.',
+    menu: 'Шестнадцать приложений в четырёх цветовых группах.',
+    catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
+  }
+];
+const main = document.querySelector('main');
+const template = document.querySelector('#preview');
+const parts = [...document.querySelectorAll('[data-view]')];
+const sizes = [...document.querySelectorAll('[data-size]')];
+let view = 'home';
+let size = 'desktop';
+const pair = [];
+
+// Menu and layout changes stay inside each preview. Opening a version uses
+// the link outside the inert iframe, so editing always starts on its own page.
+const catalogStyle = `
+  #workshop > #stage {
+    position: absolute !important;
+    visibility: hidden !important;
+  }
+  #workshop > #controls { height: calc(100svh - var(--bar)) !important }
+  #lanes .laneList { max-height: none !important }
+`;
+
+function align(panel) {
+  const doc = panel.frame?.contentDocument;
+  const launcher = doc?.querySelector('#layout');
+  const menu = doc?.querySelector('#toolsList');
+  if (!panel.ready || !launcher || !menu) return;
+
+  const win = panel.frame.contentWindow;
+  // Show the menu without invoking click handlers that would focus the
+  // search field in the old version, or save the classic sidebar setting.
+  const pinned = panel.version === 2 && size === 'desktop';
+  const expanded = pinned || view === 'menu';
+  if (panel.version === 2) doc.body.classList.toggle('withMenu', expanded);
+  menu.hidden = !expanded;
+  doc.querySelector('#shade').hidden = !expanded || pinned;
+  launcher.setAttribute('aria-expanded', String(expanded));
+  const toggle = doc.querySelector('#stripToggle');
+  if (toggle && (toggle.getAttribute('aria-expanded') === 'true') !== (view === 'calendar')) {
+    toggle.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  }
+  // Keep the canvas at full size even when the catalogue fills the frame,
+  // so returning to the main preview doesn't re-create the figure.
+  panel.catalogStyle.disabled = view !== 'catalog';
+  win.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function scale(panel) {
+  const width = panel.frame?.offsetWidth;
+  if (width) panel.screen.style.setProperty('--scale', panel.screen.getBoundingClientRect().width / width);
+}
+
+function mount(panel, version) {
+  const edition = editions[version];
+  panel.version = version;
+  panel.ready = false;
+  panel.state.textContent = 'Загрузка…';
+  panel.state.hidden = false;
+  panel.select.value = version;
+  panel.tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === version)));
+  const frame = document.createElement('iframe');
+  panel.frame = frame;
+  // Where supported, drafts and planner entries stay outside these read-only
+  // previews, including releases that have no preview mode of their own.
+  frame.credentialless = true;
+  frame.title = edition.name;
+  frame.tabIndex = -1;
+  frame.inert = true;
+  frame.addEventListener('load', () => {
+    if (panel.frame !== frame) return;
+    if (!frame.contentDocument?.querySelector('#lanes > *')) {
+      panel.state.textContent = 'Предпросмотр недоступен. Откройте версию в новой вкладке.';
+      return;
+    }
+    const doc = frame.contentDocument;
+    doc.body.inert = true;
+    panel.catalogStyle = doc.createElement('style');
+    panel.catalogStyle.textContent = catalogStyle;
+    doc.head.append(panel.catalogStyle);
+    panel.ready = true;
+    scale(panel);
+    align(panel);
+    panel.state.hidden = true;
+  });
+  frame.src = version === 0 ? edition.url + '&preview=1' : edition.url;
+  panel.screen.replaceChildren(frame);
+  scale(panel);
+}
+
+const copyButton = document.querySelector('#copy');
+const copyStatus = copyButton.querySelector('span');
+const copyHint = copyStatus.textContent;
+const linkInput = document.querySelector('#shareURL');
+let clearStatus;
+function resetLink() {
+  clearTimeout(clearStatus);
+  copyStatus.textContent = copyHint;
+  linkInput.hidden = true;
+}
+copyButton.onclick = async () => {
+  resetLink();
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (url !== location.href) return;
+    copyStatus.textContent = 'Ссылка скопирована';
+    clearStatus = setTimeout(resetLink, 2300);
+  } catch {
+    if (url !== location.href) return;
+    copyStatus.textContent = 'Скопируйте адрес из поля ниже';
+    linkInput.hidden = false;
+    linkInput.value = url;
+    linkInput.select();
+  }
+};
+
+function update() {
+  resetLink();
+  main.classList.toggle('phone', size === 'phone');
+  sizes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === size)));
+  parts.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  for (const panel of pair) {
+    const edition = editions[panel.version];
+    const calendar = view === 'calendar' && panel.version === 0;
+    panel.caption.textContent = edition[view];
+    panel.open.href = edition.url + (calendar ? '&calendar=1' : '');
+    panel.open.setAttribute('aria-label', calendar ? 'Открыть новую версию с календарём в новой вкладке' :
+      'Открыть «' + edition.name + '» в новой вкладке');
+    scale(panel);
+    requestAnimationFrame(() => align(panel));
+  }
+
+  // A copied URL reproduces both selections and the chosen viewport.
+  const hash = [pair[0].version, pair[1].version, view, size].join('-');
+  if (location.hash !== '#' + hash) history.replaceState(null, '', '#' + hash);
+}
+
+function choose(panel, version) {
+  const next = pair.indexOf(panel);
+  if (panel.version === version) return;
+  if (pair[1 - next].version === version) {
+    // Reorder existing previews, keeping both applications loaded.
+    panel.select.value = panel.version;
+    pair.reverse();
+    pair.forEach((item, i) => {
+      item.element.style.order = i;
+      label(item, i);
+    });
+    const active = pair[next];
+    const target = active.select.offsetWidth ? active.select : active.tabs[version];
+    target.focus({ preventScroll: true });
+  } else {
+    mount(panel, version);
+  }
+  update();
+}
+
+function label(panel, index) {
+  const title = index === 0 ? 'Первый вариант' : 'Второй вариант';
+  panel.element.setAttribute('aria-label', title);
+  panel.select.setAttribute('aria-label', title);
+  panel.element.querySelector('.tabs').setAttribute('aria-label', title);
+}
+
+function create(index, version) {
+  const element = template.content.firstElementChild.cloneNode(true);
+  const panel = {
+    element,
+    screen: element.querySelector('.screen'),
+    state: element.querySelector('.state'),
+    caption: element.querySelector('.caption'),
+    open: element.querySelector('.open'),
+    select: element.querySelector('select'),
+    tabs: []
+  };
+  label(panel, index);
+  order.forEach(number => {
+    const { name } = editions[number];
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.onclick = () => choose(panel, number);
+    element.querySelector('.tabs').append(button);
+    panel.tabs[number] = button;
+    panel.select.add(new Option(name, number));
+  });
+  panel.select.onchange = () => choose(panel, Number(panel.select.value));
+  new ResizeObserver(() => scale(panel)).observe(panel.screen);
+  main.append(element);
+  pair.push(panel);
+  mount(panel, version);
+}
+
+function readLink() {
+  const hash = location.hash.match(/^#([0-3])-([0-3])-(home|calendar|menu|catalog)-(desktop|phone)$/);
+  const saved = hash && hash[1] !== hash[2];
+  view = saved ? hash[3] : 'home';
+  size = saved ? hash[4] : 'desktop';
+  main.classList.toggle('phone', size === 'phone');
+  const versions = saved ? [Number(hash[1]), Number(hash[2])] : order.slice(0, 2);
+  versions.forEach((version, index) => {
+    if (!pair[index]) create(index, version);
+    else if (pair[index].version !== version) mount(pair[index], version);
+  });
+  update();
+}
+
+function start() {
+  copyButton.parentElement.hidden = false;
+  parts.forEach(b => b.onclick = () => { view = b.dataset.view; update() });
+  sizes.forEach(b => b.onclick = () => { size = b.dataset.size; update() });
+  window.addEventListener('hashchange', readLink);
+  readLink();
+}
+
+if (!window.frameElement?.closest('.screen[inert]')) start();
+</script>
+</body>
+</html>

@@ -140,7 +140,7 @@ export function mountMascot(button){
     tag.className='bearCaption';
     button.setAttribute('aria-label','Мишутка · Задать вопрос');
     tag.setAttribute('aria-hidden','true');
-    tag.innerHTML='<span class="intro"><strong>Мишутка</strong>Задай мне вопрос</span><span class="hello"><strong>Здравствуйте!</strong><b>Задай</b> мне вопрос — я знаю ответ!</span>';
+    tag.innerHTML='<span class="intro"><strong>Мишутка</strong>Задай мне вопрос</span><span class="hello">Привет! Я — Мишутка. <br>Задай мне вопрос <br>— я знаю ответ!</span>';
     button.prepend(tag);
   }
   const parts={};
@@ -229,7 +229,10 @@ function greeting(button,options){
  const player=new Audio();
  const preview=window!==window.top&&new URLSearchParams(location.search).has('preview');
  let dismiss,last=-Infinity,custom='',timer;
- const builtIn='';
+ const tts=window.speechSynthesis;
+ const speakable=!!(tts?.speak&&window.SpeechSynthesisUtterance);
+ const line='Привет! Я — Мишутка. Задай мне вопрос — я знаю ответ!';
+ let speech=null;
  const allowed=/^data:audio\/(?:mpeg|mp4|wav|webm|ogg);base64,[A-Za-z0-9+/=]+$/;
  if(!preview)try{
    const saved=localStorage.getItem(storeKey);
@@ -239,22 +242,36 @@ function greeting(button,options){
  const notice=text=>{status.textContent=text};
  const reset=()=>{
    player.pause();clearTimeout(timer);
+   if(speech){speech=null;try{tts.cancel()}catch{}}
    button.removeAttribute('data-speaking');
    test.textContent='Послушать';
  };
  function sync(){
    reset();
-   const src=custom||builtIn;
+   const src=custom;
    if(src)player.src=src;else player.removeAttribute('src');
-   $('helloLabel').hidden=test.hidden=!src;
+   $('helloLabel').hidden=test.hidden=!src&&!speakable;
    $('clearHello').hidden=!custom;
-   notice(custom?'Ваша запись хранится только в этом браузере.':src?'Браузер может разрешить звук только после первого нажатия на странице.':'Можно добавить короткую запись до 1 МБ. Она останется только в этом браузере.');
+   notice(custom?'Ваша запись хранится только в этом браузере.':speakable?'Приветствие читает голос устройства. Иногда для звука нужно сначала нажать на страницу.':'Можно добавить короткую запись до 1 МБ. Она останется только в этом браузере.');
  }
  function play(manual){
-   if(!(custom||builtIn)||preview||document.hidden)return;
+   if(!(custom||speakable)||preview||document.hidden)return;
    if(!manual&&(!enable.checked||performance.now()-last<6500||document.querySelector('dialog[open]')))return;
-   if(!player.paused){if(manual)reset();return}
+   if(speech||!player.paused){if(manual)reset();return}
    last=performance.now();
+   if(!custom){
+     if(tts.speaking||tts.pending)return;
+     const phrase=speech=new SpeechSynthesisUtterance(line);
+     phrase.lang='ru-RU';phrase.rate=1;phrase.pitch=1.14;
+     const ru=tts.getVoices?.().filter(v=>v.lang.toLowerCase().startsWith('ru'));
+     if(ru?.length)phrase.voice=ru.find(v=>v.localService)||ru[0];
+     phrase.onstart=()=>{if(speech===phrase){button.dataset.speaking='true';test.textContent='Остановить'}};
+     phrase.onend=()=>{if(speech===phrase){speech=null;reset()}};
+     phrase.onerror=()=>{if(speech===phrase){speech=null;reset();notice('Не удалось включить голос устройства. Нажмите «Послушать» или загрузите запись.')}};
+     timer=setTimeout(reset,9000);
+     try{tts.speak(phrase)}catch{phrase.onerror()}
+     return;
+   }
    player.currentTime=0;
    player.play().then(()=>{
      if(player.paused)return;
@@ -279,7 +296,7 @@ function greeting(button,options){
  button.addEventListener('focus',hello,options);
  button.addEventListener('pointerleave',rest,options);
  button.addEventListener('blur',rest,options);
- button.addEventListener('click',()=>{button.classList.remove('greeting');if(player.paused)play(false)},options);
+ button.addEventListener('click',()=>{button.classList.remove('greeting');reset()},options);
  player.onended=reset;
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()},options);
  window.addEventListener('pagehide',reset,options);

@@ -69,7 +69,6 @@
  font-size:10px;letter-spacing:-.18px;
 }
 #quickRail .qaTools .ico{width:21px;height:21px}
-#quickRail #stripToggle{width:var(--control);height:var(--control)}
 #quickRail button:enabled:hover,#quickRail .qaTools button[aria-pressed=true],
 #quickRail #stripToggle[aria-expanded=true]{background:var(--qa-tint);color:var(--qa-blue)}
 #quickRail button:focus-visible{outline:2px solid var(--qa-blue);outline-offset:-2px}
@@ -94,7 +93,6 @@
 #qaMonthTwo{padding-left:4px}
 #quickCalendar .qaMonth button{width:24px;height:25px}
 #quickCalendar .qaMonth .ico{width:16px;height:16px}
-#quickCalendar #calendarNav{color:var(--qa-blue);margin-right:2px}
 #quickCalendar #qaPrev svg{transform:rotate(180deg)}
 #qaSecond{margin-top:3px}
 .qaWeek,.qaGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;text-align:center}
@@ -179,7 +177,6 @@
  #quickCalendar .qaWeek{height:16px;font-size:11px}
  #quickCalendar .qaGrid button{font-size:12px}
  #quickCalendar #qaFold{height:22px}
- #quickCalendar #calendarNav{display:none}
  #quickCalendar .qaFooter{display:flex;align-items:center;justify-content:space-between;gap:3px}
  #quickCalendar .qaFooter label{height:32px;font-size:13px;gap:5px;padding:0}
  #quickCalendar .qaLinks{display:flex;gap:9px}
@@ -231,3 +228,59 @@
 #qaShare .btn .ico,#qaPhone .btn .ico {width:17px;height:17px}
 #qaResult:empty {margin:0}
 #qaShare #qaResult {color:#065b9d}
+/* Calendar and quick actions share the same visual rhythm. */
+#quickRail #stripToggle{height:clamp(36px,14cqh,58px);width:100%}
+#quickRail .qaTools{gap:clamp(2px,calc((100cqh - 305px)/5),12px)}
+#quickRail .qaTools button{flex-shrink:1;min-height:32px}
+#quickCalendar #qaPin{color:#4f6d84}
+#quickCalendar #qaPin[aria-pressed=true]{color:#006bb5;background:#e0effb}
+#quickCalendar #qaPin:not([aria-pressed=true]) .ico{transform:rotate(35deg)}
+#quickCalendar .qaMainLinks{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#quickCalendar #calendarNav{display:inline-flex;font-size:12px;height:22px;min-width:54px;margin:0;border:1px solid #b9cedd;border-radius:4px;color:#03629f;background:white}
+#quickCalendar #calendarNav:hover{background:#e6f2ff}
+#quickCalendar .qaFooter label{font-size:13px;gap:5px;padding:0}
+#quickCalendar .qaFooter .qaLinks button{font-size:clamp(11px,.89vw,13px)}
+#quickCalendar #qaMonthName,#quickCalendar #qaMonthTwo{white-space:nowrap}
+#quickCalendar{container-type:inline-size}
+@container (max-width:193px){
+ #quickCalendar .qaMonth{font-size:12px}
+ #quickCalendar .qaMonth button{width:21px}
+ #quickCalendar .qaFooter label{font-size:12px}
+ #quickCalendar .qaLinks #homeInfo span{display:none}
+ #quickCalendar .qaLinks #homeInfo .ico{display:block;width:18px;height:18px}
+ #quickCalendar .qaLinks #homeInfo{justify-content:center;width:30px}
+}
+@media(max-width:700px){
+ #quickCalendar .qaFooter{display:grid;grid-template-columns:auto 1fr}
+ #quickCalendar .qaLinks{justify-content:flex-end;gap:6px}
+ #quickCalendar .qaMainLinks{gap:8px}
+ #quickCalendar .qaLinks #tasksNav{font-size:0}
+ #quickCalendar .qaLinks #tasksNav .ico{display:block;width:16px;height:16px}
+ #quickCalendar .qaLinks #tasksNav{min-width:21px}
+ #quickCalendar .qaLinks #homeInfo span{display:none}
+ #quickCalendar .qaLinks #homeInfo .ico{display:block;width:18px;height:18px}
+ #quickCalendar .qaLinks #homeInfo{width:24px;justify-content:center}
+ #quickCalendar .qaFooter label{font-size:12px}
+ #quickCalendar .qaFooter .qaLinks button{letter-spacing:-.2px}
+ #quickCalendar #calendarNav{min-width:50px;font-size:11px}
+ #workshop>#stage.hasMonth{height:calc(clamp(490px,68svh,635px) + var(--top-days))}
+ #workshop>#stage.hasMonth.focus{height:100dvh;overflow:auto}
+ #stage.hasMonth #stageContent{min-height:480px}
+}
+@media(min-width:430px) and (max-width:700px){
+ #quickCalendar .qaLinks #homeInfo span{display:inline}
+ #quickCalendar .qaLinks #homeInfo .ico{display:none}
+ #quickCalendar .qaLinks #homeInfo{width:auto}
+}
+@media(min-width:524px) and (max-width:700px){
+ #quickCalendar .qaLinks #tasksNav{font-size:12px}
+}
+@media(max-width:700px){
+ #quickRail #stripToggle{height:43px}
+}
+@media(min-width:901px){
+ #quickRail .qaTools button span{font-size:clamp(9px,calc(.174 * var(--rail-size)),10px)}
+}
+@media(max-width:700px){
+ #quickCalendar.paired #qaPin{position:absolute;right:6px;top:4px;z-index:1}
+}

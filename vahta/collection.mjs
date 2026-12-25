@@ -1,9 +1,9 @@
-import {places,heads,poses} from './data.mjs?v=studio10';
+import {places,heads,poses} from './data.mjs?v=studio12';
 import {companies,byPose,stories} from './catalog.mjs?v=studio7';
-import {patch} from './art.mjs?v=studio10';
+import {patch} from './art.mjs?v=studio12';
 import {icon} from './icons.mjs?v=studio10';
 import {plots} from './plots.mjs?v=studio9';
-import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio10';
+import {orgChoices,orgKey,orgColor} from './orgs.mjs?v=studio12';
 
 export const sectionNames={company:'Организация',background:'Фон',face:'Лицо',pose:'Модель',plot:'Сюжет',card:'Открытка со звуком',hello:'Ролик',newyear:'Фильм',song:'Песня на свои стихи'};
 const letters={company:'A',background:'B',face:'C',pose:'D',plot:'E',card:'E',audio:'E',hello:'F',newyear:'G',song:'H'};
@@ -20,7 +20,7 @@ const initials={
  rosneft:'РН',surgut:'СНГ',lukoil:'ЛК',gsp:'ГСП',gazprom:'ГП',novatek:'НТ',
  gazneft:'ГПН',transgas:'ТГ',transneft:'ТН',branch0:'ГСПС',branch1:'ГДЯ',
  branch2:'ГДА',branch3:'ГДИ',branch4:'ЛЗС',branch5:'ЛП',branch6:'РНВ',
- branch7:'РНС',branch8:'ЯСПГ','':'БО'
+ branch7:'РНС',branch8:'ЯСПГ',branch9:'ГПР',branch10:'ГБ',branch11:'ГГН',branch12:'ГТЮ',branch13:'ГНА',branch14:'ГТТ',branch15:'ГДН','':'БО'
 };
 export function orgCode(id,name=''){
  if(Object.hasOwn(initials,id))return initials[id];
@@ -43,6 +43,7 @@ export function entriesFor(h){
  const pose=poseList.map(({id,i,label})=>({id,i,name:movements[i]||(id==='hello'?'Машет рукой':label),selected:!h.cutout&&h.pose===id}));
  const plot=plots.map(({id,name},i)=>({id,name,i,selected:(h.plot||'none')===id}));
  const extra=(name,url)=>({id:'own',i:'own',url,name,selected:true});
+ if(h.plotImage)plot.push(extra('Свой сюжет',h.plotImage));
  if(h.background)bg.push(extra('Свой фон',h.background));
  if(h.photo)face.push({...extra('Своё фото',patch(h.photo).toDataURL()),selected:!h.cutout});
  else if(h.face>=5)face.push(extra('Лицо из проекта','art/person'+h.face+'.webp'));

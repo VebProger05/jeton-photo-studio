@@ -1,9 +1,10 @@
 import {companies,uniform} from './catalog.mjs?v=studio7';
-import {coats,hats} from './data.mjs?v=studio10';
+import {coats,hats} from './data.mjs?v=studio12';
 
 import {missingGlyph} from './stand.mjs?v=studio10';
 
 const key='vahta-organizations-1';
+const vacancySource='https://vacancies.club/?s='+encodeURIComponent('Газпром');
 const branches=[
  ['gsp','ГСП-Сервис','Сервис на строящихся объектах газотранспортной инфраструктуры','',null,null,'https://gsprom.ru/company/structure/ooo-gsp-servis/'],
  ['gazprom','Газпром добыча Ямбург','Добыча газа и газового конденсата','Ямбургское НГКМ',76,68,'https://www.gazpromfakel.ru/fakel/companies/gd-jamburg/'],
@@ -13,7 +14,14 @@ const branches=[
  ['lukoil','ЛУКОЙЛ-ПЕРМЬ','Разведка и добыча нефти и газа','Пермский край',56,58,'https://perm.lukoil.ru/ru/About/GeneralInformation'],
  ['rosneft','РН-Ванкор','Разработка месторождений на севере Красноярского края','Ванкорское месторождение',83,68,'https://nhpa.ru/customers/ooo-rn-vankor/'],
  ['rosneft','РН-Сахалинморнефтегаз','Добыча нефти на Сахалине','Север Сахалина',143,53,'https://www.rosneft.ru/press/news/item/191921/'],
- ['novatek','Ямал СПГ','Производство сжиженного природного газа','Южно-Тамбейское месторождение',72,71,'https://www.novatek.ru/ru/about/lng-projects/yamal-lng/']
+ ['novatek','Ямал СПГ','Производство сжиженного природного газа','Южно-Тамбейское месторождение',72,71,'https://www.novatek.ru/ru/about/lng-projects/yamal-lng/'],
+ ['gazprom','Газпром переработка','Переработка газа и газового конденсата','',null,null,vacancySource],
+ ['gazprom','Газпром бурение','Бурение скважин','',null,null,vacancySource],
+ ['gazprom','Газпром газнадзор','Надзор за эксплуатацией газовых объектов','',null,null,vacancySource],
+ ['gazprom','Газпром трансгаз Югорск','УЭЗиС','УЭЗиС',null,null,vacancySource],
+ ['gazprom','Газпромнефть-Ангара','','',null,null,vacancySource],
+ ['gazprom','Газпром трансгаз Томск','Алданское ЛПУМГ','Алданское ЛПУМГ',null,null,vacancySource],
+ ['gazprom','Газпром добыча Надым','УСКиС','УСКиС',null,null,vacancySource]
 ];
 const groups=['gazprom','lukoil','gsp','rosneft','novatek','surgut','transgas','transneft'];
 const fixed=Object.entries(companies).map(([id,[name]])=>({id,name,group:id==='gazneft'?'gazprom':id}));
@@ -22,9 +30,15 @@ const empty={id:'',name:'Без компании',group:''};
 const names=k=>companies[k]?.[0]||'Другие';
 const normalize=s=>s.trim().toLowerCase().replaceAll('ё','е');
 const limit=500;
-function validated(rows) {
+// A user may have entered a company before it joined the shared catalogue.
+// Keep that row editable and prefer its existing metadata until it is removed.
+function visiblePresets(rows){
+ const own=new Set(rows.map(o=>normalize(o.name)));
+ return fixed.filter(o=>o.source!==vacancySource||!own.has(normalize(o.name)));
+}
+function validated(rows,previous=local) {
  if(!Array.isArray(rows)||rows.length>limit)throw Error();
- const used=new Set(fixed.map(o=>normalize(o.name)).concat('без компании'));
+ const used=new Set(visiblePresets(previous).map(o=>normalize(o.name)).concat('без компании'));
  return rows.map(o=>{
    const {group='',lng=null,lat=null,tone=''}=o;
    if(typeof tone!=='string'||(tone&&!/^#[a-f0-9]{6}$/i.test(tone)))throw Error();
@@ -38,10 +52,10 @@ function validated(rows) {
  });
 }
 let local=[];
-try{local=validated(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+try{const saved=JSON.parse(localStorage.getItem(key)||'[]');local=validated(saved,saved)}catch{}
 const ownRecords=()=>local.map((o,i)=>({...o,id:'user'+i,local:i}));
 function records(hero){
- const all=[...fixed,...ownRecords(),empty];
+ const all=[...visiblePresets(local),...ownRecords(),empty];
  if(hero.customCompany&&!all.some(o=>o.name===hero.customCompany))all.push({id:'own',group:'',name:hero.customCompany});
  return all.sort((a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'}));
 }
@@ -110,7 +124,10 @@ export function openOrgs({hero,dialog,close,warn,choose,index},map=false){
      root.prepend(browse);
    }
    if(o.note)root.append(el('p','',o.note));
-   if(o.source)root.append(el('small','orgOrigin','Источник — '+new URL(o.source).hostname));
+   if(o.source){
+    const source=el('a','orgOrigin','Источник — '+new URL(o.source).hostname+' ↗');
+    source.href=o.source;source.target='_blank';source.rel='noopener noreferrer';root.append(source);
+   }
    if(o.group){
      const {tint,hat}=uniform(Object.hasOwn(companies,o.id)?o.id:o.group);
      const palette=el('div','orgPalette');

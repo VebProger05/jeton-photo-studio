@@ -1,29 +1,29 @@
-import {initHub} from './hub.mjs?v=studio11';
+import {initHub} from './hub.mjs?v=studio12';
 import {plots} from './plots.mjs?v=studio9';
-import {mountStudio} from './studio.mjs?v=studio10';
-import {openMap,fieldsForOrg} from './orgs.mjs?v=studio10';
+import {mountStudio} from './studio.mjs?v=studio12';
+import {openMap,fieldsForOrg} from './orgs.mjs?v=studio12';
 import {openVillage} from './village.mjs?v=studio7';
-import {mountPanels} from './panels.mjs?v=studio11';
-import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio10';
+import {mountPanels} from './panels.mjs?v=studio12';
+import {choosePanel,readBackground,storePortrait} from './selector.mjs?v=studio12';
 import {openCutout} from './cutout.mjs?v=studio7';
-import {mountMascot} from './mascot.mjs?v=studio11';
-import {openStand} from './pedestal.mjs?v=studio10';
-import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio10';
-import {openGuide} from './guide.mjs?v=studio11';
+import {mountMascot} from './mascot.mjs?v=studio12';
+import {openStand} from './pedestal.mjs?v=studio12';
+import {openHoliday,pickOwnCard} from './holiday.mjs?v=studio12';
+import {openGuide} from './guide.mjs?v=studio12';
 import {icons,icon} from './icons.mjs?v=studio10';
-import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio10';
-import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio10';
+import {initial,role,heads,coats,hats,jobs,places,poses,title,demo,limit,outfit,library,describe,clean,standDefaults} from './data.mjs?v=studio12';
+import {get,patch,surface,actor,draw,resources,build,thumb,encode,detect,png} from './art.mjs?v=studio12';
 import {makeViewer} from '../figure-view.mjs?v=studio7';
 import {explode} from './parts.mjs?v=studio10';
 import {stories,byPose,categories,companies,uniform,storySettings,helmetFor} from './catalog.mjs?v=studio7';
-import {catalogTile} from './catalog3d.mjs?v=studio10';
-import {openResume} from './resume.mjs?v=studio10';
+import {catalogTile} from './catalog3d.mjs?v=studio12';
+import {openResume} from './resume.mjs?v=studio12';
 import {openSong} from './song.mjs?v=studio7';
-import {orgName,poseList,codeFor} from './collection.mjs?v=studio10';
+import {orgName,poseList,codeFor} from './collection.mjs?v=studio12';
 import {missingGlyph} from './stand.mjs?v=studio10';
 import {photoHint} from './portrait-detail.mjs?v=studio7';
-import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio10';
-import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio10';
+import {arrange,preload,postcard,fourViews} from './souvenir.mjs?v=studio12';
+import {dye,prepareBear,prepare3D,printFile,video} from './model.mjs?v=studio12';
 import {infer} from '../ai/local.mjs';
 const $=s=>document.getElementById(s),button=(id,fn)=>$(id).onclick=fn,pressed=(el,on)=>el.setAttribute('aria-pressed',!!on);
 icons();
@@ -57,13 +57,14 @@ function dialog(t,body,wide=false){
  session?.abort();session=new AbortController();
  $('title').textContent=t;$('inner').innerHTML=body+'<p class="hint bad" role="alert" id="warning" hidden></p>';
  modal.classList.remove('catalogOpen');
+ $('returnToList').hidden=!$('inner').querySelector('.vPick,.org7,.plotPicker,.kitOptions');
  modal.classList.toggle('wide',wide);
  stopSpin();if(!modal.open)modal.showModal();modal.scrollTop=0;return session.signal;
 }
 function warn(msg){if(modal.open){$('warning').textContent=msg;$('warning').hidden=false;$('warning').scrollIntoView({block:'nearest'})}else tell(msg)}
 const close=()=>{session?.abort();modal.close();$('inner').replaceChildren()};
 modal.addEventListener('close',()=>{if(!mode)return;const subject=panels.current();if(modelReady(subject)){dye(subject);viewer.draw()}});
-button('close',close);
+button('close',close);button('returnToList',close);
 modal.addEventListener('cancel',()=>session?.abort());
 modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}};
 function confirmBox(header,msg,label,fn){
@@ -87,7 +88,7 @@ function set(change,typing=''){
 function rewind(a,b){if(panels.rewind(a===undo)||!a.length)return;panels.reset();b.push(h);h=a.pop();typed=null;display()}
 button('undo',()=>rewind(undo,redo));button('redo',()=>rewind(redo,undo));
 document.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]'))return;
+ if(document.querySelector('dialog[open]')||document.body.classList.contains('themeActive')&&!document.body.classList.contains('figureSite'))return;
 
  if(e.target.matches('input,select,textarea'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
@@ -285,7 +286,7 @@ button('save',()=>confirmDraft(()=>{
 function openHero(item){
  clearCam();close();if(mode)toggle(false);
  const {modified,image,...data}=item;
- set({...standDefaults(),standBottom:7,plot:'none',company:'',companyText:'',mascot:false,detail:false,cutout:null,background:null,...data});window.scrollTo(0,0);
+ set({...standDefaults(),standBottom:7,plot:'none',plotImage:null,company:'',companyText:'',mascot:false,detail:false,cutout:null,background:null,...data});window.scrollTo(0,0);
 }
 async function shelf(group=false){
  await sync();
@@ -351,7 +352,7 @@ $('project').onchange=async e=>{
  const doc=JSON.parse(await file.text());
  if(doc.format!=='vahta-1')throw Error();
  const hero=clean(doc.person);
- for(const src of [hero.background,hero.cutout,...hero.group.map(p=>p.cutout)].filter(Boolean)){
+ for(const src of [hero.plotImage,hero.background,hero.cutout,...hero.group.map(p=>p.cutout)].filter(Boolean)){
    const i=new Image();i.src=src;await i.decode();
    if(i.width*i.height>5e6)throw Error();
  }
@@ -469,10 +470,10 @@ button('brief',()=>{
 });
 button('help',()=>dialog('Как собрать героя',`
  <h3>Выбор героя</h3><p>Выберите организацию, фон, лицо, модель и сюжет. Нажмите на заголовок раздела, чтобы открыть все варианты. Чтобы добавить свой материал, нажмите значок рядом с заголовком. На телефоне переключайтесь между столбцами по названиям.</p>
- <h3>Код сборки</h3><p>Нажмите «Собрать» или клавишу Enter в поле кода. Картинка обновляется сразу. Кнопка с синей рамкой подтверждает сборку. Для готовых образцов можно повторить сочетание по коду, например ЛП-B5C4D15E8. Чтобы перенести свои фото и надписи, скачайте проект.</p>
+ <h3>Код сборки</h3><p>Введите цифры в поля B, C, D, E, например 1252, и нажмите «Пуск» или Enter. Чтобы вставить целый код с организацией, скопируйте его в любое поле. Изменения в списках сразу видны на картинке. Тёмная рамка на кнопке подтверждает сборку. Для готовых образцов можно повторить сочетание по коду, например ЛП-B5C4D15E8. Чтобы перенести свои фото и надписи, скачайте проект.</p>
  <h3>Просмотр и печать</h3><p>Перетаскивайте фигурку, регулируйте масштаб или разверните кадр на весь экран. Сюжет и свой силуэт видны на иллюстрации. В 3D вы увидите стилизованную модель без этих дополнений. «Подставка» открывает три кольца с гравировкой и выгрузку комплекта для пробной печати.</p>
- <h3>Календарь и блокнот</h3><p>Три полоски слева открывают два месяца. Стрелка под датами сворачивает второй месяц. Отметьте «Мой календарь», чтобы увидеть дни рождения и праздники на месте картинки. Выберите день и добавьте событие. Дни рождения повторяются ежегодно. Кнопка «Записать» открывает блокнот на выбранную дату. Записи дня также видны в разделе «Мои задачи».</p>
- <h3>Приложения и файлы</h3><p>Четыре квадрата открывают приложения. Кнопка «Сравнить версии» рядом с шестерёнкой показывает текущий и прежние варианты сайта. Через «Передать» можно скопировать ссылку на сборку или скачать проект со своими материалами. Для настройки, сохранения и экспорта нажмите на шестерёнку.</p>
+ <h3>Календарь и блокнот</h3><p>Кнопка «Календарь» открывает месяц на месте картинки. Чтобы вернуться к изображению, нажмите её ещё раз. Задачу можно перетащить из списка справа на дату и обратно или выбрать дату при редактировании. Выберите день и добавьте событие. Дни рождения повторяются ежегодно. Кнопка «Записать» открывает блокнот на выбранную дату. Записи дня также видны в разделе «Мои задачи».</p>
+ <h3>Приложения и файлы</h3><p>Четыре квадрата открывают меню. Каждая строка ведёт на отдельный сайт с четырьмя разделами. Кнопка с сеткой возвращает к конструктору. Кнопка «Сравнить версии» рядом с шестерёнкой показывает текущий и прежние варианты сайта. Через «Передать» можно скопировать ссылку на сборку или скачать проект со своими материалами. Для настройки, сохранения и экспорта нажмите на шестерёнку.</p>
  <p>Профиль, герои и записи хранятся в этом браузере. Для переноса героя используйте «Экспорт» → «Проект» и «Открыть проект». Файл может содержать фотографии. Передавайте их с согласия участников.</p>`));
 function download(blob,filename){
  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;
@@ -594,7 +595,7 @@ async function openSection(type,index){
  const signal=dialog('Образцы поздравлений','<p>Загружаем…</p><progress></progress>');
  try{
    if(action>=0){
-     const {openSamples}=await import('./samples.mjs?v=studio10');
+     const {openSamples}=await import('./samples.mjs?v=studio12');
      if(!signal.aborted&&ticket===dialogTicket)openSamples({dialog,icon,warn,index:action,hero:panels.current(),upload:sample=>requestPhoto({sample})});
    }
  }catch(e){if(!signal.aborted){$('inner').querySelector('progress')?.remove();$('inner').firstElementChild.textContent='Раздел пока не открылся. Обновите страницу или проверьте соединение.';console.error(e)}}
@@ -734,10 +735,41 @@ function restoreChoices(record){
  if(!org)return null;
  return {...org,place,face,pose,tint,hat,job,plot:plots.some(p=>p.id===record.plot)?record.plot:'none'};
 }
-const hub=initHub({dialog,close,tell,icon,getHero:()=>panels.current(),select:openSection,
+$('plotFile').onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value='';
+ if(!file)return;
+ try{
+  const plotImage=await readBackground(file);
+  panels.choose({plot:'own',plotImage});panels.showRow();
+  tell('Фотография добавлена к сюжету.');
+ }catch(error){tell(error.message||'Не удалось загрузить изображение.')}
+};
+let figures=null,figureEpoch=0;
+async function onFigure(active){
+ const epoch=++figureEpoch,host=$('figPanes');
+ figures?.destroy();figures=null;
+ host.hidden=!active;
+ if(active&&mode)toggle(false);
+ panels.figure(active);
+ if(!active)return;
+ try{
+  const {mountFigurePreviews}=await import('./figures12.mjs?v=studio12');
+  if(epoch!==figureEpoch)return;
+  figures=mountFigurePreviews(host,{getHero:()=>panels.current(),tell,
+   clip:()=>confirmDraft(()=>output('clip','',4)),
+   preview:async(hero,signal)=>{
+    const model=await make(hero,signal,()=>{});
+    signal.throwIfAborted();
+    return video(model,hero,'',4,()=>{},signal);
+   }});
+ }catch(error){if(epoch===figureEpoch){tell('Не удалось открыть предпросмотр. Обновите страницу.');console.error(error)}}
+}
+document.addEventListener('vahta:preview',()=>figures?.refresh());
+const hub=initHub({onFigure,dialog,close,tell,icon,getHero:()=>panels.current(),select:openSection,
  card:text=>holidayDialog(3,text),
  shareCode:()=>panels.shareCode(),exportProject:()=>confirmDraft(()=>output('project'))
 });
+$('destinations').querySelector('[data-section=hello]').addEventListener('cardaudio',()=>openSection('audio'));
 const remembered=panels.restore();
 Object.assign(h,restoreChoices(remembered?.shown)||{});
 panels.hydrate(remembered,restoreChoices);
@@ -750,3 +782,5 @@ function receiveBuild(){
 }
 window.addEventListener('hashchange',receiveBuild);
 receiveBuild();
+
+hub.start();

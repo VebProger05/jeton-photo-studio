@@ -1,12 +1,12 @@
-import {openOrgs} from './orgs.mjs?v=studio10';
+import {openOrgs} from './orgs.mjs?v=studio12';
 import {icon} from './icons.mjs?v=studio10';
 import {stories,byPose,categories,uniform} from './catalog.mjs?v=studio7';
-import {places,poses,heads,jobs,role,initial} from './data.mjs?v=studio10';
-import {surface,actor,get,getBackground,patch} from './art.mjs?v=studio10';
-import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio10';
-import {sectionLetter,codeFor} from './collection.mjs?v=studio10';
+import {places,poses,heads,jobs,role,initial} from './data.mjs?v=studio12';
+import {surface,actor,get,getBackground,patch} from './art.mjs?v=studio12';
+import {catalogTile,mountSpin} from './catalog3d.mjs?v=studio12';
+import {sectionLetter,codeFor} from './collection.mjs?v=studio12';
 import {storyPortrait} from './story-art.mjs?v=studio8';
-import {arrange,preload} from './souvenir.mjs?v=studio10';
+import {arrange,preload} from './souvenir.mjs?v=studio12';
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt)e.textContent=txt;return e};
 const key=s=>s.toLowerCase().replaceAll('ё','е').trim();

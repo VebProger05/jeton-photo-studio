@@ -20,7 +20,7 @@ export function mountStudio(ctx){
    dialog(profile?'Мой профиль':'Вход на этом устройстве',`
     <form class="vsProfile">
      <p>Профиль хранится в этом браузере. Имя можно перенести на подставку героя. Пароль и электронная почта не нужны.</p>
-     <label>Имя или псевдоним<input name="nick" required maxlength="20" autocomplete="nickname" placeholder="Как к вам обращаться?"></label>
+     <label>Имя и отчество или псевдоним<input name="nick" required maxlength="42" autocomplete="name" placeholder="Как к вам обращаться?"></label>
      <label>Профессия или должность<input name="job" maxlength="42" placeholder="Например, мастер участка"></label>
      <label class="tick"><input type="checkbox" name="apply" checked> Использовать имя в конструкторе</label>
      <div class="foot">${profile?'<button id="forget" type="button" class="btn">Сбросить профиль</button>':''}<button type="submit" class="btn primary">${profile?'Сохранить':'Создать профиль'}</button></div>

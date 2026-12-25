@@ -1,9 +1,10 @@
 import {
  calendarKey, drawMonth, monthName, planDay, planHome,
  planToday, readPlans, shiftMonth
-} from './planner.mjs?v=studio11';
+} from './planner.mjs?v=studio12';
 
 const paths={
+ pin:'M8 3h8M9 3v7l-4 4v2h14v-2l-4-4V3m-3 13v6',
  phone:'M5.2 3h3l2 5.2-2.4 2.2a13.8 13.8 0 0 0 5.8 5.8l2.2-2.4 5.2 2v3c0 1.3-1 2.2-2.3 2.2A17 17 0 0 1 3 5.3C3 4 3.9 3 5.2 3z',
  write:'m4 15 11.8-11.8a1.2 1.2 0 0 1 1.7 0l3.3 3.3a1.2 1.2 0 0 1 0 1.7L9 20l-6 1zM14 5l5 5',
  forward:'M3 12h17m-7-7 7 7-7 7',
@@ -84,8 +85,8 @@ function transfer({dialog,close,icon,shareCode,exportProject}){
  };
 }
 
-import {renderMonth} from './month.mjs?v=studio11';
-import {renderNotebook} from './notebook.mjs?v=studio11';
+import {renderMonth} from './month.mjs?v=studio12';
+import {renderNotebook} from './notebook.mjs?v=studio12';
 
 const prefKey='vahta.agenda.view.11';
 const comparing = window!==window.top && new URLSearchParams(location.search).has('preview');
@@ -98,12 +99,14 @@ export function initAgenda(options){
  const {planner,icon,tell}=options;
  const rail=$('quickRail'),stage=$('stage'),host=$('dateWorkspace'),visual=$('visual');
  const prefs=preference(), compact=matchMedia('(max-width:700px)');
+ const taskState={draft:''};
+ let mini=innerWidth>=860;
  let selected=planToday(), month=selected.slice(0,7)+'-01',mode='scene',cleanup;
  let double=prefs.double!==false, pinned=prefs.pinned===true;
  const persist=()=>{if(!comparing)try{localStorage.setItem(prefKey,JSON.stringify({double,pinned}))}catch{}};
  rail.innerHTML=`
   <div class="qaTools">
-   <button id="stripToggle" title="Календарь" aria-label="Календарь" aria-controls="quickCalendar" aria-expanded="false">${icon('menu')}</button>
+   <button id="stripToggle" title="Календарь" aria-label="Календарь" aria-controls="dateWorkspace" aria-expanded="false">${icon('calendar')}<span>Календарь</span></button>
    <button id="quickCall" title="Позвонить" aria-label="Позвонить" aria-haspopup="dialog">${symbol('phone')}<span>Позвонить</span></button>
    <button id="quickWrite" title="Записать в блокнот" aria-label="Записать" aria-controls="dateWorkspace" aria-pressed="false">${symbol('write')}<span>Записать</span></button>
    <button id="quickShare" title="Передать" aria-label="Передать" aria-haspopup="dialog">${symbol('forward')}<span>Передать</span></button>
@@ -112,7 +115,7 @@ export function initAgenda(options){
    <div class="qaMonths">
     <div class="qaMini">
      <div class="qaMonth">
-      <button id="calendarNav" title="Сегодня" aria-label="Сегодня">${icon('calendar')}</button>
+      <button id="qaPin" aria-pressed="false">${symbol('pin')}</button>
       <span id="qaMonthName" aria-live="polite"></span>
       <button id="qaPrev" title="Предыдущий месяц" aria-label="Предыдущий месяц">${icon('down')}</button>
       <button id="qaNext" title="Следующий месяц" aria-label="Следующий месяц">${icon('down')}</button>
@@ -128,7 +131,7 @@ export function initAgenda(options){
    </div>
    <button id="qaFold" aria-controls="qaSecond">${icon('down')}</button>
    <div class="qaFooter">
-    <label for="myCalendar"><input id="myCalendar" type="checkbox" aria-controls="dateWorkspace">Мой календарь</label>
+    <div class="qaMainLinks"><label for="myCalendar"><input id="myCalendar" type="checkbox" aria-controls="dateWorkspace">Мой календарь</label><button id="calendarNav" title="Сегодня" aria-label="Сегодня">Сегодня</button></div>
     <div class="qaLinks">
      <button id="tasksNav" aria-haspopup="dialog" title="Задачи, дни рождения и заметки">${icon('file')}Мои задачи<span id="qaTaskCount"></span></button>
      <button id="homeInfo" aria-haspopup="dialog">${symbol('home')}<span></span></button>
@@ -139,12 +142,12 @@ export function initAgenda(options){
  const check=$('myCalendar'),fold=$('qaFold'),write=$('quickWrite');
  let today=planToday();
  function visible(){return !drawer.inert}
- function showPanel(on,remember=true){
-   if(remember){pinned=on;persist()}
+ function showPanel(on){
    drawer.inert=!on;
    stage.classList.toggle('withCalendar',on);
-   toggle.setAttribute('aria-expanded',String(on));
-   toggle.title=on?'Свернуть календарь':'Календарь';
+   $('qaPin').setAttribute('aria-pressed',String(pinned));
+   $('qaPin').title=pinned?'Открепить от изображения':'Закрепить рядом с изображением';
+   $('qaPin').setAttribute('aria-label',$('qaPin').title);
    if(on)renderMini();
  }
  function miniGrid(node,first,data){
@@ -182,7 +185,19 @@ export function initAgenda(options){
    $('homeInfo').querySelector('span').textContent=home;
    $('homeInfo').title=home;
  }
+ function toggleMini(){
+   mini=!visible();
+   showPanel(mini);
+   const switcher=host.querySelector('[data-month-action=mini]');
+   if(switcher){
+     switcher.setAttribute('aria-pressed',String(mini));
+     switcher.title=mini?'Скрыть мини-календарь':'Показать мини-календарь';
+   }
+ }
  function showCenter(){
+   toggle.setAttribute('aria-expanded',String(mode==='month'));
+   toggle.title=mode==='month'?'Закрыть календарь':'Календарь';
+   stage.classList.toggle('hasMonth',mode==='month');
    check.checked=mode==='month';
    write.setAttribute('aria-pressed',String(mode==='note'));
    host.hidden=mode==='scene';
@@ -191,23 +206,20 @@ export function initAgenda(options){
    cleanup?.();cleanup=null;
    if(host.hidden){host.replaceChildren();return}
    const render=mode==='month'?renderMonth:renderNotebook;
-   cleanup=render(host,{selected,move,openDay,close:picture,write:note,calendar:showMonth,tell});
+   cleanup=render(host,{selected,move,openDay,close:picture,write:note,calendar:showMonth,tell,taskState,mini:visible(),toggleMini});
  }
  function picture(){
    const restore=host.contains(document.activeElement);
-   mode='scene';showCenter();
+   mode='scene';showPanel(pinned);showCenter();
    if(restore)(visible()?check:toggle).focus({preventScroll:true});
  }
  function showMonth(){
+   showPanel(mini||pinned);
    mode='month';showCenter();
-   if(compact.matches&&visible()){
-     showPanel(false,false);
-     host.querySelector('.mcGrid [aria-pressed=true]')?.focus({preventScroll:true});
-   }
  }
  function note(){
    mode='note';showCenter();
-   if(compact.matches&&visible())showPanel(false,false);
+   if(compact.matches&&visible())showPanel(false);
    $('nbText')?.focus({preventScroll:true});
  }
  function selectDate(day,ensureFirst=false){
@@ -228,7 +240,7 @@ export function initAgenda(options){
    if(mode==='scene')return openDay(day,'task');
    selectDate(day);showCenter();
    if(compact.matches){
-    showPanel(false,false);
+    if(mode==='note')showPanel(false);
     const focus=mode==='note'?$('nbText'):host.querySelector('.mcGrid [aria-pressed=true]');
     focus?.focus({preventScroll:true});
    }else focusSelected();
@@ -237,9 +249,16 @@ export function initAgenda(options){
    drawer.querySelector('.qaGrid [aria-pressed=true]:not(:disabled)')?.focus({preventScroll:true});
  }
  toggle.onclick=event=>{
-   const open=!visible();
-   showPanel(open);
-   if(open&&!event.detail)focusSelected();
+   if(mode==='month')picture();
+   else{
+     showMonth();
+     if(!event.detail)host.querySelector('.mcGrid [aria-pressed=true]')?.focus({preventScroll:true});
+   }
+ };
+ $('qaPin').onclick=()=>{
+   pinned=!pinned;persist();
+   showPanel(mode!=='scene'||pinned);
+   if(!visible())toggle.focus({preventScroll:true});
  };
  fold.onclick=()=>{
    double=!double;
@@ -272,7 +291,7 @@ export function initAgenda(options){
  document.addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]')||!$('toolsList').hidden)return;
    if(mode!=='scene')picture();
-   else if(visible()){showPanel(false);toggle.focus({preventScroll:true})}
+   else if(visible()){pinned=false;persist();showPanel(false);toggle.focus({preventScroll:true})}
    else return;
    e.preventDefault();e.stopPropagation();
  },true);
@@ -286,10 +305,14 @@ export function initAgenda(options){
  }
  window.addEventListener('vahta-plans',refresh);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='vahta.plans.v1')refresh()});
- compact.addEventListener('change',()=>showPanel(pinned,false));
+ compact.addEventListener('change',()=>{
+   mini=innerWidth>=860;
+   showPanel(mode==='month'?mini||pinned:pinned);
+   if(mode==='month')showCenter();
+ });
  window.addEventListener('focus',refresh);
  setInterval(()=>{if(today!==planToday()){today=planToday();refresh()}},60000);
  const showOnce=!comparing&&new URLSearchParams(location.search).get('calendar')==='1';
- showPanel(pinned||showOnce,false);
+ if(showOnce)showMonth();else showPanel(pinned);
  return {month:showMonth,notebook:note};
 }

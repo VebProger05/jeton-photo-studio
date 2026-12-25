@@ -1,6 +1,6 @@
 import {prepareMount,prepareStand,standPreview,standZip,missingGlyph,ringHeight,diameters} from './stand.mjs?v=studio10';
-import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio10';
-import {mountInscriptions} from './stand-library.mjs?v=studio10';
+import {companyLimit,noteLimit,companyLine,standDefaults,dedications} from './data.mjs?v=studio12';
+import {mountInscriptions} from './stand-library.mjs?v=studio12';
 import {companies} from './catalog.mjs?v=studio7';
 
 const rotors=[

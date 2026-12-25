@@ -1,0 +1,83 @@
+.nbSheet {
+ container:nb / inline-size;
+ height:100%;width:100%;
+ min-width:0;display:grid;
+ grid-template-rows:auto minmax(50px,1fr) auto;
+ background:#fff;color:#17354d;
+ font-family:var(--office);font-size:14px;
+ overflow:auto;overscroll-behavior:contain;
+ --nb-blue:#076ab2;--nb-line:#dce6ef;
+}
+.nbSheet .nbBar,.nbSheet .nbFoot,.nbSheet .nbDate,.nbSheet .nbTools,.nbSheet h2{
+ display:flex;align-items:center;gap:6px;
+}
+.nbSheet .nbBar,.nbSheet .nbFoot{padding:8px clamp(10px,2cqw,26px)}
+.nbSheet .nbBar{border-bottom:1px solid var(--nb-line);gap:clamp(8px,2cqw,32px)}
+.nbSheet h2{margin:0;font-size:19px;font-weight:500;line-height:1.25;gap:10px}
+.nbSheet h2 .ico{color:var(--nb-blue);width:21px;height:21px}
+.nbSheet .nbDate{gap:3px}
+.nbSheet time{font-size:16px;white-space:nowrap;min-width:10em;text-align:center}
+.nbSheet .nbTools{margin-left:auto}
+.nbSheet button{
+ color:var(--nb-blue);font-size:14px;line-height:1.2;font-weight:400;
+ min-width:34px;height:34px;padding:0 9px;gap:6px;flex:none;border-radius:5px;
+}
+.nbSheet button .ico{width:18px;height:18px;stroke-width:1.6}
+.nbSheet .nbDate button{color:#254866;padding:0}
+.nbSheet #nbPrev svg{transform:rotate(90deg)}
+.nbSheet #nbNext svg{transform:rotate(-90deg)}
+.nbSheet #nbClose{margin-left:4px;border:1px solid #bbccdc}
+.nbSheet #nbToday{border:1px solid #ccdae7;color:#224663}
+.nbSheet button:hover:enabled{background:#eaf4fd}
+.nbSheet button:focus-visible{outline:2px solid var(--nb-blue);outline-offset:-2px}
+.nbSheet #nbText{
+ display:block;min-height:0;height:100%;margin:0;
+ padding:12px clamp(12px,2.5cqw,32px);resize:none;
+ font:400 16px/30px var(--office);letter-spacing:normal;
+ border:0;border-radius:0;box-shadow:none;
+ background:white repeating-linear-gradient(transparent 0 29px,#eaf0f6 29px 30px) left top 12px / 100% 30px local;
+ color:#193449;caret-color:var(--nb-blue);scrollbar-width:thin;
+ overflow-wrap:anywhere;overscroll-behavior:contain;
+}
+.nbSheet #nbText:focus{box-shadow:inset 3px 0 var(--nb-blue)}
+.nbSheet #nbText::placeholder{color:#62778c;font-weight:400}
+.nbSheet .nbFoot{padding-block:5px;border-top:1px solid var(--nb-line);background:#f8fafc}
+.nbSheet #nbEntries{gap:0}
+.nbSheet #nbEntries span:not(:empty){white-space:pre}
+.nbSheet #nbStatus,.nbSheet #nbCounter{font-size:13px;line-height:1.25;color:#577087}
+.nbSheet #nbCounter{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nbSheet #nbStatus{margin-right:auto}
+.nbSheet #nbStatus.nbWarning,.nbSheet #nbCounter.nbWarning{color:#954509}
+.nbSheet #nbClear{color:#36566e}
+.nbSheet #nbClear:enabled:hover{background:#ebeff5}
+@container nb (max-width:865px){
+ .nbSheet #nbClose span{display:none}
+ .nbSheet #nbClose{padding-inline:0}
+}
+@container nb (max-width:740px){
+ .nbSheet .nbBar{gap:8px}
+ .nbSheet #nbCalendar span,.nbSheet #nbClear span{display:none}
+ .nbSheet :is(#nbCalendar,#nbClear){padding-inline:0}
+ .nbSheet .nbTools{gap:2px}
+ .nbSheet h2{font-size:17px;gap:6px}
+ .nbSheet time{font-size:15px}
+ .nbSheet #nbClose{margin-left:0}
+}
+@container nb (max-width:540px){
+ .nbSheet .nbBar{display:grid;grid-template-columns:1fr auto;gap:3px;padding:4px 7px}
+ .nbSheet .nbDate{grid-column:1/-1;grid-row:2;justify-content:space-between;border-top:1px solid #edf2f7}
+ .nbSheet h2{padding-left:4px}
+ .nbSheet #nbText{padding-block:6px;line-height:26px;background-size:100% 26px;background-position:left top 6px;background-image:linear-gradient(transparent 25px,#eaf0f6 25px)}
+ .nbSheet .nbFoot{display:grid;grid-template-columns:1fr auto auto;gap:0 4px;padding:5px 7px}
+ .nbSheet #nbStatus{grid-column:1/-1;padding:0 4px 2px;font-size:12px}
+ .nbSheet #nbEntries{grid-column:1;grid-row:2;justify-self:start;padding-inline:4px}
+ .nbSheet #nbCounter{grid-column:2;grid-row:2;font-size:12px}
+ .nbSheet #nbClear{grid-column:3;grid-row:2}
+}
+@container nb (max-width:282px){
+ .nbSheet h2 .ico{display:none}
+ .nbSheet #nbToday{font-size:13px;padding-inline:6px}
+ .nbSheet button{min-width:31px}
+ .nbSheet time{min-width:0;font-size:14px}
+ .nbSheet #nbEntries{font-size:13px}
+}

@@ -1,0 +1,47 @@
+#vj{--light:#eff6fc;--blue:#0a60a8;--edge:#d8e3ee;color:#173652}
+#vj .vjActions,#vj .vjListHead,#vj .vjSave{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#vj .vjActions{margin:0 0 15px}
+#vj button:not(.btn),#vj a{color:var(--blue);gap:7px;min-height:36px;font-weight:600}
+#vj .vjActions button{background:var(--light);padding:0 14px}
+#vj .ico{width:17px;height:17px}
+#vj button:not(.btn):hover{background:#e2edfa}
+#vj a:hover{text-decoration:underline;text-underline-offset:3px}
+#vj #vjForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:11px 16px;padding:16px 18px;background:#f4f8fc;border:1px solid var(--edge);border-radius:7px}
+#vj .vjFull{grid-column:1/-1}
+#vj label{font-size:14px;font-weight:600;min-width:0}
+#vj input,#vj textarea,#vj select{background:white;border:1px solid #cbd9e6;line-height:1.35;width:100%;padding:8px 10px;display:block;margin:4px 0 0;min-height:38px;min-width:0;font:400 15px/1.35 'Segoe UI',Arial,sans-serif}
+#vj input:focus,#vj textarea:focus{border-color:var(--blue);box-shadow:0 0 0 2px #0f70be1f}
+#vj #vjFind{justify-self:start;min-height:39px;font-size:15px}
+#vj #vjFind span{font-size:19px}
+#vj textarea{resize:vertical;min-height:58px}
+#vj .vjSave{justify-content:flex-end}
+#vj #vjSubmit,#vj #vjCancel{min-height:39px;padding:7px 14px}
+#vj .vjListHead{margin:18px 0 10px;justify-content:space-between}
+#vj .vjListHead h3{margin:0;font-size:18px}
+#vj #vjFilter,#vj .vjStatus{width:auto;margin:0;font-size:14px;min-height:35px;padding:6px 8px;max-width:100%}
+#vj .vjEntry{display:grid;grid-template-columns:minmax(0,1fr) auto 34px 34px;gap:6px;align-items:start;padding:13px 0;border-top:1px solid var(--edge)}
+#vj .vjEntry .vjRole{display:block;min-height:0;font-weight:700;white-space:normal;font-size:16px}
+#vj .vjEntry .vjDetails{overflow-wrap:anywhere;min-width:0;padding-right:8px}
+#vj .vjNotes{margin-top:5px;color:#465e74;font-size:14px;white-space:pre-wrap}
+#vj .vjEntry button:last-child{color:#aa3e34}
+#vj .vjEntry button:last-child:hover{background:#fcece6}
+#vj .vjEmpty{font-size:14px;color:#4e6478;padding:11px 0;border-top:1px solid var(--edge)}
+#vj #vjMessage{font-size:13px;margin:6px 0 0;color:#586b7c}
+@media(max-width:620px){
+ #modal:has(#vj){width:min(97vw,530px);max-height:96dvh}
+ #modal:has(#vj) #inner{padding:4px 12px 16px}
+ #vj #vjForm{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}
+ #vj #vjFind{min-height:30px}
+ #vj input,#vj textarea,#vj select{font-size:16px}
+ #vj .vjActions button{flex:1;padding:0 7px;font-size:14px}
+ #vj .vjEntry{grid-template-columns:minmax(0,1fr) 36px 36px}
+ #vj .vjEntry .vjDetails{grid-column:1/-1}
+ #vj .vjEntry .vjStatus{justify-self:start}
+ #vj .vjListHead h3{font-size:16px}
+ #vj #vjFilter{font-size:13px}
+}
+@media(max-width:395px){
+ #vj .vjSave{flex-direction:column-reverse;align-items:stretch;gap:4px}
+ #vj .vjActions button{font-size:13px}
+}
+#vj .vjHost{font-size:13px;font-weight:500;color:#526b83}

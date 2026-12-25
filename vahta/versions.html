@@ -74,7 +74,7 @@ section { min-width: 0; container-type: inline-size }
 }
 .tabs { display: flex; gap: 2px; align-items: stretch; align-self: stretch }
 .tabs button {
-  padding-inline: clamp(6px, 1.5cqw, 16px);
+  padding-inline: clamp(6px, 1.35cqw, 16px);
   color: #52657a;
   position: relative;
   font-size: 14px;
@@ -170,7 +170,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
   .options button { padding-inline: 2px }
   .devices button { min-width: 31px }
 }
-@container (max-width: 514px) {
+@container (max-width: 610px) {
   .head { min-height: 45px; padding-inline: 10px }
   .tabs { display: none }
   select { display: block }
@@ -181,7 +181,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 <body>
 <header>
   <nav aria-label="Сравнение">
-    <a class="back" href="./?v=studio11" aria-label="Вернуться в Вахтовик">
+    <a class="back" href="./?v=studio12" aria-label="Вернуться в Вахтовик">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       <span>Вахтовик</span>
     </a>
@@ -206,7 +206,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 </header>
 <noscript>
   Включите JavaScript для сравнения или откройте одну из версий.
-  <a href="./?v=studio11">Новая версия</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
+  <a href="./?v=studio12">Новая версия</a> · <a href="../studio11/">24 декабря</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
 </noscript>
 <main></main>
 <footer hidden>
@@ -234,14 +234,14 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 </template>
 <script type="module">
 // Stored link IDs are permanent. Display order puts the newest releases first.
-const order = [0, 3, 1, 2];
+const order = [0, 4, 3, 1, 2];
 const editions = [
   {
-    name: 'Новая', url: './?v=studio11',
-    home: 'Узкая панель слева и приветствие Мишутки при наведении курсора.',
-    calendar: 'Два месяца в отдельной панели. Второй месяц можно свернуть.',
-    menu: 'Шестнадцать приложений в четырёх цветовых группах.',
-    catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
+    name: 'Новая', url: './?v=studio12',
+    home: 'Под картинкой виден весь выбор. В чате с Мишуткой можно переслушать голосовые сообщения.',
+    calendar: 'Закрепите мини-календарь рядом с картинкой. Перетаскивайте задачи между датами и списком «Мои задачи».',
+    menu: 'В меню четыре сайта по четыре раздела в каждом. В «Сувенирах» есть мастерская жетонов и флагов.',
+    catalog: 'Все пять позиций видны в одной строке, а код сборки — над ней. Код каждой карточки расположен справа вверху.'
   },
   {
     name: '23 декабря', url: '../studio9/',
@@ -261,6 +261,13 @@ const editions = [
     name: '24 декабря, утро', url: '../studio10/',
     home: 'Быстрые действия слева, код сборки и кнопка под изображением.',
     calendar: 'Один месяц поверх картинки. Щелчок за пределами панели закрывает календарь.',
+    menu: 'Шестнадцать приложений в четырёх цветовых группах.',
+    catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
+  },
+  {
+    name: '24 декабря', url: '../studio11/',
+    home: 'Узкая панель слева и приветствие Мишутки при наведении курсора.',
+    calendar: 'Два месяца в отдельной панели. Второй месяц можно свернуть.',
     menu: 'Шестнадцать приложений в четырёх цветовых группах.',
     catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
   }
@@ -346,7 +353,7 @@ function mount(panel, version) {
     align(panel);
     panel.state.hidden = true;
   });
-  frame.src = version === 0 ? edition.url + '&preview=1' : edition.url;
+  frame.src = edition.url + (version === 0 ? '&preview=1' : version === 4 ? '?preview=1' : '');
   panel.screen.replaceChildren(frame);
   scale(panel);
 }
@@ -385,11 +392,10 @@ function update() {
   parts.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   for (const panel of pair) {
     const edition = editions[panel.version];
-    const calendar = view === 'calendar' && panel.version === 0;
+    const calendar = view === 'calendar' && (panel.version === 0 || panel.version === 4);
     panel.caption.textContent = edition[view];
-    panel.open.href = edition.url + (calendar ? '&calendar=1' : '');
-    panel.open.setAttribute('aria-label', calendar ? 'Открыть новую версию с календарём в новой вкладке' :
-      'Открыть «' + edition.name + '» в новой вкладке');
+    panel.open.href = edition.url + (calendar ? (panel.version === 0 ? '&' : '?') + 'calendar=1' : '');
+    panel.open.setAttribute('aria-label', 'Открыть «' + edition.name + '»' + (calendar ? ' с календарём' : '') + ' в новой вкладке');
     scale(panel);
     requestAnimationFrame(() => align(panel));
   }
@@ -455,7 +461,7 @@ function create(index, version) {
 }
 
 function readLink() {
-  const hash = location.hash.match(/^#([0-3])-([0-3])-(home|calendar|menu|catalog)-(desktop|phone)$/);
+  const hash = location.hash.match(/^#([0-4])-([0-4])-(home|calendar|menu|catalog)-(desktop|phone)$/);
   const saved = hash && hash[1] !== hash[2];
   view = saved ? hash[3] : 'home';
   size = saved ? hash[4] : 'desktop';

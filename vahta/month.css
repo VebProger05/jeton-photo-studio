@@ -70,7 +70,7 @@
 .mcMore,.mcExtra{position:absolute;top:4px;right:7px;font-size:12px;color:#45627d}
 .mcDone{text-decoration:line-through}
 .mcEvent+.mcEvent,.mcExtra,.mcDots,.mcAgenda{display:none}
-@container mcCell (min-height:56px){
+@container mcCell (min-height:66px){
  .mcEvent+.mcEvent,.mcExtra{display:block}
  .mcMore{display:none}
 }
@@ -107,7 +107,6 @@
  .mcItemDate{flex:none;font-weight:600}
 }
 @container mc (max-width:423px){
- .mcHead [data-month-action=today] span{display:none}
  .mcHead [data-month-action=today]{padding:0 4px;margin-right:2px}
 }
 @container mc (max-width:301px){
@@ -121,4 +120,137 @@
  .mcDots i{width:4px;height:4px}
  .mcAgenda .mcItem{min-height:25px}
  .mcAgenda:not(:empty){padding:2px 4px}
+}
+/* A separate task tray makes the month grid a drop target without covering any date. */
+.mcBoard{
+ display:grid;
+ width:100%;height:100%;
+ grid-template-columns:minmax(0,1fr) clamp(176px,23cqw,300px);
+ --mc-blue:#006bb5;--mc-line:#dce5ee;
+}
+.mcBoard .mcHead [data-month-action=mini]{color:#507594}
+.mcBoard .mcHead [data-month-action=mini][aria-pressed=true]{color:var(--mc-blue);background:#e7f3fd}
+.mcBoard .mcView{min-width:0;min-height:0}
+.mcView .mcDay:has(.mc-task[draggable=true]):active{transform:none}
+.mcBoard [draggable=true]{cursor:grab;user-select:none}
+.mcView .mcEvent[draggable=true]:hover,.mcRow:hover{box-shadow:inset 0 0 0 1px #659cca}
+#stage.mcDragging :is(.mcGrid .mcDay,#quickCalendar .qaGrid button,.mcTasks).mcTarget{
+ box-shadow:inset 0 0 0 2px #0078be;
+ background:#e3f3ff;
+}
+.mcTasks{
+ display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+ gap:9px;
+ min-width:0;min-height:0;
+ border-left:1px solid var(--mc-line);border-bottom:1px solid var(--mc-line);
+ background:#f8fafc;
+ padding:clamp(9px,1.3cqw,18px);
+ font-size:14px;
+ color:#16314b;
+ line-height:1.3;
+}
+.mcTaskHead,.mcTaskDialog form>div,.mcTaskDialog label{
+ display:flex;gap:8px;align-items:center;
+}
+.mcTaskHead h3,.mcTaskDialog h3{margin:0;font-weight:500;line-height:1.4;font-size:clamp(16px,1.7cqw,21px);letter-spacing:0}
+.mcCount{color:#006bb5;background:#e1eefb;padding:2px 6px;border-radius:5px;font-size:12px;font-weight:500}
+#mcAdd{display:flex;position:relative}
+#mcAdd #mcNew{
+ width:100%;min-height:36px;
+ padding:6px 36px 6px 9px;
+ font-size:14px;font-weight:400;
+ border:1px solid #b9ccdc;border-radius:5px;
+ color:#16314b;
+}
+#mcAdd #mcNew::placeholder{font-weight:400;color:#506880}
+#mcAdd button{
+ position:absolute;top:0;right:0;width:34px;height:100%;color:var(--mc-blue);
+}
+#mcAdd button:hover{background:#e3f1ff}
+#mcAdd button .ico{width:19px;height:19px;stroke-width:2}
+.mcFilters{display:flex;border-bottom:1px solid var(--mc-line);gap:14px}
+.mcFilters button{
+ color:#4c5f74;
+ font-size:13px;font-weight:400;
+ height:28px;
+ line-height:1.2;
+ padding:0 2px 5px;
+ border-bottom:2px solid transparent;
+ border-radius:0;
+}
+.mcFilters button[aria-pressed=true]{color:var(--mc-blue);border-color:currentColor;font-weight:600}
+.mcList{overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;min-height:0}
+.mcRow{
+ display:flex;gap:8px;align-items:flex-start;min-width:0;flex:none;
+ background:#fff;
+ border-radius:5px;
+ border:1px solid var(--mc-line);
+ border-left:3px solid #3283c2;
+ padding:9px;
+}
+.mcRow:has(input:checked){border-left-color:#8eacbe;color:#526879}
+.mcRow input[type=checkbox],.mcTaskDialog input[type=checkbox]{width:16px;height:16px;accent-color:var(--mc-blue,#006bb5);margin:1px 0}
+.mcRow .mcTaskLabel{
+ cursor:inherit;min-width:0;flex:1;
+ display:flex;flex-direction:column;gap:3px;align-items:start;
+ text-align:left;white-space:normal;font-weight:400;font-size:14px;line-height:1.32;
+}
+.mcTaskLabel time{font-size:12px;color:#006bb5}
+.mcTaskLabel span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere;max-width:100%}
+.mcHelp,.mcEmpty{font-size:13px;font-weight:400;line-height:1.35;color:#536b80}
+.mcEmpty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:5px}
+.mcEmpty .ico{border-radius:50%;width:28px;height:28px;stroke-width:1.7;padding:5px;background:#e2eef8;color:#216695}
+.mcTaskDialog{width:min(375px,calc(100% - 28px));border-radius:10px;color:#183754}
+.mcTaskDialog form{display:flex;flex-direction:column;gap:12px;padding:18px}
+.mcTaskDialog form>div{justify-content:space-between}
+.mcTaskDialog button{font-weight:400;font-size:14px;padding:7px 9px;color:#006bb5;border-radius:5px}
+.mcTaskDialog .ico{width:18px;height:18px;stroke-width:1.6}
+.mcTaskDialog .mcRemove{color:#b43945}
+.mcTaskDialog button:hover{background:#e8f3fb}
+.mcTaskDialog button[type=submit]{color:white;background:#006bb5;padding:8px 16px}
+.mcTaskDialog input[type=date],.mcTaskDialog textarea{
+ border:1px solid #b4c9dc;border-radius:5px;padding:8px;font-size:16px;font-weight:400;
+ color:#183754;background:#fff;min-width:0;
+}
+.mcTaskDialog textarea{resize:vertical}
+.mcTaskDialog input[type=date]{flex:1}
+.mcTaskDialog label{font-size:14px;font-weight:400}
+.mcTaskDialog label[for]{margin-bottom:-8px}
+@media(max-width:700px){
+ .mcBoard{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,1fr) clamp(191px,39cqh,245px)}
+ .mcTasks{
+   border-left:none;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+   gap:5px 12px;
+   padding:8px;
+ }
+ .mcTaskHead h3{font-size:15px}
+ .mcTaskHead{gap:6px}
+ .mcFilters,.mcList{grid-column:1/-1}
+ .mcHelp,.mcEmpty .ico{display:none}
+ .mcRow{padding:8px}
+ .mcRow .mcTaskLabel{flex-direction:row;gap:9px}
+ .mcRow .mcTaskLabel time{flex:none}
+ #mcAdd #mcNew{font-size:16px;min-height:34px;padding-right:30px}
+ #mcAdd #mcNew::placeholder{font-size:13px}
+ .mcEmpty{padding:0}
+}
+@container stageContent (max-width:328px){
+ .mcTasks{column-gap:5px}
+ .mcTaskHead h3{font-size:14px}
+ .mcCount{display:none}
+ #mcAdd #mcNew{padding-left:6px}
+}
+@container stageContent (min-width:400px) and (max-width:580px){
+ .mcTasks{gap:6px}
+}
+@container mc (max-width:315px){
+ .mcHead [data-month-action=write]{display:none}
+ .mcHead h2{font-size:12px;margin-left:1px}
+ .mcHead button{min-width:26px}
+ .mcHead [data-month-action=today]{margin:0}
+}
+.mcRow .mcTaskLabel{justify-content:flex-start}
+@container mc (max-width:423px){
+ .mcHead [data-month-action=today] span{display:inline;font-size:clamp(11px,3.8cqw,12px)}
+ .mcHead [data-month-action=today] .ico{display:none}
 }

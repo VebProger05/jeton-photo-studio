@@ -1,6 +1,6 @@
 // The table stores the four displayed texts only. A hero, portrait and STL
 // never have to be loaded to reuse a set of inscriptions.
-import {companyLimit,noteLimit} from './data.mjs?v=studio10';
+import {companyLimit,noteLimit} from './data.mjs?v=studio12';
 
 const key='vahta-stand-library-v1';
 const labels=['ФИО','Организация и год','Место работы','Гравировка на дне'];

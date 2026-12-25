@@ -1,12 +1,12 @@
 import {byPose} from './catalog.mjs?v=studio7';
-import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio10';
+import {decode,sampleStory,sampleFace,png,surface,getBackground,backdrop} from './art.mjs?v=studio12';
 import {palette,inkId} from '../workwear.mjs?v=studio7';
 import {prepare,render} from '../figure-view.mjs?v=studio7';
 import {texture,stl,mf} from '../figure-files.mjs?v=studio7';
 import {zipSync,strToU8} from '../vendor/solid/fflate.mjs';
 import {enhance} from './portrait-detail.mjs?v=studio7';
 import {note} from './parts.mjs?v=studio10';
-import {coats,hats,title} from './data.mjs?v=studio10';
+import {coats,hats,title} from './data.mjs?v=studio12';
 const toRgb=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));
 const tones=new WeakMap();
 function portraitTone(input){

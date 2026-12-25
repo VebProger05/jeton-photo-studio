@@ -1,0 +1,94 @@
+#modal:has(.org7){border-radius:7px}
+#modal.wide:has(.org7){width:min(970px,calc(100% - 20px))}
+#modal:has(.org7) .dialogHead{padding:13px 16px 9px 20px}
+#modal:has(.org7) .dialogHead h2{font-size:19px;font-weight:650;overflow-wrap:anywhere;min-width:0;line-height:1.25}
+#modal:has(.org7) .dialogHead button{flex:none;border-radius:5px}
+#inner:has(.org7){padding:6px 20px 20px}
+.org7{--orgBlue:#146abd;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;font:15px/1.4 "Segoe UI",Arial,sans-serif;color:#192f48}
+.org7>*{min-width:0}
+.org7 p,.org7 small,.org7 label,.org7 b{overflow-wrap:anywhere}
+.org7 p{margin:0;font-size:15px;white-space:pre-line}
+.org7 .btn{font-weight:600;font-size:14px;line-height:1.25;padding:7px 12px;min-height:36px;gap:6px;border-radius:5px;border-color:#ccd8e3;box-shadow:none;white-space:normal;overflow-wrap:anywhere}
+.org7 .btn.primary{color:#fff;background:var(--orgBlue);border-color:var(--orgBlue);box-shadow:none}
+.org7 .btn.primary:hover:enabled{background:#0c5498;border-color:#0c5498}
+.org7 .btn .ico{width:17px;height:17px}
+.orgHead,.orgActions,.orgGroups,.orgPalette,.orgRibbon,.orgTick,.orgCoords{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.orgHead input[type=search]{flex:1;min-width:min(220px,100%);font-size:15px;min-height:36px;height:36px;border-radius:5px;padding:7px 11px}
+.orgGroups{gap:6px}
+.orgChip{display:inline-flex;gap:6px;align-items:center;border:1px solid #dce4ed;font-size:14px;color:#344a60;font-weight:500;background:#f7f9fc;padding:5px 9px;border-radius:4px;white-space:normal}
+.orgChip[style]::before,.orgCard:before,.orgPalette>span:before,.orgPoint:before{content:'';display:block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--org);box-shadow:0 0 0 1px #19375816}
+.orgChip:hover{border-color:#9dbbdd}
+.orgChip[aria-pressed=true]{background:#eaf4ff;color:#0d569a;border-color:var(--orgBlue);font-weight:600}
+.orgGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.orgCard{display:flex;align-items:center;justify-content:flex-start;gap:9px;border:1px solid #dfe6ec;border-radius:5px;text-align:left;padding:9px;min-height:62px;font-size:15px;line-height:1.27;white-space:normal}
+.orgCard:before{width:5px;height:34px;border-radius:3px}
+.orgCard:hover{background:#f3f8ff;border-color:#abcaea}
+.orgCard[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--orgBlue);border-color:var(--orgBlue);background:#eef6ff}
+.orgCard>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.orgCard b{font-weight:600}
+.org7 small{display:block;font-size:13px;color:#546880;font-weight:400}
+.orgCard .orgBadge{font-weight:600;font-size:12px;align-self:flex-start;white-space:nowrap}
+.orgCard[aria-pressed=true] .orgBadge{color:#0a5da8}
+.orgCard small:not(.orgBadge){margin-top:3px}
+.org7 .orgCount{font-weight:600;font-size:14px}
+.orgManage{border-top:1px solid var(--line);padding-top:10px}
+.org7 summary{cursor:pointer;font-size:14px;font-weight:600}
+.orgManage p.hint{margin-top:8px;font-size:14px}
+.orgManage code{display:block;overflow-wrap:anywhere;font-size:12px;padding:10px;background:#f2f6fa;margin:10px 0;border-radius:4px;white-space:normal}
+.orgManage small{margin-top:8px}
+.orgRibbon{background:#f2f6fa;justify-content:space-between;padding:10px 12px;border-radius:4px;border-left:4px solid var(--org)}
+.orgRibbon span{font-size:14px;color:var(--faded)}
+.orgPalette,.orgTick{font-size:14px}
+.orgPalette{column-gap:18px}
+.orgPalette>span{display:flex;gap:8px;align-items:center}
+.orgPalette>span::before{width:16px;height:16px;background:var(--piece)}
+.orgTick{flex-wrap:nowrap;overflow-wrap:anywhere;cursor:pointer}
+.orgTick input[type=checkbox]{flex:none;width:17px;height:17px;accent-color:var(--orgBlue)}
+.orgForm{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.orgForm label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-weight:600;font-size:14px;min-width:0}
+.orgForm :is(input,select,textarea){width:100%;min-width:0;min-height:36px;font-weight:400;font-size:15px;line-height:1.3;border:1px solid #ccd8e3;border-radius:5px;padding:7px 10px}
+.orgForm textarea{resize:vertical}
+.orgCoords{margin:8px 0}
+.orgCoords label{flex:1;min-width:45%}
+.orgActions .btn.primary{margin-left:auto}
+.orgActions button[data-sure]{border-color:#c75555;color:#a42323}
+.orgMap{position:relative;border-radius:6px;background:radial-gradient(ellipse at 60% 10%,#16878e80,transparent 60%),linear-gradient(140deg,#061d39,#284874);isolation:isolate;aspect-ratio:1000/578}
+.orgMap>svg{display:block;width:100%;height:auto;fill:#cee1ec;stroke:#fff;stroke-width:1.2;stroke-linejoin:round;opacity:.94}
+.orgPoint{position:absolute;transform:translate(-50%,-50%);height:24px;width:24px;display:grid;place-items:center}
+.orgPoint:before{height:16px;width:16px;border:2px solid white;box-shadow:0 1px 6px #1e395f99}
+.orgPoint span{position:absolute;background:#0d253f;display:none;white-space:normal;overflow-wrap:anywhere;color:white;width:max-content;max-width:150px;padding:6px 9px;font-weight:500;font-size:13px;bottom:27px;border-radius:5px;pointer-events:none}
+.orgPoint:hover,.orgPoint:focus,.orgPoint.on{z-index:2}
+.orgPoint:hover:before,.orgPoint:focus:before,.orgPoint.on:before{transform:scale(1.3);outline:2px solid #20354d}
+.orgPoint:hover span,.orgPoint:focus span,.orgPoint.on span{display:block}
+.orgPoint:enabled:active{transform:translate(-50%,-50%) scale(.95)}
+.orgBrowse{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.orgBrowse button{font-size:14px;font-weight:600;min-height:34px;padding:5px 7px;color:var(--orgBlue);border-radius:4px}
+.orgBrowse button:hover{background:#eaf4ff}
+.orgBrowse span{font-size:14px;font-weight:500;color:var(--faded);text-align:center}
+.org7 .orgOrigin{overflow-wrap:anywhere;font-size:13px;color:var(--faded)}
+.org7 .orgForm input[type=color]{height:34px;width:60px;padding:3px;cursor:pointer}
+.org7 .orgForm .orgTint{display:flex;align-items:center;gap:12px}
+@media(max-width:760px){
+ .orgGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .orgPoint{width:15px;height:15px}.orgPoint:before{width:12px;height:12px}.orgPoint span{display:none!important}
+ .orgHead>input[type=search]{flex-basis:100%;font-size:16px}
+ .orgForm :is(input,textarea,select){font-size:16px}
+ .orgHead .btn{padding:7px 9px}
+ .orgCard{gap:7px;font-size:14px;min-height:60px}
+ .org7{gap:10px}
+}
+@media(max-width:520px){
+ #modal:has(.org7) .dialogHead{padding:9px 10px 5px 14px}
+ #inner:has(.org7){padding:6px 14px 16px}
+ .orgGrid{grid-template-columns:minmax(0,1fr)}
+ .orgCard{min-height:54px;padding:8px}
+ .orgForm{gap:9px}
+ .orgCard .orgBadge{align-self:center;min-width:24px}
+ .orgChip{padding:6px 8px}
+ .orgPoint:before{width:9px;height:9px;border-width:1px}
+ .orgPoint{width:10px;height:10px}
+ .orgHead,.orgActions{gap:6px}
+ .org7 .btn{padding-inline:9px}
+ .orgHead .btn{padding-inline:6px}
+ .orgActions .btn.primary{margin-left:0}
+}

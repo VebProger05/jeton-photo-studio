@@ -2,7 +2,7 @@
 // printable models. Use a single decode per sheet; build only the active mesh.
 import {mEmblem} from './mishutka.mjs?v=studio8';
 import {byPose} from './catalog.mjs?v=studio7';
-import {dye,prepare3D} from './model.mjs?v=studio10';
+import {dye,prepare3D} from './model.mjs?v=studio12';
 import {makeViewer} from '../figure-view.mjs?v=studio7';
 import {icon} from './icons.mjs?v=studio10';
 

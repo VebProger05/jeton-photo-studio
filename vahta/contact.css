@@ -1,0 +1,26 @@
+#ctCompose{color:#18344e;font:400 14px/1.45 var(--office,sans-serif)}
+#ctCompose .ctModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px;gap:3px;background:#edf3f9;border-radius:10px;padding:4px}
+#ctCompose .ctModes button{padding:9px 0;border-radius:7px;font:inherit;font-weight:500;gap:6px}
+#ctCompose .ctModes button[aria-pressed=true]{background:#fff;color:#005f9f;box-shadow:0 1px 4px #0c32512b}
+#ctCompose .ico{width:18px;height:18px}
+#ctCompose label{display:block;font-weight:500}
+#ctCompose textarea,#ctCompose input{display:block;margin:5px 0 12px;min-height:43px;width:100%;border:1px solid #cbd8e4;padding:9px 12px;border-radius:9px;font-weight:400;font-size:16px}
+#ctCompose textarea{min-height:100px;resize:vertical}
+#ctCompose p.hint{margin:8px 0 14px;font-size:13px;color:#47647d}
+#ctCompose .ctButtons,#ctMicBar,#ctCompose .ctBottom{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#ctCompose .ctButtons .btn,#ctCompose #ctMic{margin:0;min-height:40px;gap:5px;padding:8px 11px;font-size:14px;font-weight:500}
+#ctCompose .btn.primary{background:#0668aa;border:1px solid #0668aa;box-shadow:none}
+#ctCompose .btn:hover:enabled,#ctCompose .btn:focus-visible,#ctCompose a:hover{border-color:#0f669b}
+#ctCompose .btn.primary:hover:enabled{background:#004e8d}
+#ctCompose .ctBottom{padding-top:12px;margin-top:17px;justify-content:space-between;border-top:1px solid #e0e6ed}
+#ctCompose .ctBottom button,#ctDiscard{font-weight:400;font-size:14px;color:#055e98;min-height:32px}
+#ctCompose .ctBottom button:hover,#ctDiscard:hover{text-decoration:underline}
+#ctPlayer{width:100%;height:43px;display:block}
+#ctClock{font-variant-numeric:tabular-nums;color:#34526e;padding:5px}
+#ctCompose #ctMic.ctLive{background:#ae3520;border-color:#ae3520}
+#ctStatus:not(:empty){font-size:13px;margin-top:12px;color:#145381}
+@media(max-width:450px){
+ #ctCompose .ctModes button{flex-direction:column;gap:4px;font-size:13px}
+ #ctCompose .ctButtons .btn{flex:auto}
+ #ctCompose .ctButtons .btn,#ctCompose #ctMic{font-size:13px;min-height:41px}
+}

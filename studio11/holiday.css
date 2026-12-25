@@ -1,0 +1,110 @@
+#modal.postDialog{width:min(1120px,calc(100% - 28px))}
+.postDialog .dialogHead{padding-block:14px}
+.postEditor{display:grid;grid-template-columns:minmax(0,1.92fr) minmax(288px,1fr);gap:clamp(18px,2.1vw,32px);align-items:start}
+.postEditor .postGallery,.postEditor .postOptions{min-width:0}
+.postEditor #holidayCard{touch-action:pan-y pinch-zoom;max-height:52dvh;object-fit:contain;cursor:ew-resize;transition:opacity .15s}
+.postEditor #holidayCard[aria-busy=true]{opacity:.6}
+.postEditor #holidayRow{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}
+.postEditor #holidayRow button,.postEditor #holidayRow .postBlank{aspect-ratio:1.94}
+.postEditor #holidayRow .postBlank{display:block;border:1px dashed #c7d2de;background:#f9fbfd;border-radius:10px}
+.postEditor #holidayRow canvas{width:100%;height:100%;display:block;pointer-events:none;object-fit:cover}
+.postNav,.postBg,.postSide,.postSource,.postHeading,.postExport,.postPrivacy,.postCrop summary{display:flex;align-items:center}
+.postEditor .ico{width:17px;height:17px}
+.postNav{gap:6px;padding-block:10px}
+.postNav strong{font-size:.91rem;line-height:1.32;letter-spacing:-.02em;margin:0 3px;overflow-wrap:anywhere}
+.postNav button,.postBg button,.postSide button,.postSource button{min-height:38px;padding:6px 12px;border-radius:10px;background:var(--snow);color:#30435c;font-size:.85rem;gap:7px}
+.postNav button:hover,.postBg button:hover,.postSide button:hover,.postSource button:hover{background:#e6ebf2}
+.postEditor button[aria-pressed=true]:not(#holidayRow button,.pickUpload){background:#1d2c40;color:#fff}
+.postNav #postPrev,.postNav #postNext{padding:5px;width:38px;flex:none}
+.postNav #postPrev svg{transform:rotate(90deg)}
+.postNav #postNext svg{transform:rotate(-90deg)}
+.postNav #postPlay{margin-left:auto;gap:4px}
+.postNav #postPlay svg{width:15px}
+.postBg{gap:6px;flex-wrap:wrap;margin-top:14px}
+.postBg button{color:#34445a;background:white;border:1px solid var(--line)}
+.postBg #postBgUpload{flex:1}
+.postHeading{justify-content:space-between;margin-block:16px 7px}
+.postHeading:first-child{margin-top:0}
+.postHeading .rowlabel,.postOptions #seasonWish{margin:0}
+#postCount{color:var(--faded);font-size:.8rem}
+.postOptions #seasonWish{min-height:100px;max-height:36vh}
+.postSource,.postSide{gap:7px}
+.postSource button{flex:1;min-height:44px;border:1px solid #d8dfe5;background:#fff}
+.postSource #postUpload{flex:2}
+.postSource button[aria-pressed=true]:not(.pickUpload){border-color:#1d2c40}
+.postSide{margin-top:9px}
+.postSide button{flex:1}
+.postSide #postClear{flex:none;color:#ad3919}
+.postPrivacy{gap:6px;line-height:1.35;color:var(--faded);font-size:.78rem;margin-top:13px}
+.postPrivacy .ico{flex:none;width:15px}
+.postExport{border-top:1px solid var(--line);margin-top:20px;padding-top:20px;flex-direction:column;gap:7px}
+.postEditor #holidaySave{width:100%;min-height:48px}
+.postEditor #holidaySize{font-size:.77rem}
+.postCrop{margin-top:12px;background:var(--snow);border-radius:11px}
+.postCrop summary{gap:7px;color:#30435c;cursor:pointer;min-height:40px;padding:8px 12px;font-size:.83rem;font-weight:690;list-style:none}
+.postCrop summary::-webkit-details-marker{display:none}
+.postCrop summary .ico:last-child{margin-left:auto}
+.postCrop[open] summary .ico:last-child{transform:rotate(180deg)}
+.postCrop>div{padding:0 12px 12px}
+.postCrop label{display:grid;grid-template-columns:113px 1fr;align-items:center;min-height:33px;font-size:.8rem}
+.postCrop input[type=range]{min-width:0;margin:6px 0}
+.postCrop .link{padding-block:5px;font-size:.8rem}
+@media(min-width:881px){
+ .postGallery:has(.postBlank) #holidayCard{max-height:clamp(230px,calc(90dvh - 422px),52dvh)}
+ .postGallery:has(.postBlank) #holidayRow>*{height:clamp(52px,7.5dvh,82px);aspect-ratio:auto}
+}
+@media(max-width:880px){
+ #modal.postDialog{width:min(650px,calc(100% - 22px))}
+ .postDialog #inner{padding:6px 17px 18px}
+ .postDialog .dialogHead{padding:9px 12px 5px 17px}
+ .postDialog .dialogHead h2{font-size:1.12rem}
+ .postEditor{display:block}
+ .postEditor .postOptions{margin-top:16px}
+ .postEditor #holidayCard{max-height:44dvh}
+ .postEditor #holidayRow{gap:7px}
+ .postEditor #holidayRow button,.postEditor #holidayRow .postBlank{border-radius:8px}
+ .postOptions #seasonWish{height:76px;min-height:64px}
+ .postExport{flex-direction:row-reverse;justify-content:space-between;padding-top:13px;margin-top:14px}
+ .postEditor #holidaySave{width:auto;min-height:43px;padding-inline:16px}
+ .postEditor #holidaySize{font-size:.74rem}
+ .postGallery .postBg{margin-top:12px}
+ .postHeading{margin-block:12px 6px}
+ .postHeading .rowlabel{font-size:.9rem}
+}
+@media(max-width:495px){
+ .postBg #postBgUpload{flex:1 1 100%}
+ .postBg button{flex:1}
+ .postNav{gap:4px;padding-block:8px}
+ .postNav strong{font-size:.79rem;margin-inline:4px}
+ .postNav #postPrev,.postNav #postNext{width:34px}
+ .postNav button,.postBg button{min-height:36px;padding:6px 9px;font-size:.79rem;gap:5px}
+ .postNav #postPlay .ico{width:13px}
+ .postEditor #holidaySize{font-size:.69rem}
+ .postEditor #holidaySave{font-size:.85rem;padding-inline:12px}
+ .postPrivacy{margin-top:10px}
+}
+@media(max-width:880px) and (min-height:560px){
+ .postEditor .postGallery{display:contents}
+ .postEditor #holidayCard{position:sticky;top:51px;z-index:1;max-height:34dvh;box-shadow:0 0 0 5px white}
+}
+@media(max-width:365px){
+ .postEditor #holidaySize{max-width:95px}
+ .postEditor .postNav strong{font-size:.75rem}
+ .postEditor .postNav #postPlay{padding-inline:6px}
+ .postEditor .postNav #postPlay .ico{display:none}
+ .postSource button{font-size:.8rem;padding-inline:7px}
+ #modal .postSource #postUpload{font-size:.78rem;padding-inline:6px;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.postEditor #holidayCard{transition:none}}
+.postSound{padding:10px;background:#eff4f8;border-radius:14px}
+#postAudioLabel{display:block;color:#314762;font-size:.8rem;font-weight:650;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#postAudio{width:100%;height:39px;display:block;margin:6px 0 9px}
+#postAudio[hidden]{display:none}
+.postSound .postSource button{font-size:.81rem;padding:6px;min-height:38px;line-height:1.2}
+.postEditor #postRecord[aria-pressed=true]{background:#b42e1d}
+#postRecord:before{content:'';width:8px;height:8px;border-radius:50%;background:#c43423;flex:none}
+#postRecord[aria-pressed=true]:before{border-radius:2px;background:white}
+#postReset,#postImage{font-size:.8rem}
+.postEditor .postExport{margin-top:13px;padding-top:13px;flex-wrap:wrap;flex-direction:row;justify-content:space-between}
+.postEditor #holidaySave{width:100%}
+@media(min-width:881px) and (min-height:670px){.postEditor .postGallery{position:sticky;top:68px}}

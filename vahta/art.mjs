@@ -1,6 +1,6 @@
 import {renderPlot} from './plots.mjs?v=studio9';
 import {markHelmet} from './mishutka.mjs?v=studio8';
-import {limit,outfit} from './data.mjs?v=studio10';
+import {limit,outfit} from './data.mjs?v=studio12';
 import {cachedFace,cachedStory} from './faces.mjs?v=studio7';
 import {analyze} from '../portrait.mjs?v=north2';
 import {storyIndex,storyActor,storyPortrait,suitTones,storyTile} from './story-art.mjs?v=studio8';
@@ -179,8 +179,8 @@ export function actor(h){
 }
 export async function resources(h){
  const cast=[h,...h.group];
- const [bg,...bodies]=await Promise.all([getBackground(h),...cast.map(actor)]);
- return {bg,bodies,cast};
+ const [bg,inset,...bodies]=await Promise.all([getBackground(h),h.plot==='own'&&h.plotImage?raster(h.plotImage):null,...cast.map(actor)]);
+ return {bg,bodies,cast,inset};
 }
 export function backdrop(c,img,w,H){
  const k=img.src?.startsWith('data:image/')?img.width/img.height:limit(w/H,1.24,1.73),bw=Math.max(w,H*k),bh=Math.max(H,w/k);
@@ -195,6 +195,14 @@ export function draw(canvas,res,{top=0,bottom=0,right=0,zoom=1,px=0,py=0}={}){
  // centred when it already fits, and leave exports at the original scale.
  const area=w-right;
  const room=cast[0].mascot&&cast[0].pose!=='hug'?area-Math.min(area*.22,(H-top-bottom)*.35):area;
+ if(res.inset){
+  const pic=res.inset,scale=Math.min(area*.28/pic.width,(H-top-bottom)*.32/pic.height);
+  const pw=pic.width*scale,ph=pic.height*scale,pad=Math.max(2,Math.round(Math.min(area,H)*.009));
+  c.save();c.translate(area*.044+pw/2,top+ph/2+(H-top-bottom)*.095);c.rotate(-.056);
+  c.shadowColor='#12334f55';c.shadowBlur=pad*2;c.shadowOffsetY=pad;
+  c.fillStyle='white';c.fillRect(-pw/2-pad,-ph/2-pad,pw+pad*2,ph+pad*2);
+  c.shadowColor='transparent';c.drawImage(pic,-pw/2,-ph/2,pw,ph);c.restore();
+ }
  const order=n===3?[1,0,2]:n===2?[0,1]:[0];
  const widths=bodies.map((a,i)=>(stories[i]?a.width/a.height:.47)*(i?.90:1));
  const width=widths.reduce((a,b)=>a+b,0),base=Math.max(1,Math.min(H-top-bottom,room*(collection?.94/width:n===3?.71:n===2?1.04:1.87)));
