@@ -1,0 +1,26 @@
+#controls .avatar .catPortrait,
+#vaOverview .ovTile .catPortrait,
+#vaOverview .ovTile .catFigure,
+.vPick .vThumb canvas.catPortrait{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#poses .pose .catFigure{display:block;width:100%;height:100%;object-fit:contain}
+#poses .poseType .catFigure{display:block;width:36px;height:53px;object-fit:contain}
+.vPick[data-kind=face] .vThumb:has(.catPortrait){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.vPick .vImage.showsSpin #vScene,.vPick .vImage.showsSpin #vError{visibility:hidden}
+.vPick .catSpin{position:absolute;inset:0;pointer-events:none;--inset:10px;--control:36px}
+.vPick .catModes{pointer-events:auto;position:absolute;left:var(--inset);top:var(--inset);z-index:1;display:flex;gap:2px;padding:2px;background:#ffffffef;border-radius:6px;box-shadow:0 1px 6px #153e651f}
+.vPick .catSpin button{width:var(--control);height:var(--control);gap:6px;color:#294668;font-size:.82rem}
+.vPick .catSpin button .ico{width:19px;height:19px}
+.vPick .catSpin button:hover{background:#e5edf6}
+.vPick .catSpin button[aria-pressed=true]{background:#174a80;color:white}
+.vPick .catVolume{position:absolute;inset:0}
+.vPick .catMesh{position:absolute;display:block;pointer-events:auto;touch-action:none;cursor:grab;inset:0;width:100%;height:100%;outline-offset:-4px}
+.vPick .catMesh:active{cursor:grabbing}
+.vPick .catLoading{position:absolute;bottom:var(--inset);left:50%;width:max-content;max-width:95%;transform:translateX(-50%);background:#f8fbfff5;box-shadow:0 2px 12px #20395418;border-radius:4px;padding:6px 12px;text-align:center;line-height:1.35;font-size:.84rem;color:#1a3352}
+.vPick .catVolume button{position:absolute;pointer-events:auto;bottom:var(--inset);background:#ffffffed;box-shadow:0 2px 12px #143b5c1a}
+.vPick .catVolume .catTurn{left:var(--inset);width:auto;padding:0 9px}
+.vPick .catVolume .catHome{right:var(--inset)}
+@media(max-width:640px){
+ .vPick .catSpin{--inset:6px;--control:32px}
+ .vPick .catSpin button .ico{width:17px;height:17px}
+ .vPick .catLoading{font-size:.78rem}
+}

@@ -1,14 +1,29 @@
 #toolsList #navScroll{display:flex;flex-flow:column;gap:9px;align-items:stretch;width:100%}
-body:not(.withMenu) #toolsList,#toolsList{width:min(442px,100%);padding:13px}
+#shade{
+ top:var(--menu-top,var(--bar));left:var(--menu-left,var(--rail-size))
+}
+body:not(.withMenu) #toolsList,#toolsList{
+ --offset:clamp(5px,1vw,10px);
+ left:calc(var(--menu-left,var(--rail-size)) + var(--offset));
+ top:calc(var(--menu-top,var(--bar)) + var(--offset));
+ width:min(442px,calc(100% - var(--menu-left,var(--rail-size)) - 2 * var(--offset)));
+ max-height:calc(100dvh - var(--menu-top,var(--bar)) - 2 * var(--offset) - env(safe-area-inset-bottom));
+ padding:clamp(6px,1.85vw,13px);
+ container-type:inline-size;
+ border:1px solid var(--edge);border-radius:12px;
+ box-shadow:0 8px 24px #10264324;
+ scrollbar-width:thin;
+}
 .prGroup{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;gap:2px;isolation:isolate}
 .prGroup .prRow{position:absolute;inset:0;border-radius:10px;border:1px solid color-mix(in srgb,var(--tone) 29%,white);background:color-mix(in srgb,var(--tone) 3%,white)}
-.prGroup .prLink{position:relative;gap:4px;flex-direction:column;height:clamp(62px,10svh,82px);padding:3px 0;min-width:0;font-size:clamp(10px,3.05vw,13.5px);font-weight:400;border-radius:8px;color:#193854}
+.prGroup .prLink{position:relative;gap:4px;flex-direction:column;height:clamp(62px,10svh,82px);padding:3px 0;min-width:0;font-size:clamp(9px,3.65cqw,13.5px);font-weight:400;border-radius:8px;color:#193854}
 .prLink span{color:var(--tone)}
 #toolsList #navScroll .prLink .ico{width:32px;height:32px;padding:1px}
 .prGroup:is(:hover,:focus-within) .prRow{border-color:var(--tone)}
 .prLink:is(:hover,:focus-visible){background:color-mix(in srgb,var(--tone) 10%,white);color:var(--tone)}
 #toolsList .portalHome{width:100%;height:38px;margin:10px 0 0;color:#235277;font-weight:500;font-size:14px;border-radius:7px}
 #toolsList .portalHome:hover{background:#ebf4fc}
+body:not(.themeActive):has(#stage.hasMonth) #toolsList .portalHome{display:none}
 #portal{display:block;width:100%;height:auto;min-width:0;padding:0;margin:0;overflow:visible}
 #slides{height:clamp(225px,32vw,440px);margin:14px var(--catalog-inset) 0;position:relative;touch-action:pan-y;user-select:none}
 #slides .prList{display:flex;gap:10px;height:100%;overflow:hidden}
@@ -91,4 +106,38 @@ body:not(.withMenu) #toolsList,#toolsList{width:min(442px,100%);padding:13px}
  #toolsList #navScroll .prLink .ico{width:27px;height:27px}
  .prGroup{gap:0}
  #sections>a{padding:0 4px}
+}
+
+@container(max-width:341px){
+ #toolsList #navScroll{gap:6px}
+ #toolsList .prGroup{gap:0;padding-inline:1px}
+ #toolsList #navScroll .prLink{height:clamp(54px,8svh,70px)}
+ #toolsList #navScroll .prLink .ico{width:26px;height:26px}
+ #toolsList .portalHome{font-size:13px;margin-top:6px}
+}
+@media(max-height:450px), (max-height:620px) and (max-width:700px){
+ body:not(.withMenu) #toolsList,#toolsList{padding:6px}
+ #toolsList #navScroll{gap:4px}
+ #toolsList .prGroup{padding-block:2px}
+ #toolsList #navScroll .prLink{height:44px;gap:2px;font-size:clamp(9px,3.65cqw,11px)}
+ #toolsList #navScroll .prLink .ico{width:22px;height:22px}
+ #toolsList .portalHome{height:31px;margin-top:4px}
+}
+/* Short landscape phones keep both months above the scrollable app list.
+   The month footer stays in one row even with the launcher closed, so
+   selecting a day or a birthday never moves the target under the finger. */
+@media(max-width:700px) and (max-height:450px){
+ #workshop>#stage.hasMonth{--top-days:172px}
+ #stage.hasMonth #quickCalendar{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;padding-block:2px;align-content:start}
+ #stage.hasMonth #quickCalendar .qaMonths{grid-column:1/-1;--step:calc(100px / var(--rows))}
+ #stage.hasMonth #quickCalendar #qaFold{height:24px}
+ #stage.hasMonth #quickCalendar #qaBirthdays{height:24px;gap:4px;padding:0 2px}
+ #stage.hasMonth #quickCalendar .qaMonth{height:24px}
+ #stage.hasMonth #quickCalendar .qaWeek{height:15px}
+ body:has(#workshop:not([hidden]) #stage.hasMonth) #toolsList{
+  --offset:4px;padding:2px;scroll-snap-type:y proximity;scrollbar-color:#759abb #edf4fa;
+ }
+ body:has(#workshop:not([hidden]) #stage.hasMonth) #toolsList #navScroll{gap:2px}
+ body:has(#workshop:not([hidden]) #stage.hasMonth) #toolsList .prGroup{padding:1px;scroll-snap-align:start}
+ body:has(#workshop:not([hidden]) #stage.hasMonth) #toolsList #navScroll .prLink{height:40px;gap:1px}
 }

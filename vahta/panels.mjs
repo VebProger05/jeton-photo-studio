@@ -496,13 +496,6 @@ export function mountPanels({getHero, apply, preview, openSection, storyChange, 
     const paint=scrollTrack(lane,list);
     if(index===0){
       fitRows.observe(list);
-      const align=()=>{
-        const width=list.getBoundingClientRect().right-$('quickRail').offsetWidth;
-        if(innerWidth>980&&width>=200)$('stage').style.setProperty('--qa-panel',width+'px');
-        else $('stage').style.removeProperty('--qa-panel');
-      };
-      new ResizeObserver(align).observe(list);
-      window.addEventListener('resize',align);
     }
     list.addEventListener('keydown', moveWithinList);
     return {list,lane,chosen,paint};

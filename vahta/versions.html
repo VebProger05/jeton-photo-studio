@@ -170,7 +170,13 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
   .options button { padding-inline: 2px }
   .devices button { min-width: 31px }
 }
-@container (max-width: 610px) {
+@container (max-width: 765px) {
+  .head { padding-inline: 6px 10px }
+  .tabs { gap: 0 }
+  .tabs button { font-size: 13px; padding-inline: 4px }
+  .open { font-size: 13px }
+}
+@container (max-width: 625px) {
   .head { min-height: 45px; padding-inline: 10px }
   .tabs { display: none }
   select { display: block }
@@ -181,7 +187,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 <body>
 <header>
   <nav aria-label="Сравнение">
-    <a class="back" href="./?v=studio12" aria-label="Вернуться в Вахтовик">
+    <a class="back" href="./?v=studio13" aria-label="Вернуться в Вахтовик">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       <span>Вахтовик</span>
     </a>
@@ -206,7 +212,7 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 </header>
 <noscript>
   Включите JavaScript для сравнения или откройте одну из версий.
-  <a href="./?v=studio12">Новая версия</a> · <a href="../studio11/">24 декабря</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
+  <a href="./?v=studio13">Новая версия</a> · <a href="../studio12/">25 декабря</a> · <a href="../studio11/">24 декабря</a> · <a href="../studio10/">24 декабря, утро</a> · <a href="../studio9/">23 декабря</a> · <a href="../merch/">Классическая</a>
 </noscript>
 <main></main>
 <footer hidden>
@@ -234,14 +240,14 @@ footer { text-align: center; padding: 0 var(--gutter) 6px; font-size: 14px }
 </template>
 <script type="module">
 // Stored link IDs are permanent. Display order puts the newest releases first.
-const order = [0, 4, 3, 1, 2];
+const order = [0, 5, 4, 3, 1, 2];
 const editions = [
   {
-    name: 'Новая', url: './?v=studio12',
-    home: 'Под картинкой виден весь выбор. В чате с Мишуткой можно переслушать голосовые сообщения.',
-    calendar: 'Закрепите мини-календарь рядом с картинкой. Перетаскивайте задачи между датами и списком «Мои задачи».',
-    menu: 'В меню четыре сайта по четыре раздела в каждом. В «Сувенирах» есть мастерская жетонов и флагов.',
-    catalog: 'Все пять позиций видны в одной строке, а код сборки — над ней. Код каждой карточки расположен справа вверху.'
+    name: 'Новая', url: './?v=studio13',
+    home: 'Кнопка «Календарь» слева открывает план на месяц. Повторное нажатие возвращает сборку.',
+    calendar: 'Календарь занимает весь экран под шапкой. Сразу видны два месяца и «Дни рождения». Активная кнопка выделена рамкой.',
+    menu: 'Меню открывается ниже и правее. Кнопки меню и календаря остаются на виду.',
+    catalog: 'Выберите организацию, фон, лицо, модель и сюжет. После закрытия календаря все пять позиций остаются на месте.'
   },
   {
     name: '23 декабря', url: '../studio9/',
@@ -270,6 +276,13 @@ const editions = [
     calendar: 'Два месяца в отдельной панели. Второй месяц можно свернуть.',
     menu: 'Шестнадцать приложений в четырёх цветовых группах.',
     catalog: 'Пять столбцов. Фото занимает треть ячейки, выбранный код выделен синим.'
+  },
+  {
+    name: '25 декабря', url: '../studio12/',
+    home: 'Под картинкой виден весь выбор. Введите короткий код и нажмите «Пуск» для сборки.',
+    calendar: 'Календарь занимает место картинки. Под ним остаются строка выбора и пять столбцов конструктора.',
+    menu: 'Меню из четырёх групп открывается у левого края окна и закрывает боковую панель.',
+    catalog: 'В одной строке собраны все пять позиций, а над ней виден код сборки.'
   }
 ];
 const main = document.querySelector('main');
@@ -298,6 +311,11 @@ function align(panel) {
   if (!panel.ready || !launcher || !menu) return;
 
   const win = panel.frame.contentWindow;
+  // Close the calendar before showing the menu. A rail click dismisses it.
+  const toggle = doc.querySelector('#stripToggle');
+  if (toggle && (toggle.getAttribute('aria-expanded') === 'true') !== (view === 'calendar')) {
+    toggle.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  }
   // Show the menu without invoking click handlers that would focus the
   // search field in the old version, or save the classic sidebar setting.
   const pinned = panel.version === 2 && size === 'desktop';
@@ -306,10 +324,6 @@ function align(panel) {
   menu.hidden = !expanded;
   doc.querySelector('#shade').hidden = !expanded || pinned;
   launcher.setAttribute('aria-expanded', String(expanded));
-  const toggle = doc.querySelector('#stripToggle');
-  if (toggle && (toggle.getAttribute('aria-expanded') === 'true') !== (view === 'calendar')) {
-    toggle.dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
-  }
   // Keep the canvas at full size even when the catalogue fills the frame,
   // so returning to the main preview doesn't re-create the figure.
   panel.catalogStyle.disabled = view !== 'catalog';
@@ -353,7 +367,7 @@ function mount(panel, version) {
     align(panel);
     panel.state.hidden = true;
   });
-  frame.src = edition.url + (version === 0 ? '&preview=1' : version === 4 ? '?preview=1' : '');
+  frame.src = edition.url + (version === 0 ? '&preview=1' : version >= 4 ? '?preview=1' : '');
   panel.screen.replaceChildren(frame);
   scale(panel);
 }
@@ -392,7 +406,7 @@ function update() {
   parts.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   for (const panel of pair) {
     const edition = editions[panel.version];
-    const calendar = view === 'calendar' && (panel.version === 0 || panel.version === 4);
+    const calendar = view === 'calendar' && (panel.version === 0 || panel.version >= 4);
     panel.caption.textContent = edition[view];
     panel.open.href = edition.url + (calendar ? (panel.version === 0 ? '&' : '?') + 'calendar=1' : '');
     panel.open.setAttribute('aria-label', 'Открыть «' + edition.name + '»' + (calendar ? ' с календарём' : '') + ' в новой вкладке');
@@ -461,7 +475,7 @@ function create(index, version) {
 }
 
 function readLink() {
-  const hash = location.hash.match(/^#([0-4])-([0-4])-(home|calendar|menu|catalog)-(desktop|phone)$/);
+  const hash = location.hash.match(/^#([0-5])-([0-5])-(home|calendar|menu|catalog)-(desktop|phone)$/);
   const saved = hash && hash[1] !== hash[2];
   view = saved ? hash[3] : 'home';
   size = saved ? hash[4] : 'desktop';

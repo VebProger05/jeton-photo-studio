@@ -1,5 +1,5 @@
 import {icon} from './icons.mjs?v=studio10';
-import {calendarKey, dayNames, monthName, occurs, planDay, planToday, readPlans, shiftMonth, savePlans, plansTemporary} from './planner.mjs?v=studio12';
+import {calendarKey, dayNames, monthName, occurs, planDay, planToday, readPlans, shiftMonth, savePlans, plansTemporary} from './planner.mjs?v=studio13';
 import {holiday} from './holidays.mjs?v=studio11';
 
 const labels={birthday:'День рождения',holiday:'Праздник',home:'Отъезд домой',task:'Задача',note:'Заметка'};
@@ -26,7 +26,7 @@ function eventText(item){
 }
 
 // Only the selected date has a tab stop in the grid. Arrow keys move it and keep the mini calendar in sync.
-export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleMini,taskState,tell}){
+export function renderMonth(host,{selected,move,openDay,taskState,tell}){
  const board=element('div','mcBoard');
  const entryFocus=host.contains(document.activeElement)&&document.activeElement.id==='mcNew';
  const entryCursor=entryFocus?document.activeElement.selectionStart:null;
@@ -34,14 +34,10 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
  const view=element('div','mcView');
  view.innerHTML=`
   <div class="mcHead">
-   <button type="button" data-month-action="mini" aria-controls="quickCalendar" aria-pressed="${mini}" aria-label="Мини-календарь">${icon('columns')}</button>
    <button type="button" data-month-action="today" title="Перейти к сегодняшней дате" aria-label="Сегодня">${icon('calendar')}<span>Сегодня</span></button>
    <button type="button" data-month-action="prev" aria-label="Предыдущий месяц" title="Предыдущий месяц">${icon('down')}</button>
    <button type="button" data-month-action="next" aria-label="Следующий месяц" title="Следующий месяц">${icon('down')}</button>
    <h2 aria-live="polite"></h2>
-   <div class="mcKey"></div>
-   <button type="button" data-month-action="write" aria-label="Блокнот" title="Открыть блокнот">${icon('book')}<span>Блокнот</span></button>
-   <button type="button" data-month-action="close" aria-label="Вернуться к изображению" title="Вернуться к изображению">${icon('picture')}<span>К изображению</span></button>
   </div>
   <div class="mcWeek" aria-hidden="true">${dayNames}</div>
   <div class="mcGrid" role="group" aria-description="Стрелками выберите дату и нажмите Enter, чтобы открыть день."></div>
@@ -51,8 +47,6 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
  const today=planToday(),plans=readPlans(),name=monthName(selected);
  view.querySelector('h2').textContent=name;
  grid.setAttribute('aria-label',name);
- action('mini').title=mini?'Скрыть мини-календарь':'Показать мини-календарь';
- action('mini').onclick=toggleMini;
  action('today').onclick=()=>move(today);
  const tasks=mountTasks({board,host,plans,selected,move,taskState,tell});
  for(const [label,delta] of [['prev',-1],['next',1]]){
@@ -60,8 +54,6 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
    action(label).disabled=next===selected;
    action(label).onclick=()=>move(next);
  }
- action('close').onclick=()=>close();
- action('write').onclick=()=>write();
  grid.onkeydown=e=>calendarKey(e,selected,day=>{
    move(day);
    host.querySelector('.mcGrid [aria-pressed="true"]')?.focus({preventScroll:true});
@@ -71,7 +63,6 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
  const month=cursor.getMonth(),offset=(cursor.getDay()+6)%7;
  const length=new Date(cursor.getFullYear(),month+1,0).getDate();
  const weeks=Math.ceil((offset+length)/7);
- const types=new Set();
  grid.style.gridTemplateRows='repeat('+weeks+',minmax(0,1fr))';
  cursor.setDate(1-offset);
  for(let i=0;i<weeks*7;i++,cursor.setDate(cursor.getDate()+1)){
@@ -96,15 +87,12 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
    button.append(number);
    if(!entries.length)continue;
 
-   const dots=element('span','mcDots');
-   for(const kind of new Set(entries.map(i=>i.kind))){
-     dots.append(element('i','mc-'+kind));
-     types.add(kind);
-   }
-   button.append(dots);
+   button.classList.add('mcMarked');
+   button.dataset.kind=entries[0].kind;
    // Keep one task within dragging reach even on a busy holiday.
    const task=entries.find(i=>i.kind==='task');
    const visible=task?[task,...entries.filter(i=>i!==task)]:entries;
+   button.classList.add('mc-'+entries[0].kind+'-day');
    for(const item of visible.slice(0,2)){
      const badge=element('span','mcEvent mc-'+item.kind+(item.done?' mcDone':''),item.text);
      if(item.kind==='task')tasks.bind(badge,item);
@@ -113,7 +101,7 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
    if(entries.length>1)button.append(element('span','mcMore','+'+(entries.length-1)));
    if(entries.length>2)button.append(element('span','mcExtra','+'+(entries.length-2)));
 
-   // A phone has space for indicators on the day and a separate list of readable names.
+   // On small screens the event names appear below the grid.
    if(!outside){
      for(const item of entries){
        const chip=element('button','mcItem mc-'+item.kind+(item.done?' mcDone':''));
@@ -127,10 +115,6 @@ export function renderMonth(host,{selected,move,openDay,close,write,mini,toggleM
        agenda.append(chip);
      }
    }
- }
- const key=view.querySelector('.mcKey');
- for(const kind of order){
-   if(types.has(kind))key.append(element('span','mc-'+kind,kind==='home'?'Домой':labels[kind]));
  }
  board.prepend(view);
  host.replaceChildren(board);

@@ -23,8 +23,8 @@ const sites=[
  ['gifts','Мерч','shirt','shirthammer','Подарки для команды','Соберите серию именных сувениров или откройте мастерскую для работы с макетами.','Мастерская сувениров','../#series']]]
 ];
 const mod=(n,m)=>(n+m)%m;
-const addr=(i,j)=>'./?v=studio12&site='+sites[i][0]+'&section='+sites[i][3][j][0];
-const home='./?v=studio12';
+const addr=(i,j)=>'./?v=studio13&site='+sites[i][0]+'&section='+sites[i][3][j][0];
+const home='./?v=studio13';
 const glyph=k=>'<span>'+symbol(k)+'</span>';
 function cover(pic){
  if(pic==='flag')return '<svg class="prFlag" viewBox="0 0 180 165" aria-hidden="true"><path d="M28 155V10" stroke="#8ca3b0" stroke-width="5"/><path d="M31 17Q61 3 95 17T164 17V119Q135 133 95 119T31 119Z" fill="#fff"/><path d="M31 51Q61 37 95 51T164 51V119Q135 133 95 119T31 119Z" fill="#237ad2"/><path d="M31 85Q61 71 95 85T164 85V119Q135 133 95 119T31 119Z" fill="#db3b4b"/></svg>';
@@ -34,6 +34,40 @@ export function createPortal({tell,close,onFigure}){
  const list=$('navScroll'),menu=$('toolsList'),launcher=$('layout'),mask=$('shade');
  const portal=$('portal'),slides=$('slides'),sections=$('sections'),host=$('thematic');
  const main=$('workshop'),brand=$('wordmark'),intro=$('invite');
+ // Position from the actual rail, including when the comparison page opens
+ // the launcher directly. The first two months remain usable beside the menu.
+ const rail=$('quickRail');
+ function placeMenu(){
+   if(menu.hidden)return;
+   const headerBottom=$('mast').getBoundingClientRect().bottom;
+   const w=document.documentElement.clientWidth;
+   const calendar=$('quickCalendar');
+   const dock=rail.getBoundingClientRect(),months=calendar?.getBoundingClientRect();
+   const launcherRight=launcher.getBoundingClientRect().right;
+   let left=dock.bottom>headerBottom?Math.max(launcherRight,dock.right):launcherRight,top=headerBottom;
+   if(calendar&&!calendar.inert&&months.bottom>headerBottom&&months.width){
+     if(w-months.right>=285)left=months.right;
+     else top=months.bottom;
+   }
+   for(const el of [menu,mask]){
+     el.style.setProperty('--menu-left',left+'px');
+     el.style.setProperty('--menu-top',top+'px');
+   }
+ }
+ const bounds=new ResizeObserver(placeMenu);
+ [rail,$('mast')].forEach(node=>bounds.observe(node));
+ const changes=new MutationObserver(placeMenu);
+ changes.observe(menu,{attributes:true,attributeFilter:['hidden']});
+ // initAgenda builds the calendar immediately after createPortal returns.
+ queueMicrotask(()=>{
+   const calendar=$('quickCalendar');
+   if(calendar){
+     bounds.observe(calendar);
+     changes.observe(calendar,{attributes:true,attributeFilter:['inert','hidden']});
+   }
+ });
+ window.addEventListener('resize',placeMenu);
+ window.addEventListener('scroll',placeMenu,{passive:true});
  const closeMenu=(focus=false)=>{
   menu.hidden=mask.hidden=true;launcher.setAttribute('aria-expanded','false');
   if(focus)launcher.focus({preventScroll:true});
@@ -42,10 +76,15 @@ export function createPortal({tell,close,onFigure}){
  const tiles=[...list.querySelectorAll('.prLink')];
  launcher.onclick=()=>{
    if(!menu.hidden)return closeMenu(true);
-   menu.hidden=mask.hidden=false;launcher.setAttribute('aria-expanded','true');menu.scrollTop=0;
+   menu.hidden=mask.hidden=false;launcher.setAttribute('aria-expanded','true');menu.scrollTop=0;placeMenu();
    tiles[0].focus({preventScroll:true});
  };
  mask.onclick=()=>closeMenu(true);
+ // Tapping a rail control should both dismiss the menu and use that control,
+ // even in browsers which don't focus buttons on tap.
+ document.addEventListener('click',e=>{
+  if(!menu.hidden&&e.target!==mask&&!menu.contains(e.target)&&!launcher.contains(e.target))closeMenu();
+ },true);
  document.addEventListener('focusin',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!launcher.contains(e.target))closeMenu()});
  list.addEventListener('keydown',e=>{
   const n=tiles.indexOf(e.target);if(n<0)return;
@@ -103,7 +142,7 @@ export function createPortal({tell,close,onFigure}){
   if(i===3&&j<3){
     if(!figurine){
       host.setAttribute('aria-busy','true');
-      import('./workshop.mjs?v=studio12').then(({mountWorkshop})=>{
+      import('./workshop.mjs?v=studio13').then(({mountWorkshop})=>{
        if(ticket!==active)return;
        dispose=mountWorkshop(host,key);host.removeAttribute('aria-busy');
       }).catch(e=>{if(ticket===active){host.removeAttribute('aria-busy');tell('Не удалось открыть мастерскую. Обновите страницу.');console.error(e)}});

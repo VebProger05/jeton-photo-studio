@@ -23,12 +23,8 @@ dialog.vp{width:min(920px,96vw);max-height:94dvh;padding:0;overflow:auto;backgro
 .vp #vpDays button.vpMuted{color:#75869b}
 .vp #vpDays button[aria-current]{box-shadow:inset 0 0 0 1px var(--vpBlue);font-weight:600}
 .vp #vpDays button[aria-pressed=true]{background:var(--vpBlue);color:white;font-weight:600}
-.vpDots{position:absolute;inset:auto 0 4px;display:flex;justify-content:center;gap:3px}
-.vpDots i{width:5px;height:5px;border-radius:50%;background:#167ac5}
-.vpDots .home{background:#f16a27;display:block}
-.vpDots .note{background:#068d67}
-.vpDots .birthday{background:#bb4295}
-[aria-pressed=true] .vpDots i{background:white}
+.vp #vpDays button.vpMarked:not([aria-pressed=true]){background:#e1effd;font-weight:600}
+.vp #vpDays button.vpBirthday:not([aria-pressed=true]){background:#f0e8fc;color:#654099}
 .vp .vpReturn{margin-top:16px;padding-top:16px;border-top:1px solid var(--vpLine)}
 .vp .vpReturn>div{justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
 .vp .vpReturn label{font-weight:400}

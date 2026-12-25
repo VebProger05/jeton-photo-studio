@@ -1,0 +1,29 @@
+body.figureSite #workshop>#stage{display:none}
+body.figureSite #workshop{--stage-height:clamp(213px,31svh,412px)}
+#workshop>#figPanes{width:100%;padding:10px var(--catalog-inset);height:var(--stage-height);flex:none;--pane-height:calc(var(--stage-height) - 20px);--ws-gap:clamp(7px,.8vw,14px)}
+#workshop>#figPanes .wsImage>img{max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+#workshop>#figPanes .wsPane[data-format="PDF"] .wsImage>img{width:auto;height:auto;max-height:89%;max-width:90%;box-shadow:0 0 0 5px #fff,0 4px 8px #28496030}
+#workshop>#figPanes .wsPane[data-format="DXF"] .wsImage>img{width:85%;height:85%}
+#workshop>#figPanes .wsPane[data-format="MP4"] .wsImage>img{object-fit:contain}
+#figPanes .wsPane[data-format="MP4"] video{object-fit:contain;width:100%;height:100%;pointer-events:none}
+#figPanes .wsPane[data-format="MP4"] .wsImage:has(video){background:#112f49}
+#figPanes .wsPane[data-format="SVG"] .wsImage{background:#dbeaf7}
+#figPanes .wsPane[data-format="SVG"] .wsImage img{object-fit:contain}
+#figPanes [data-fp=play]{position:absolute;inset:9px auto auto 9px;color:#174768;background:#fff;border:1px solid #bed2e4;border-radius:50%;width:32px;height:32px}
+#figPanes [data-fp=play] .ico{width:16px;height:16px;fill:currentColor}
+#figPanes [data-fp=download]{color:#0668af}
+#figPanes .fpSize{position:absolute;bottom:49px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:5px;background:#fff;color:#144c73;box-shadow:0 1px 5px #022b4938;pointer-events:none;font-size:13px;white-space:nowrap}
+#figPanes .fpSize::before{content:'';display:block;height:5px;margin-bottom:3px;background:repeating-linear-gradient(90deg,#386893 0 1px,transparent 1px 6px);border-bottom:1px solid #386893}
+#figPanes .fpWaiting svg{visibility:hidden}
+#figPanes .fpWaiting:after{content:'';width:17px;height:17px;position:absolute;inset:4px;margin:auto;border-radius:50%;border:2px solid #a7c0d6;border-top-color:#063f78;animation:fpSpin 1s linear infinite}
+#figPanes .fpWaiting:disabled{opacity:1}
+@keyframes fpSpin{to{transform:rotate(360deg)}}
+@media(min-width:825px){
+ body.figureSite #workshop>#controls{height:max(314px,calc(100svh - var(--bar) - var(--stage-height) - clamp(98px,14.5svh,166px) - 76px))}
+}
+@media(max-width:824px){
+ body.figureSite #workshop{--stage-height:clamp(375px,66vw,507px)}
+ #workshop>#figPanes{--pane-height:calc((var(--stage-height) - 20px - var(--ws-gap))/2)}
+ #figPanes .fpSize{font-size:11px;padding:2px 5px;bottom:42px}
+ #figPanes [data-fp=play]{inset:6px auto auto 6px;width:27px;height:27px}
+}

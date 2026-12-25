@@ -1,15 +1,20 @@
-import {createPortal} from './portal.mjs?v=studio12';
+import {createPortal} from './portal.mjs?v=studio13';
 import {initContacts} from './contact.mjs?v=studio12';
-import {initAgenda} from './agenda.mjs?v=studio12';
-import {openPlanner} from './planner.mjs?v=studio12';
+import {initAgenda} from './agenda.mjs?v=studio13';
+import {openPlanner} from './planner.mjs?v=studio13';
 import {openJobs} from './jobs.mjs?v=studio12';
 const $=id=>document.getElementById(id);
 
 export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,exportProject,onFigure}){
- const {start,closeMenu}=createPortal({tell,close,onFigure}),stage=$('stage');
- const planner=(options={})=>openPlanner({card:name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!'),...options});
+ const stage=$('stage');
+ const {start,closeMenu}=createPortal({tell,close,onFigure:active=>{
+  if(stage.classList.contains('working')&&(active||$('workshop').hidden))agenda.picture();
+  onFigure?.(active);
+ }});
+ const wish=name=>card(name?'С днём рождения, '+name+'!':'С днём рождения!');
+ const planner=(options={})=>openPlanner({card:wish,...options});
  $('plannerNav').onclick=()=>planner();
- const agenda=initAgenda({planner,dialog,close,tell,icon,shareCode,exportProject});
+ const agenda=initAgenda({planner,card:wish,dialog,close,tell,icon,shareCode,exportProject});
  initContacts({dialog,close,icon,tell,notebook:agenda.notebook});
  $('standNav').onclick=()=>$('standOption').click();
  $('jobsNav').onclick=()=>openJobs({dialog,close,icon,tell,hero:getHero(),planner:()=>planner(),resume:()=>$('resumeNav').click()});
@@ -49,5 +54,5 @@ export function initHub({dialog,close,tell,icon,card,getHero,select,shareCode,ex
    else if(stage.classList.contains('focus'))exit();
 
  });
- return {start,planner,month:agenda.month,notebook:agenda.notebook,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
+ return {start,planner,month:agenda.month,birthdays:()=>{agenda.month();$('qaBirthdays').click()},notebook:agenda.notebook,plots:()=>select('plot'),jobs:()=>$('jobsNav').click(),merch:()=>$('merchNav').click()};
 }

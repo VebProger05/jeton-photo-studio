@@ -108,8 +108,9 @@ export function drawMonth(grid,selected,data,choose,allWeeks=false){
    button.setAttribute('aria-pressed',String(selected===s));
    if(s===now)button.setAttribute('aria-current','date');
    if(marks.size){
-    const dots=el('span','vpDots');
-    marks.forEach(k=>dots.append(el('i',k)));button.append(dots);
+    button.classList.add('vpMarked');
+    if(marks.has('birthday'))button.classList.add('vpBirthday');
+    else if(feast)button.classList.add('vpFeast');
    }
    button.disabled=!valid(s)||s<'1000-01-01';
    button.tabIndex=s===selected?0:-1;

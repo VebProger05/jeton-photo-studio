@@ -118,7 +118,6 @@
  #controls #lanes,#chosenRow{padding-right:calc(var(--catalog-inset) - 8px)}
 }
 @media(min-width:701px) and (max-height:1070px){
- #quickCalendar .qaFooter .qaLinks button{font-size:11px}
 }
 @media(max-width:470px){
  #mast #wordmark{left:calc(50% - 20px);font-size:clamp(12px,3.45vw,16px);letter-spacing:.055em}

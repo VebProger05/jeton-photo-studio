@@ -1,3 +1,5 @@
+import {planDay,readPlans,occurs,countdown} from './planner.mjs?v=studio13';
+import {holiday} from './holidays.mjs?v=studio11';
 import {stories,byPose,companies} from './catalog.mjs?v=studio7';
 import {places,poses,title,describe,coats,hats,heads,companyLimit,noteLimit} from './data.mjs?v=studio12';
 import {mountMascot} from './mascot.mjs?v=studio12';
@@ -8,7 +10,7 @@ import {icon} from './icons.mjs?v=studio10';
 import {capture,canRecord,mmss} from './voice-input.mjs?v=studio12';
 import {localDiary} from './diary.mjs?v=studio12';
 const links={
- notebook:['Блокнот','file'],month:['Мой календарь','calendar'],planner:['Мои задачи','calendar'],jobs:['Работа','case'],plots:['Сюжеты','movie'],merch:['Мерч-Студия','shirt'],
+ birthdays:['Дни рождения','calendar'],notebook:['Блокнот','file'],month:['Календарь','calendar'],planner:['Мои задачи','calendar'],jobs:['Работа','case'],plots:['Сюжеты','movie'],merch:['Мерч-Студия','shirt'],
  library:['Моя библиотека','folder'],map:['Страна героев','center'],village:['Посёлок героев','spark'],
  companies:['Организации','building'],registration:['Профиль','user'],tokens:['Жетоны','disks'],
  song:['Песня на свои стихи','movie'],resume:['Мои резюме','file'],
@@ -28,10 +30,133 @@ const sceneChoice=s=>command('story',s.id,s.label);
 const nextScenes={engineer:['story21','story7'],foreman:['story6','story11'],operator:['story8','story22'],survey:['story19'],driver:['story12','story13'],mechanic:['story9','story17'],rigger:['story10','story23']};
 const example='«Александр» с планшетом, Газстройпром, в зимнем лесу';
 const explain=(t,text,...buttons)=>({topic:t,text,buttons:buttons.map(b=>typeof b==='string'?command(b):b)});
-function answer(raw,h,last){
- const s=normalize(raw).replace(/^мишутка (?=.{4})/,'');
+const greeting=/^(?:(?:а |ну |и )?(?:мишутка|мишка|привет(?:ик)?|приветствую|здравствуй(?:те)?|здарова|доброе утро|добрый (?:вечер|день)|доброго дня|hello|hi|пожалуйста|подскажи(?:те)?|скажи(?:те)?)(?: |$))+/;
+const dayWord=/(?:^| )(сегодня|завтра|вчера|послезавтра)(?: |$)/;
+const wishText=/придум|напиши|сочин|пожела|поздрав|текст для|открытк/;
+const unknown=()=>explain('unknown','Не знаю точного ответа. Могу помочь со сборкой героя, открыткой или календарём. О чём хотите спросить?');
+const listNames=(items,limit=3)=>{
+ const names=items.slice(0,limit).map(item=>item.text.trim().slice(0,90));
+ return (items.length>limit?names.join(', ')+' и ещё '+(items.length-limit):names.length>1?names.slice(0,-1).join(', ')+' и '+names.at(-1):names[0]);
+};
+function calculate(raw){
+ const expression=raw.toLowerCase().replaceAll('ё','е').replace(/([а-я])[!,.:?]+/g,'$1 ').replace(/[?!]+$/,'').replace(/\s+/g,' ').trim().replace(greeting,'');
+ const m=expression.match(/^(?:сколько будет |сколько |вычисли |посчитай |чему равно )?(-?\d{1,9}(?:[.,]\d{1,6})?)\s*(плюс|минус|умножить на|разделить на|поделить на|[+\-−*×хx/÷])\s*(-?\d{1,9}(?:[.,]\d{1,6})?)=?$/);
+ if(!m)return;
+ const a=Number(m[1].replace(',','.')),b=Number(m[3].replace(',','.')),op=m[2];
+ const n=/^(плюс|\+)$/.test(op)?a+b:/^(минус|-|−)$/.test(op)?a-b:/^(умножить на|[*×хx])$/.test(op)?a*b:a/b;
+ if(!Number.isFinite(n))return explain('math','На ноль делить нельзя.');
+ if(Math.abs(n)>Number.MAX_SAFE_INTEGER)return explain('math','Для точного результата с такими числами лучше использовать калькулятор.');
+ return explain('math',n.toLocaleString('ru-RU',{maximumSignificantDigits:15})+'.');
+}
+function calendarAnswer(s,last){
+ const now=new Date();
+ const relative=dayWord.exec(s)?.[1];
+ const delta=({вчера:-1,завтра:1,послезавтра:2})[relative]||0;
+ const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+delta,12);
+ const day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+ const when=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const follow=/^(?:а |и )?(?:на )?(сегодня|вчера|завтра|послезавтра)$/.test(s)?last?.topic:'';
+ if(/^(сейчас )?((сколько |какое )?(сейчас )?врем(ени|я)|который (сейчас )?час)( сейчас)?$/.test(s))
+  return explain('time','По часам вашего устройства сейчас '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'.');
+ if(/(сколько.*(дней|суток).*до|когда).*нов(ый|ого) год/.test(s)){
+  const n=(Date.UTC(now.getFullYear()+1,0,1)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000;
+  const unit=n%100>=11&&n%100<=14?'дней':n%10===1?'день':n%10>=2&&n%10<=4?'дня':'дней';
+  return explain('countdown','До 1 января '+(now.getFullYear()+1)+' года '+n+' '+unit+'.','month');
+ }
+ if(/(?:сколько|когда).*домой|дата отъезда/.test(s))
+  return explain('home',countdown()||'В календаре нет предстоящей даты отъезда домой. Её можно указать в планировщике.','planner');
+ if(!wishText.test(s)&&(follow==='birthdays'||/дн(и|я|ем|ю|ей) рожден|день рожден|именинник/.test(s))){
+  if((relative||follow)&&!/внести|добав|запис|созда|отмет/.test(s)){
+   const people=readPlans().items.filter(i=>i.kind==='birthday'&&occurs(i,day));
+   const n=people.length;
+   if(n&&/у кого|кто|кого поздрав|чей/.test(s))return explain('birthdays',planDay(day)+(n===1?' день рождения отмечает ':' день рождения отмечают ')+listNames(people)+'.','birthdays');
+   return explain('birthdays',planDay(day)+(n?' в вашем календаре '+(n===1?'отмечен один день рождения.':'отмечены дни рождения ('+n+').')+' Откройте «Дни рождения», чтобы посмотреть список.':' в календаре нет отмеченных дней рождения.'),'birthdays','month');
+  }
+  return explain('birthdays','Откройте «Дни рождения» под двумя месяцами календаря. Введите имя и дату, затем нажмите «Добавить». Дата повторяется каждый год.','birthdays','month');
+ }
+ if(follow==='feast'||(relative&&/праздник/.test(s)&&!wishText.test(s))){
+  const event=holiday(day);
+  return explain('feast',planDay(day)+(event?' — '+event+'.':' в календаре праздников нет.'),'month');
+ }
+ if(follow==='schedule'||(relative&&/план[аыу]|задач|дел[ао]|что у меня|что (сегодня|завтра)$/.test(s)&&!/созда|добав|запис|постав|перенес|удал|отмет|как /.test(s))){
+  const tasks=readPlans().items.filter(i=>i.kind==='task'&&i.day===day&&!i.done);
+  if(tasks.length&&/что у меня|что (сегодня|завтра)|какие|назови|перечисли|покажи/.test(s))return explain('schedule','Дела на '+planDay(day)+' — '+listNames(tasks)+'.','month','planner');
+  return explain('schedule','На '+planDay(day)+(tasks.length?' в календаре осталось дел — '+tasks.length+'. Откройте календарь, чтобы посмотреть список.':' в календаре нет невыполненных задач.'),'month','planner');
+ }
+ if(/^(?:а |и )?(?:како[йе]|какая|что за|назови|скажи)? ?(?:сегодня|завтра|послезавтра|вчера|сейчас)? ?(?:за |у нас |будет )?(?:день(?: недели)?|дата|число|год|месяц)(?: сегодня| сейчас| завтра| вчера| послезавтра)?$/.test(s)||/^(?:а |и )?(сегодня|вчера|завтра|послезавтра)(?: (?:у нас )?(?:какой день|какое число|какая дата)( недели)?)?$/.test(s))
+  return explain('date',when[0].toUpperCase()+when.slice(1).replace(/\s+г\.?$/u,' года')+'.','month');
+}
+function answer(raw,h,last,name='',given=''){
+ const normalized=normalize(raw);
+ const s=normalized.replace(greeting,'').replace(/ пожалуйста$/,'').replace(/^(как дела|как ты|кто ты|спасибо|как тебя (?:зовут|звать)|кто я|доброе утро|ты кто|как поживаешь|что ты умеешь) (?:мишутка|мишка)$/,'$1');
+ if(/\d/.test(raw)){const result=calculate(raw);if(result)return result}
+ if(/^(?:как тебя зовут и )?(?:а )?(?:ты )?(?:что (?:ты )?(?:еще )?умеешь|что нибудь еще умеешь|можешь (?:мне )?помочь|чем (?:еще )?(?:ты )?можешь (?:мне )?помочь|чем занимаешься|что можно у тебя спросить|у меня (?:есть )?вопрос)$/.test(s))
+  return explain('intro','Я Мишутка! Могу подсказать, как собрать фигурку, найти день рождения в календаре или придумать пожелание. С чего начнём?');
+ if(/^(?:задай (?:мне )?вопрос|поговори со мной|давай (?:поговорим|пообщаемся))$/.test(s))
+  return explain('conversation','Кому вы хотите сделать подарок — коллеге, другу или кому-то из близких?');
+ if(last?.topic==='conversation'&&/коллег|друг|подруг|близк|родн|мам|пап|семь/.test(s))
+  return explain('holiday','Можно сделать открытку с вашим фото и записать пожелание своим голосом. Для какого случая подберём текст?','holiday');
+ if(/(?:ты (?:все знаешь|знаешь все|можешь отвечать на любые вопросы)|откуда ты (?:это )?знаешь|на какие вопросы (?:ты )?отвечаешь|что ты знаешь$)/.test(s))
+  return explain('ai','Лучше всего я знаю «Вахтовик». Я помогаю с фигурками и открытками, вижу даты и задачи в этом браузере. За свежими новостями и погодой следить не умею.');
+ if(/^(ты )?(умеешь|можешь) (?:считать|посчитать|решать примеры)$/.test(s))
+  return explain('math','Да. Можете спросить, например, сколько будет 14 умножить на 3.');
+ if(/^(?:ты )?(?:меня слышишь|слышишь меня|ты меня понимаешь)$/.test(s))
+  return explain('voice','Ваш вопрос вижу. Чтобы спросить голосом, нажмите микрофон, произнесите вопрос и проверьте текст перед отправкой.');
+ if(/ерунд|чушь|бессмысл|не то спросил|ты что несешь|не понял меня|ты не понимаешь|ты ошибся|ты не прав|ответ.*не по теме/.test(s))
+  return explain('clarify','Похоже, я не так понял вопрос. Что именно вы хотели узнать?');
+ if(/^(?:где|куда|как).*(?:виртуальн.*реальност|вернуть (?:изображение|сборку))|выйти из календаря|(?:закрыть|скрыть) (?:весь )?календар/.test(s))
+  return explain('month','«Виртуальная реальность» — главный экран с фигуркой. Когда открыт календарь, нажмите ещё раз синюю кнопку слева. Выбранная сборка вернётся.');
+ if(/^(?:что значит|зачем|что делает|как работает|для чего нужен|где) (?:кнопка |кнопку )?пуск$/.test(s))
+  return explain('intro','«Пуск» применяет выбранные организацию, фон, лицо, модель и сюжет. Можно также ввести код сборки, например 1252, и нажать Enter.');
+ if(/^(?:кто такой|что значит|что такое) михалыч$/.test(s))
+  return explain('stand','«Михалыч» — пример имени на верхнем диске подставки. Его можно заменить своим именем в разделе «Подставка».','stand');
+ if(/(?:размер шрифта|шрифт (?:на сайте|в чате)|увеличить текст на сайте)/.test(s))
+  return explain('font','На компьютере увеличьте страницу сочетанием Ctrl и плюса. Ctrl и ноль вернут исходный масштаб. На телефоне используйте масштаб в меню браузера.');
+ if(/^(?:что такое|что значит) (?:ии|искусственный интеллект)$/.test(s))
+  return explain('ai','Искусственный интеллект — программы, которые учатся на примерах. Например, языковая модель может по вашему описанию придумать текст открытки. Кнопка «ИИ» проверит, доступна ли такая модель в браузере.');
+ if(/^(?:как открыть|где|покажи|как найти) (?:главное )?меню(?: приложений)?$/.test(s))
+  return explain('menu','Нажмите на четыре квадрата в левом верхнем углу. Повторное нажатие закроет меню.');
+ if(/^(?:что такое|что ты знаешь (?:о|про)|расскажи (?:о|про)) газпром(?:е)?$/.test(s))
+  return explain('companies','«Газпром» — российская энергетическая компания, которая занимается добычей, транспортировкой и поставками газа. В конструкторе её можно выбрать в столбце «Организация».','companies');
+ if((!s&&normalized)||/^(кто ты такой|что (ты )?умеешь|что ты можешь( делать)?|что еще умеешь|как называется (этот )?сайт|спроси меня|помоги( мне)?|помощь|возможности|твои возможности|как пользоваться( сайтом| конструктором)?|начать|что (это )?за сайт|что такое (вахтовик|виртуальная реальность)|виртуальная реальность|чем (ты )?можешь помочь|что можно (тут|здесь) сделать)$/.test(s))
+  return explain('intro','Я Мишутка! Помогу собрать фигурку, сделать открытку или разобраться с календарём. Что хотите попробовать?');
+ if(!s)return unknown();
+ if(/^(как (у тебя |твои )?дела|как ты|как жизнь|как настроение|что делаешь|как сам|как поживаешь|ты тут|ты здесь|как у тебя дела|как твое настроение)$/.test(s))
+  return explain('hello','Всё хорошо, спасибо! Я на связи. Чем могу помочь?');
+ const introduced=s.match(/^(?:меня зовут|мое имя) ([а-яa-z-]{2,28}(?: [а-яa-z-]{2,28})?)$/);
+ const explicitName=raw.trim().match(/^[Яя]\s+([А-ЯЁ][а-яё]{1,24})[!.]?$/u);
+ if(introduced||explicitName){
+  const given=explicitName?.[1]||introduced[1].split(' ').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+  return {...explain('identity','Приятно познакомиться, '+given+'! Я Мишутка. Чем могу помочь?'),given};
+ }
+ if(/^(сколько тебе лет|когда (твой|у тебя) день рождения|какой у тебя возраст|назови свой возраст)$/.test(s))
+  return explain('identity','Я виртуальный медвежонок. У меня нет возраста и даты рождения.');
+ if(/^(что такое вахта|что значит вахта|что такое вахтовый метод( работы)?)$/.test(s))
+  return explain('work','Вахта — это период работы вдали от дома. На это время бригада живёт рядом с объектом, а после смены вахты возвращается домой.');
+ if(/^(где ты живешь|ты откуда(?: родом)?|ты где|где ты находишься|откуда ты|где твой дом)$/.test(s))
+  return explain('identity','Мой дом — сайт «Вахтовик». Здесь я помогаю разобраться с фигурками, открытками и календарём.');
+ if(/^(время|который (сейчас )?час|сколько (сейчас )?времени|какое (сейчас )?время) (сейчас )?(в москве|по москве|мск)$/.test(s))
+  return explain('time','В Москве сейчас '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})+'.');
+ if(/^(ты кто|кто ты|как (тебя |вас )?(зовут|звать)|как зовут тебя|какое у тебя имя|твое имя|ты мишутка|ты (робот|бот|человек)|какая у тебя профессия|как зовут мишутку|кто такой мишутка|как твое имя)$/.test(s))
+  return explain('identity','Я Мишутка, белый медвежонок и виртуальный помощник «Вахтовика».');
+ if(/^(как (меня зовут|зовут меня)|мое имя|кто я|ты знаешь (мое имя|как меня зовут)|как мое имя)$/.test(s))
+  return explain('identity',last?.given||given?'Вы представились как «'+(last?.given||given)+'».':name?'В вашем профиле указано имя «'+name+'».':'Пока не знаю вашего имени. Его можно указать в профиле.','registration');
+ if(/^(спасибо|благодарю|супер|класс|отлично|ок|хорошо|понятно|большое спасибо)( тебе| большое| за помощь)?$/.test(s))
+  return explain('thanks','Рад помочь!');
+ if(/^(пока|до свидания|спокойной ночи|до встречи|до завтра)$/.test(s))return explain('bye','До встречи! Хорошей смены!');
+ if(/погод[ауыое]|прогноз погоды|сколько градусов|какая температур/.test(s))return explain('weather','У меня нет доступа к текущей погоде. Проверьте прогноз для своего населённого пункта в приложении погоды.');
+ if(/^(?:а |и )?(?:как )?(?:его |ее )?(?:закрыть|убрать|свернуть|вернуться)(?: календарь| к изображению| к сборке)?$/.test(s)&&(last?.topic==='month'||/календар/.test(s)))
+  return explain('month','Нажмите ещё раз на выделенную синим кнопку «Календарь» слева. Оба месяца закроются, и вы снова увидите свою сборку.');
+ const calendar=calendarAnswer(s,last);
+ if(calendar)return calendar;
+ if(/звук|динамик|не слышно|не слышу|почему молчишь|озвуч|нет голоса|включить голос/.test(s)&&!/открытк|видео|запис|песн|ролик|сообщ|музык|фильм/.test(s))
+  return explain('voice','Ответы озвучиваются автоматически, если устройство поддерживает русскую речь. Нажмите на треугольник у ответа для повтора. Если звука нет, проверьте громкость и голосовые настройки устройства.');
+ if(/^(ты (можешь|умеешь) петь|спой( мне)?( песню)?)$/.test(s))
+  return explain('song','Я умею читать ответы вслух. Для работы с текстом и мелодией откройте раздел «Песни».','song');
  if(/сравн.*верси|верси.*сравн|стар(ая|ую|ой).*верси|предыдущ.*верси|прежн.*верси/.test(s))
   return explain('versions','Откройте «Сравнить версии» рядом с шестерёнкой. Выберите два варианта и сравните главную, меню, столбцы или календарь. Можно переключиться на вид с телефона.','versions');
+ if(/^(?:повтори|можешь повторить|повтори (?:свой |последний )?ответ)$/.test(s)&&last?.text)
+  return explain(last.topic,last.text,...(last.buttons||[]));
  if(/истори.*(разговор|переписк|диалог|чата)|прослушать|повтори.*(ответ|вопрос)|сохран.*(разговор|диалог|переписк)/.test(s))
   return explain('history','Кнопка с треугольником у каждого вопроса и ответа включает повтор. В этом браузере сохраняются последние 30 пар. Чтобы очистить историю, нажмите на корзину вверху и подтвердите удаление.');
  if(/голосов.*(сообщ|отправ)|сообщ.*голос|написать.*(макс|max)|почт|через max/.test(s))
@@ -42,15 +167,15 @@ function answer(raw,h,last){
  const stand=last?.topic==='stand';
  const brief=raw.replace(/^мишутка[!, .]+(?=.{4})/i,'')
   .replace(/каск[а-яё]*\s+(?:на |в )?(бел|ж[её]лт|оранжев|син|красн)[а-яё]*/iu,'$1ая каска');
- const prompt=describe(brief);
+ const prompt=describe(brief.replace(/^(?:привет(?:ик)?|здравствуйте|добрый день|здравствуй)[, .!]+/i,''));
  const site=Object.keys(aka).find(id=>aka[id].test(s));
  const story=stories.find(x=>s.includes(normalize(x.label)))||stories.find(x=>x.pattern.test(s));
  if(/блокнот|заметк|записать мысл|записать иде/.test(s))
-  return explain('notebook','Выберите дату в календаре слева и нажмите «Записать». Текст сохранится в этом браузере. Заметку за этот день можно найти и в разделе «Мои задачи».','notebook','month');
+  return explain('notebook','Слева нажмите «Записать». Выберите день и введите текст. Заметка сохранится в этом браузере.','notebook','month');
  if(/календар|когда.*день рожден|именинник|какие праздник|посмотреть.*праздник/.test(s))
   return explain('month','Нажмите «Календарь» слева, чтобы увидеть праздники, дни рождения и задачи. Выберите дату и добавьте событие. Ещё одно нажатие на «Календарь» вернёт изображение.','month','planner','notebook');
- if(/сегодня|планировщик|задач|сколько.*домой|дата отъезда|напомин|записать.*день рожден/.test(s))
-  return explain('planner','Откройте «Календарь» и запишите дело в «Мои задачи». Перетащите его на дату в календаре. Если планы изменятся, перенесите задачу на другой день или верните в список. Кнопка «Сегодня» вернёт текущую дату.','planner');
+ if(/планировщик|задач|напомин/.test(s))
+  return explain('planner','Откройте «Календарь» и запишите дело в «Мои задачи». Перетащите его на дату в календаре. Если планы изменятся, перенесите задачу на другой день или верните в список. Кнопка «Сегодня» вернёт текущую дату.','month','planner');
  if(/ваканс|отклик|ищу работу|искать работу|трудоустро/.test(s))
   return explain('jobs','В разделе «Работа» можно найти предложения на hh.ru, сохранить ссылку, условия вахты и статус отклика. Резюме и задачи открываются оттуда же.','jobs','resume');
  if(/позвон|телефон.*номер|набрать номер/.test(s))
@@ -83,7 +208,7 @@ function answer(raw,h,last){
   return explain('stand','Нижнее кольцо — '+(h.standBottom===5?'5':'7')+' мм, два верхних — по 7 мм. Для нижнего можно выбрать 5 или 7 мм. Диаметры снизу вверх — 104, 96 и 88 мм. Ширина ступеньки 4 мм с каждой стороны. Штырь Ø50 мм составляет одно целое с нижним кольцом. Наденьте среднее кольцо, сверху установите кольцо с именем глухим гнездом вниз. Приклейте круглое основание фигурки Ø80 × 5 мм к плоскому верху. Ось и стыки колец оставьте свободными.','stand');
  if(/резюме|резуме|портфолио|анкет[уыа]|ищу работу/.test(s))
   return explain('resume','Нажмите на четыре квадрата и выберите «Резюме». Добавьте опыт и навыки. В блоке видео можно выбрать файл или записать обращение с камеры. Проверьте резюме перед скачиванием.','resume');
- if(/открытк|запис.*(голос|поздрав)|прикрепить аудио/.test(s)&&!/пожелан|напиши|придумай|обним|фото|портрет|фон/.test(s))
+ if(/открытк|запис.*(голос|поздрав)|прикрепить аудио/.test(s)&&!/пожелан|напиши|придумай|обним|фото|портрет|(^| )фон/.test(s))
   return explain('holiday','Нажмите на четыре квадрата и выберите «Открытки». Выберите фон, добавьте слова и портрет. В блоке «Звук открытки» можно записать свой голос или загрузить аудио. Нажмите «Скачать со звуком» и передайте получателю HTML-файл.','holiday','sound');
  if(/стих|песн|петь|караоке|пою|музык|мелоди/.test(s))
   return explain('song','В разделе «Песни» можно вписать слова или загрузить текстовый файл. Нажмите «Сочинить мелодию по стихам» или загрузите свою аудиодорожку. Текст и музыку можно скачать вместе.','song');
@@ -91,18 +216,14 @@ function answer(raw,h,last){
   return explain('video','В разделах «Ролики» и «Фильмы» есть образцы роликов с готовым звуком. Для поздравления своим голосом откройте «Открытки».','holiday','samples','newyear');
  if(/сво[юя].*(поз|модел)|в полный рост|вырезать фигуру|силуэт/.test(s))
   return explain('story','Нажмите значок загрузки рядом с «Модель». Загрузите снимок в полный рост и уберите фон или обведите фигуру. Такая модель видна на иллюстрации и в PNG. Для 3D используется выбранная модель из каталога.','stories');
- if(/сво[ийеюя].*фон|фон.*(сним|фото|загруз|сво)|фото.*фон/.test(s))
+ if(/сво[ийеюя].* фон|(^| )фон.*(сним|фото|загруз|сво)|фото.* фон/.test(s))
   return explain('places','В окне «Фон» нажмите «Загрузить свой фон», выберите фото и подтвердите выбор. На открытке можно использовать тот же фон или другой снимок.','places','holiday');
  if(/каталог|меню|пере[кл].*картин|смен.*картин|листать|прокрутк|слайд шоу/.test(s))
   return explain('intro','В каталоге пять разделов. Выберите организацию, фон, лицо, модель и сюжет, затем нажмите «Пуск». Четыре квадрата открывают приложения. Календарь находится слева. Сохранение и экспорт находятся под шестерёнкой.','overview');
  if(story&&s===normalize(story.label))return explain('story','При выборе сюжета «'+story.label+'» фон останется прежним. Изменить его можно в разделе «Фон».',sceneChoice(story),'stories');
- if(/^(привет( мишутка)?|приветствую|добр(ый|ое) (вечер|утро|день)|здравствуй(те)?|что (ты )?умеешь|помоги|помощь|кто ты|начать)$/.test(s)||/возможност|чем (ты )?можешь помочь|как пользоваться/.test(s))
-  return explain('intro','Я Мишутка! Со мной можно на ты. Я помогу выбрать героя, сделать открытку или запланировать дела.');
- if(/^(спасибо|благодарю|супер|класс|отлично|ок|хорошо|понятно)( тебе| большое| за помощь)?$/.test(s))
-  return explain('intro','Рад помочь! Если захотите вернуться к герою на другом устройстве, сохраните проект .vahta.','project');
  if(/где хран|конфиденц|переда[ею]|приватн|данные|на сервер|удалить фото|убрать фото/.test(s))
   return explain('photo','Портрет обрабатывается в браузере. Чтобы убрать его со сцены, выберите лицо из каталога. У сохранённых героев останутся свои копии. Файл .vahta может содержать фрагменты портретов, делитесь им только с согласия участников.','faces','shelf');
- if(/(что|кто|какой|какая).*(выбран|сейчас|текущ|мо[ей] геро|на сцене)|моя фигурка|мой герой/.test(s)&&!/подстав|диск|надпис|дне|дно|снизу/.test(s))
+ if(/(что|кто|какой|какая).*(выбран|сейчас|текущ|мо[ей] геро|на сцене)|моя фигурка|мой герой/.test(s)&&/выбран|на сцене|геро|фигурк|модел|(^| )фон|каск/.test(s)&&!/подстав|диск|надпис|дне|дно|снизу/.test(s))
   return explain('current','Ваш герой — '+(h.name||'Вахтовик')+', '+title(h).toLowerCase()+'. Модель «'+(h.cutout?'Своя модель':poses[h.pose])+'», фон «'+(h.background?'Свой фон':places[h.place])+'». Высота фигурки без поворотной подставки '+h.height+' мм.','spin','settings');
  if(/(что|какие|какая).*(написан|надпис).*(сейчас|диск|подстав|дне|снизу)|текущие надписи/.test(s)){
   const fields=[h.standName||h.name||'Вахтовик',h.companyText||companies[h.company]?.[0]||h.customCompany||'Вахта',h.standSite||'Без надписи'];
@@ -122,10 +243,12 @@ function answer(raw,h,last){
   return explain('holiday','Выберите одну из четырёх зимних иллюстраций или свой фон. Добавьте пожелание, портрет и звук. Скачайте открытку со звуком или отдельно картинку PNG.','holiday','card',suggest('Придумай пожелание к Новому году','Идея пожелания','spark'));
  if(/видео|ролик|mp4|мп4|анимаци/.test(s))
   return explain('video','В разделах «Ролики» и «Фильмы» можно посмотреть два образца со звуком. В «Экспорте» доступен отдельный MP4 с вращением фигурки и своей надписью без звука.','samples','newyear','export');
- if(/придум.*(текст|подар|пожел|поздр|год|фраз)|напиши|пожелан|поздрав[ьи]|сочин|составь|вариант текста/.test(s)||['wish','holiday'].includes(last?.topic)&&/еще|вариант|друг|короче/.test(s)){
-  const wishes=/нов[ыо]|праздн/.test(s)||last?.topic==='holiday'||last?.holiday?['С Новым годом! Тепла вдали от дома!','Пусть новый год начнётся с добрых встреч!','Лёгких смен и тёплых встреч в новом году!']:['Пусть каждая вахта кончается встречей дома!','Спасибо за надёжное плечо на смене!','Тёплых встреч после каждой вахты!'];
-  const n=last?.topic==='wish'?((last.index??0)+1)%wishes.length:0;
-  return {...explain('wish',wishes[n],command('card',wishes[n]),command('holiday',wishes[n]),suggest('Ещё вариант','Другой вариант','reset')),index:n,holiday:wishes[0].includes('Новым')};
+ const another=['wish','holiday'].includes(last?.topic)&&/^(?:а |и )?(?:еще|вариант|другой|другое|короче|покороче)(?: один)?(?: вариант| пожелание)?$/.test(s);
+ if(/пожелан|поздрав[ьи]|вариант текста|придум.*(подар|пожел|поздр|новый год)|(?:напиши|сочини|составь|придумай).*(открытк|нов[ыо].*год|пожел|поздр|день рожден|днем рожден)/.test(s)||another){
+  const birthday=/дн(ем|я) рожден|день рожден/.test(s)||another&&last.birthday;
+  const wishes=birthday?['С днём рождения! Здоровья и тёплых встреч!','С днём рождения! Счастья и удачи!','С днём рождения! Пусть сбудутся мечты!']:/нов[ыо].*год/.test(s)||another&&last.holiday?['С Новым годом! Тепла вдали от дома!','Пусть новый год начнётся с добрых встреч!','Лёгких смен и тёплых встреч в новом году!']:['Пусть каждая вахта кончается встречей дома!','Спасибо за надёжное плечо на смене!','Тёплых встреч после каждой вахты!'];
+  const n=another&&last?.topic==='wish'?((last.index??0)+1)%wishes.length:0;
+  return {...explain('wish',wishes[n],command('card',wishes[n]),command('holiday',wishes[n]),suggest('Ещё вариант','Другой вариант','reset')),index:n,birthday,holiday:wishes[0].includes('Новым')};
  }
  if(at(/открытк|поздрав|подар[оа]|сувенир/,'holiday'))return explain('holiday','Выберите героя и фон, добавьте пожелание. Для голосового поздравления откройте «Открытку со звуком» и нажмите «Записать голос».','card','holiday','places');
  if(/сохранить фото|скачать фото|сохранить картинку/.test(s))return explain('export','Чтобы получить изображение готового героя, откройте «Экспорт» и скачайте сцену или героя без фона в PNG.','export');
@@ -135,7 +258,7 @@ function answer(raw,h,last){
  if(/открыть проект|восстанов|перенес|другом (телефоне|устройстве|компьютере)|импорт|загрузить проект|мои герои/.test(s))
   return explain('save','На исходном устройстве скачайте проект .vahta. На другом откройте «Мои герои» → «Открыть файл» и выберите этот проект. Сохраните героя в новом браузере.','shelf','project');
  if(/четыре файл|4 stl|сколько (файл|детал|стл|stl)|комплект|все детал|собрать диски|архив|набор детал|все файл/.test(s)||stand&&!/геро|сюжет|проект|фото/.test(s)&&/скач|сохран|печат|файл|собрат|экспорт/.test(s))return printKit();
- if(/разъем|голов|корпус|ше[яиею]|штифт|гнезд|разделить|раздельн/.test(s))
+ if(/разъем|голов|корпус|ше[яиею]|штифт|гнезд|разделить|раздельн/.test(s)&&/печат|детал|части|фигур|стл|stl|разъем|раздел|раздельн|отдельн|склей|склеить|штифт|гнезд|снять голову|корпус/.test(s))
   return explain('print','Откройте настройки и включите «Показать разъём на шее». В «Экспорте» выберите «Голова и корпус», чтобы скачать два STL одним архивом. До склейки проверьте посадку деталей.','settings','export');
  if(/3mf|цветн.*(модел|файл|3д|3d|печат|фигур)|stl.*цвет|цвет.*stl/.test(s))
   return explain('print','Для цветной фигурки выберите в «Экспорте» формат 3MF. Он хранит цвета и текстуру лица для совместимых программ. В STL записана только форма.','export','spin');
@@ -152,35 +275,35 @@ function answer(raw,h,last){
  if(at(/сохра|проект|vahta|библиотек/,'save'))return explain('save','Кнопка «Сохранить» добавит героя в «Мои герои» в этом браузере. Для резервной копии скачайте файл .vahta. Он может содержать фрагменты фотографий.','project','shelf');
  if(/экспорт|скача|выгруз|формат|получить файл/.test(s))
   return explain('export','Для печати выберите STL или 3MF, для изображения — PNG, а для продолжения работы на другом устройстве — проект .vahta.','export','stand','project');
- if(/лица|лицо|лиц[оуе]|портреты|физионом|бород|волос|усы/.test(s)&&(!Object.keys(prompt).length||!/(сделай|создай|собери|добавь)/.test(s)))
+ if(/(^| )лиц[аоуе]( |$)|портреты|физионом|бород|волос|усы/.test(s)&&(!Object.keys(prompt).length||!/(сделай|создай|собери|добавь)/.test(s)))
   return explain('photo','Нажмите заголовок «ЛИЦО» над столбцом C. Сверху пять готовых вариантов. Ниже пять рядов пустых рамок. Нажмите на рамку, чтобы сохранить в ней портрет для других героев в этом браузере.','faces','photo');
  if(/\b(gpt|ai)\b|(^| )ии( |$)|нейросет|искусственн|кто отвеч|как работаешь|чат бот/.test(s))
   return explain('ai','Я отвечаю по справке «Вахтовика» и предлагаю действия с героем. В режиме «ИИ» модель браузера может придумать поздравление или подробнее объяснить задачу. Короткие вопросы и команды обрабатывает сам конструктор. Распознавание речи может использовать онлайн-службу браузера.');
- if((/по описан|как (собра|созда|сдела).*геро|с чего нач|хочу (создать|собрать) героя/.test(s)&&!story&&!prompt.job)||!s)
+ if((/по описан|как (собра|созда|сдела).*геро|с чего нач|хочу (создать|собрать) героя/.test(s)&&!story&&!prompt.job))
   return explain('description','Опишите профессию, одежду и место. Имя поставьте в кавычки. Например, '+example+'. Я покажу, что нашёл, и предложу применить изменения.',suggest(example,'Попробовать пример','spark'),'settings');
  if(/буровик|бурильщи/.test(s)&&/сюжет|подб[ое]|созда|соб[еир]/.test(s))
   return explain('story','Для буровика подойдёт «Контроль давления» или «Замер показаний». Сначала выберите сюжет, затем поменяйте фон на «Буровая».',sceneChoice(byPose.story22),sceneChoice(byPose.story8),command('place','rig',places.rig));
- if(/подбери|подобрать|посовет|порекомендуй|подходит|предложи|для (инженер|водител|мастер|механик|монтажник)/.test(s)&&!story){
+ if(/подбери|подобрать|посовет|порекомендуй|подходит|предложи|для (инженер|водител|мастер|механик|монтажник)/.test(s)&&!story&&(prompt.job||/геро|модел|поз[уаы]|сюжет|фигурк/.test(s))){
   const job=prompt.job||h.job;
   const list=nextScenes[job]||['hug','story14'];
   return explain('story','Для профессии «'+title({...h,job})+'» подойдут '+list.map(id=>'«'+byPose[id].label+'»').join(' или ')+'.',...list.map(id=>sceneChoice(byPose[id])),'stories');
  }
- if((/фон|место|локаци/.test(s)||site)&&!story&&!prompt.job&&!prompt.name){
+ if((/(^| )фон[аеуы]?( |$)|локаци/.test(s)||site)&&!story&&!prompt.job&&!prompt.name){
   return explain('places','Сейчас выбран фон «'+(h.background?'Свой фон':places[h.place])+'». Его можно поменять отдельно от героя.',...(site?[command('place',site,places[site])]:[command('place','forest',places.forest),command('place','rig',places.rig)]),'places');
  }
- if(Object.keys(prompt).length&&(prompt.name||prompt.job||prompt.company||prompt.pose||prompt.mascot!=null||prompt.hat!=null||prompt.tint!=null||/создай|сделай|собери|добавь|выбери|поменяй|хочу/.test(s))&&!/как (менять|изменить)|где поменять/.test(s)){
+ if(!/^(?:а )?(как|кто|что|когда|зачем|почему|како[еиюй]|какая|сколько|где|чем) /.test(s)&&Object.keys(prompt).length&&(prompt.name||prompt.job||prompt.company||prompt.pose||prompt.mascot!=null||prompt.hat!=null||prompt.tint!=null||/создай|сделай|собери|добавь|выбери|поменяй|хочу/.test(s))&&!/как (менять|изменить)|где поменять/.test(s)){
   const changes=[prompt.name,prompt.company&&companies[prompt.company][0],prompt.job&&title({...h,...prompt}),prompt.pose&&'«'+poses[prompt.pose]+'»',prompt.place&&places[prompt.place],prompt.tint!=null&&'цвет формы — '+coats[prompt.tint][0].toLowerCase(),prompt.hat!=null&&'цвет каски — '+hats[prompt.hat][0].toLowerCase(),prompt.mascot&&'Мишутка рядом',prompt.mascot===false&&prompt.pose!=='hug'&&'без талисмана',prompt.face!=null&&('лицо «'+heads[prompt.face]+'»'+(h.photo?' вместо фото':''))].filter(Boolean);
   if(changes.length)return explain('description','Нашёл подходящие настройки. '+changes.join(' · ')+'. Применить их к герою?',command('describe',brief),'settings');
  }
  if(/^(сделай|создай|собери|подбери|придумай).*(героя|фигурку|человека)$/.test(s))
   return explain('description','Опишите внешность, профессию или обстановку. Я предложу подходящие настройки. Например, '+example+'.',suggest(example,'Попробовать пример','spark'),'stories');
- if(/сюжет|силуэт|поз[ауы]|модел|сцен|варианты|обним/.test(s)||story)
+ if(/сюжет|силуэт|(^| )поз[ауы]( |$)|модел|сцен|обним/.test(s)||story&&!/^(как|почему|что|кто|где|зачем) /.test(s))
   return explain('story','В каталоге '+Object.keys(poses).length+' модели. Можно искать по названию или профессии. Базовые модели и инструменты доступны в настройках.',...(story?[sceneChoice(story)]:[]),'stories','settings');
  if(/организац|компани|форм[ауые]|професси|цвет|одежд|каск|экипиров|настрой|имя/.test(s))
   return explain('settings','Выберите организацию в разделе A. Профессию, цвет формы, каску и инструмент можно менять в настройках. Для длинного ФИО есть отдельное поле на верхнем диске.','settings','stand');
  if(last?.buttons?.some(b=>b.action)&&/^(да|давай|сделай|применить|покажи|открой|хочу|и как)$/.test(s))
   return explain(last.topic,'Откройте меню с тремя точками у ответа и выберите действие.',...last.buttons);
- return explain('unknown','Я помогаю с конструктором «Вахтовик». Что вам ближе — сделать героя по описанию, подписать подставку или выбрать файл для печати?');
+ return unknown();
 }
 function printKit(){
  return explain('stand','В «Подставке» проверьте надписи на трёх дисках и на дне. В архиве четыре STL и инструкция. Нижнее кольцо печатается вместе со штырём. Наденьте среднее кольцо и верхнее с именем. Приклейте основание фигурки только к верхнему кольцу.','stand');
@@ -218,18 +341,17 @@ async function startModel(info,signal,progress){
   let result;
   if(toEnglish){
    const text=await toEnglish.translate(base,{signal});
-   const en=reference.topic==='wish'?await ask('Write only one very short greeting of at most 5 words, with no quotation marks or explanation. Use this example and question for context.\n'+text):await ask('You are a polar bear guide for a figurine editor. Use the reference below to answer the last question in plain English in up to 3 sentences. Stay on figurines, shift work and gifts. Never claim to change files or settings. Do not invent features or URLs.\n'+text);
+   const en=reference.topic==='wish'?await ask('Write only one very short greeting of at most 5 words, with no quotation marks or explanation. Use this example and question for context.\n'+text):await ask('You are a polar bear guide for a figurine editor. Use the reference below to answer the last question in plain English in up to 3 sentences. If the reference does not answer a site question, ask for clarification. Answer everyday questions directly. Never claim to change files or settings. Do not invent features or URLs.\n'+text);
    result=await toRussian.translate(en,{signal});
   }else{
-   result=reference.topic==='wish'?await ask('Ответь только коротким пожеланием до 45 знаков, без кавычек, списков и пояснений. Пример и тема ниже.\n'+base):await ask('Ты Мишутка, помощник конструктора «Вахтовик». Ответь по-русски в трёх коротких предложениях без разметки. Используй справку ниже. Отвечай только о фигурках, вахте и подарках, не выдумывай функции и адреса. Ты не меняешь настройки и не создаёшь файлы.\n'+base);
+   result=reference.topic==='wish'?await ask('Ответь только коротким пожеланием до 45 знаков, без кавычек, списков и пояснений. Пример и тема ниже.\n'+base):await ask('Ты Мишутка, помощник конструктора «Вахтовик». Ответь по-русски в трёх коротких предложениях без разметки. Используй справку ниже. Уточни вопрос, если в справке нет ответа о сайте. Общие вопросы разбирай по существу. Не выдумывай функции, текущие новости и адреса. Ты не меняешь настройки и не создаёшь файлы.\n'+base);
   }
-  if(!/[а-яё]/i.test(result))throw Error();
+  if(typeof result!=='string'||(reference.topic==='wish'&&result.trim().length>45)||result.length>1500||!/[а-яё]{2}/i.test(result)||/https?:|www\.|\[object Object\]|<[^>]+>|(\S.{7,}?)\1\1/iu.test(result))throw Error();
   return result.trim().slice(0,1200);
  };
 }
 const soundIcon=path=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 const speaker=soundIcon('M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14');
-const silent=soundIcon('M3 9h4l5-4v14l-5-4H3ZM16 10l5 5M16 15l5-5');
 const microphone=soundIcon('M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3');
 const stopIcon=soundIcon('M6 6h12v12H6z');
 const playIcon=soundIcon('M6 4l13 8-13 8Z');
@@ -240,10 +362,10 @@ const el=(tag,css,text)=>{
  return node;
 };
 export function openGuide({dialog,close,getHero,run}){
- const signal=dialog('Мишутка',`
+ const signal=dialog('Мишутка. Спроси меня',`
    <section id="north" aria-label="Помощник конструктора">
     <div class="ngBar">
-     <button type="button" class="ngAloud" title="Включить голос" aria-label="Озвучивать ответы" aria-pressed="false">${silent}</button>
+     <button type="button" class="ngAloud" title="Озвучка включена. Повторить последний ответ" aria-label="Озвучка включена. Повторить последний ответ" aria-pressed="true">${speaker}</button>
      <button type="button" class="ngAI" aria-pressed="false" aria-expanded="false" aria-controls="ngInfo">${icon('spark')}<span>ИИ</span></button>
      <button type="button" class="ngClear" title="Очистить чат" aria-label="Очистить чат">${icon('trash')}</button>
     </div>
@@ -255,21 +377,21 @@ export function openGuide({dialog,close,getHero,run}){
      <button class="ngDismiss" type="button" aria-label="Закрыть подсказку">${icon('close')}</button>
     </div>
     <div class="ngDraft" hidden><audio controls></audio><button type="button" aria-label="Удалить запись" title="Удалить запись">${icon('trash')}</button></div>
-    <form class="ngAsk"><button type="button" class="ngMic" title="Спросить голосом" aria-label="Спросить голосом" aria-pressed="false">${microphone}</button><input type="text" maxlength="450" placeholder="Спросите меня…" aria-label="Сообщение Мишутке" autocomplete="off"><button type="submit" class="ngSend" aria-label="Отправить" disabled>${send}</button></form>
+    <form class="ngAsk"><button type="button" class="ngMic" title="Спросить голосом" aria-label="Спросить голосом" aria-pressed="false">${microphone}</button><input type="text" maxlength="450" placeholder="Ваш вопрос…" aria-label="Сообщение Мишутке" autocomplete="off"><button type="submit" class="ngSend" aria-label="Отправить" disabled>${send}</button></form>
    </section>`,true);
  const modal=document.getElementById('modal');
  modal.classList.add('northDialog');
  const q=s=>modal.querySelector(s),history=q('.ngLog'),form=q('.ngAsk'),input=q('.ngAsk input'),submit=q('.ngSend');
  const toggle=q('.ngAI'),info=q('#ngInfo'),status=q('.ngStatus'),on=q('.ngOn'),cancel=q('.ngCancel');
- const header=el('div','ngHero');
- const bear=el('button','ngBear');bear.type='button';bear.title='Фигурка Мишутки';bear.setAttribute('aria-label',bear.title);
+ // The animated mascot takes the place of the title, without a second banner.
+ const bear=el('button','ngBear');
+ bear.type='button';bear.title='Фигурка Мишутки';bear.setAttribute('aria-label',bear.title);
  const unmount=mountMascot(bear);
- header.append(bear);
- const welcome=el('div','ngWelcome');
+ bear.firstElementChild.style.removeProperty('width');bear.firstElementChild.style.removeProperty('height');
+ bear.append(el('span','ngWelcome','Спроси меня'));
+ q('#title').after(bear);
  const diary=localDiary(),log=diary.rows;
  const shortName=diary.name.split(/\s+/).slice(-2).join(' ');
- welcome.append(el('strong','','Привет! Я — Мишутка.'),el('span','','Задай мне вопрос — я знаю ответ!'));
- header.append(welcome);history.before(header);
  const clear=q('.ngClear');
  let loading=true,clip,clipUrl;
  const draftBox=q('.ngDraft'),listen=q('.ngDraft audio');
@@ -280,31 +402,40 @@ export function openGuide({dialog,close,getHero,run}){
  }
  q('.ngDraft button').onclick=()=>{releaseClip();notice('');sync();input.focus()};
  listen.onplay=()=>stopVoice();
- const hint=el('div','ngDiaryInfo','В этом браузере остаются 30 последних вопросов и ответов.');
+ const hint=el('div','ngDiaryInfo');hint.setAttribute('role','status');
+ clear.title='Очистить чат. В этом браузере хранятся последние 30 пар сообщений.';
  history.after(hint);
  let device,model,modelSession,currentTask,busy=false,recognizer;
- const scroll=()=>{history.scrollTop=history.scrollHeight};
+ let atBottom=true;
+ const scroll=()=>{atBottom=true;history.scrollTop=history.scrollHeight};
+ history.addEventListener('scroll',()=>{
+   atBottom=history.scrollHeight-history.scrollTop-history.clientHeight<8;
+ },{signal,passive:true});
+ const logSize=new ResizeObserver(()=>{if(atBottom&&!signal.aborted)scroll()});
+ logSize.observe(history);
+ signal.addEventListener('abort',()=>logSize.disconnect(),{once:true});
  const sync=()=>{
   submit.disabled=loading||busy||!!recognizer||!input.value.trim();
   input.disabled=busy;
   input.readOnly=!!recognizer;
-  mic.disabled=loading||busy||!!clip;clear.disabled=loading||!log.length;
+  mic.disabled=loading||busy||!!clip;clear.disabled=loading||!log.length;volume.disabled=!!recognizer;
  };
  const open=(action,value)=>{if(!signal.aborted&&Object.hasOwn(links,action)){close();run(action,value)}};
  bear.onclick=()=>open('bear');
  const mic=q('.ngMic'),volume=q('.ngAloud'),note=q('.ngVoiceNote'),start=q('.ngBegin');
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const tts=window.speechSynthesis,canSpeak=!!(tts?.speak&&window.SpeechSynthesisUtterance);
- let aloud=false,reading,confirmed=false,spokenChoice=false;
+ let reading,confirmed=false;
  function notice(message,askConsent=false){
   note.hidden=!message;note.querySelector('span').textContent=message;
   start.hidden=!askConsent;
  }
- function setAloud(value){
-  aloud=value&&canSpeak;
-  volume.setAttribute('aria-pressed',String(aloud));
-  volume.innerHTML=aloud?speaker:silent;
-  volume.title=aloud?'Выключить голос':'Включить голос';
+ // Speaker controls playback of one answer. Future answers always start aloud.
+ function speakerState(){
+  const label=!canSpeak?'Озвучка недоступна в этом браузере':reading?'Остановить воспроизведение':'Озвучка включена. '+(log.length?'Повторить последний ответ':'Проверить звук');
+  volume.setAttribute('aria-pressed',String(canSpeak));
+  volume.title=label;volume.setAttribute('aria-label',label);
+  volume.classList.toggle('ngPlaying',!!reading);
  }
  function playerState(button,playing){
   if(!button)return;
@@ -316,7 +447,7 @@ export function openGuide({dialog,close,getHero,run}){
  function stopVoice(){
   if(!reading)return;
   const {button,timer,player,url}=reading;
-  reading=null;clearTimeout(timer);
+  reading=null;clearTimeout(timer);speakerState();
   bear.removeAttribute('data-speaking');
   playerState(button,false);
   if(player){player.pause();URL.revokeObjectURL(url)}
@@ -333,39 +464,60 @@ export function openGuide({dialog,close,getHero,run}){
    if(failed)notice('Не удалось воспроизвести запись в этом браузере.');
   };
   player.onended=()=>finish();player.onerror=()=>finish(true);
-  playerState(button,true);player.play().catch(()=>finish(true));
+  speakerState();playerState(button,true);player.play().catch(()=>finish(true));
  }
  function speak(text,button){
-  if(signal.aborted||recognizer)return;
-  if(!canSpeak)return notice('В этом браузере нет озвучки. Текст разговора доступен в ленте.');
-  listen.pause();
-  stopVoice();
-  const utter=new SpeechSynthesisUtterance(text);
-  utter.lang='ru-RU';
-  const voices=(tts.getVoices?.()||[]).filter(v=>/^ru\b/i.test(v.lang));
-  if(voices.length)utter.voice=voices.find(v=>v.localService)||voices[0];
-  const task=reading={button};
+  if(signal.aborted||recognizer||document.hidden)return;
+  if(!canSpeak)return notice('Браузер не поддерживает озвучку. Ответ можно прочитать в чате.');
+  listen.pause();stopVoice();notice('');
+  // Some mobile engines stop in the middle of long utterances. Pause at
+  // punctuation or spaces and keep one cancellable task for the entire turn.
+  const parts=[];
+  let rest=text.replace(/\s+/gu,' ').trim();
+  while(rest.length>145){
+   const section=rest.slice(0,145);
+   const end=Math.max(...['. ','! ','? ', ', '].map(sep=>section.lastIndexOf(sep)));
+   const cut=end>=45?end+1:section.lastIndexOf(' ')>=65?section.lastIndexOf(' '):145;
+   parts.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim();
+  }
+  if(rest)parts.push(rest);
+  if(!parts.length)return;
+  const task=reading={button,utter:null};
   function finish(failed=false){
    if(reading!==task||signal.aborted)return;
    stopVoice();
-   if(failed)notice('Озвучка не сработала. Проверьте русский голос в настройках устройства или прочитайте ответ в чате.');
+   if(failed)notice('Не удалось озвучить ответ. Проверьте русский голос на устройстве и нажмите ▶ для повтора.');
   }
-  utter.onstart=()=>{
-   if(reading!==task)return;
-   if(!button?.closest('.ngMine'))bear.dataset.speaking='true';
-   clearTimeout(task.timer);task.timer=setTimeout(()=>finish(true),Math.max(30000,text.length*175));
-  };
-  utter.onend=()=>finish();utter.onerror=()=>finish(true);
-  playerState(button,true);
-  task.timer=setTimeout(()=>finish(true),6500);
-  try{tts.speak(utter)}catch{finish(true)}
+  function next(){
+   if(reading!==task||signal.aborted)return;
+   clearTimeout(task.timer);
+   if(!parts.length)return finish();
+   const part=parts.shift();
+   try{
+    const utter=task.utter=new SpeechSynthesisUtterance(part);
+    utter.lang='ru-RU';
+    const voices=(tts.getVoices?.()||[]).filter(v=>/^ru(?:[-_]|$)/i.test(v.lang));
+    if(voices.length)utter.voice=voices.find(v=>v.localService)||voices[0];
+    utter.onstart=()=>{
+     if(reading!==task||utter!==task.utter)return;
+     if(!button?.closest('.ngMine'))bear.dataset.speaking='true';
+     clearTimeout(task.timer);task.timer=setTimeout(()=>finish(true),Math.max(24000,part.length*200));
+    };
+    utter.onend=()=>{if(utter===task.utter)next()};
+    utter.onerror=()=>{if(utter===task.utter)finish(true)};
+    task.timer=setTimeout(()=>finish(true),9000);
+    if(tts.paused)tts.resume?.();
+    tts.speak(utter);
+   }catch{finish(true)}
+  }
+  speakerState();playerState(button,true);next();
  }
  volume.onclick=()=>{
   if(recognizer)return;
-  if(!canSpeak)return notice('В этом браузере нет озвучки. Все ответы доступны в чате.');
-  spokenChoice=true;stopVoice();setAloud(!aloud);notice('');
-  if(aloud)speak(log.at(-1)?.text||'Привет! Я — Мишутка. Задай мне вопрос — я знаю ответ!',log.at(-1)?.play);
+  if(reading)return stopVoice();
+  speak(log.at(-1)?.text||'Здравствуйте! Задай мне вопрос — я знаю ответ!',log.at(-1)?.play);
  };
+ speakerState();
  function endInput(){
   const session=recognizer;recognizer=null;
   if(!session)return;
@@ -381,7 +533,6 @@ export function openGuide({dialog,close,getHero,run}){
  function begin(){
   if(recognizer||busy||signal.aborted)return;
   confirmed=true;stopVoice();panel(false);
-  if(!spokenChoice)setAloud(true);
   const session=recognizer={original:input.value,transcript:''};
   const close=()=>{
    if(!session.started){resetAudio();return}
@@ -442,7 +593,7 @@ export function openGuide({dialog,close,getHero,run}){
 
  function actions(box,list){
   for(const a of list){
-   const b=el('button','ngAction');b.type='button';b.innerHTML=icon(a.glyph||links[a.action][1]);
+   const b=el('button','ngAction');b.type='button';b.innerHTML=icon(a.glyph||links[a.action]?.[1]||'reset');
    b.append(el('span','',a.label));
    b.onclick=()=>{if(!busy){if(a.question)ask(a.question);else open(a.action,a.value)}};
    box.append(b);
@@ -465,14 +616,15 @@ export function openGuide({dialog,close,getHero,run}){
   };
   const by=mine?'Вы':row.ai?'Мишутка · ИИ':'Мишутка';
   const label=el('span','ngBy',by);
-  const when=new Date(row.time);
+  const when=new Date((mine?row.time:row.replyTime)||row.time);
+  if(!Number.isFinite(when.getTime()))when.setTime(row.time);
   const timestamp=el('time','ngTime',when.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
   timestamp.title=when.toLocaleString('ru-RU');timestamp.dateTime=when.toISOString();
-  bar.append(play,label);
+  bar.append(play,timestamp);
   if(recording)bar.append(el('span','ngDuration',mmss(Math.ceil(recording.duration))));
-  bar.append(timestamp);
-  box.append(bar,el('div','ngText',body));
-  const actionsAvailable=row.buttons?.filter(a=>a.action&&Object.hasOwn(links,a.action));
+  const text=el('div','ngText',body);
+  box.append(bar,label,text);
+  const actionsAvailable=row.buttons?.filter(a=>a&&(Object.hasOwn(links,a.action)||a.question==='Ещё вариант'||a.question===example));
   if(!mine&&actionsAvailable?.length){
    const more=el('button','ngMore');
    more.type='button';more.title='Действия по ответу';more.setAttribute('aria-label',more.title);
@@ -485,19 +637,18 @@ export function openGuide({dialog,close,getHero,run}){
     more.setAttribute('aria-expanded',String(!details.hidden));
     if(!details.hidden)details.scrollIntoView({block:'nearest'});
    };
-   bar.append(more);box.append(details);
+   box.append(more,details);
   }
   return box;
  }
  function render(row){history.append(track(row,true),track(row,false))}
  function refresh(){
-  header.classList.toggle('ngSmall',!!log.length);
-  history.replaceChildren();log.forEach(render);scroll();sync();
+  history.replaceChildren();log.forEach(render);scroll();sync();speakerState();
  }
  function saveDiary(){
   diary.save().then(ok=>{
    if(signal.aborted)return;
-   hint.textContent=ok?'В этом браузере остаются 30 последних вопросов и ответов.':
+   hint.textContent=ok?'':
      log.length?'Хранилище недоступно. Изменения останутся до перезагрузки.':'Не удалось удалить историю из хранилища браузера.';
   });
  }
@@ -507,15 +658,16 @@ export function openGuide({dialog,close,getHero,run}){
   if(!question||busy||loading||signal.aborted)return;
   if(recognizer)return;
   stopVoice();notice('');
-  header.classList.add('ngSmall');
   input.value='';
-  const row=answer(question,getHero(),log.at(-1));row.question=question;
+  const given=log.slice().reverse().find(r=>r.given)?.given;
+  const row=answer(question,getHero(),log.at(-1),shortName,given);
+  row.question=question;
   row.time=Date.now();if(clip){row.clip=clip;releaseClip()}
-  if(shortName&&row.topic==='intro'&&row.text.startsWith('Я Мишутка!'))row.text='Привет, '+shortName+'! '+row.text;
-  if(model&&question.split(/\s+/).length>2&&['unknown','wish','intro','holiday','story','settings','crew','places','photo'].includes(row.topic)){
+  if((given||shortName)&&row.topic==='intro'&&row.text.startsWith('Я Мишутка!'))row.text='Привет, '+(given||shortName)+'! '+row.text;
+  if(model&&['unknown','wish'].includes(row.topic)){
    const task=currentTask=new AbortController();
    busy=true;sync();
-   const user=el('div','ngMine',question),note=el('div','ngReply','Обдумываю ответ…');
+   const user=track(row,true),note=el('div','ngReply ngPending','Обдумываю ответ…');
    history.append(user,note);scroll();
    const timeout=setTimeout(()=>task.abort(),30000);
    try{const response=await model(question,row,task.signal);if(!task.signal.aborted){row.text=response;row.ai=true}}
@@ -531,11 +683,12 @@ export function openGuide({dialog,close,getHero,run}){
    if(wish.length<=45)options.unshift(command('card',wish));
    row.buttons=options;
   }
-  log.push(row);
+  row.replyTime=Date.now();log.push(row);speakerState();
   if(log.length>30){log.shift();history.firstElementChild.remove();history.firstElementChild.remove()}
   render(row);scroll();sync();saveDiary();
   if(!matchMedia('(pointer:coarse)').matches)input.focus({preventScroll:true});
-  if(aloud)speak(row.text,row.play);
+  if(canSpeak)speak(row.text,row.play);
+  else notice('Озвучка недоступна в этом браузере. Ответ можно прочитать в чате.');
  }
  form.onsubmit=e=>{e.preventDefault();ask(input.value)};
  input.oninput=sync;
@@ -557,7 +710,7 @@ export function openGuide({dialog,close,getHero,run}){
    status.textContent='На этом устройстве нет доступной модели с поддержкой русского языка. Я продолжу отвечать по справке конструктора. Для разговора достаточно обычного режима.';
    return;
   }
-  status.textContent='Модель браузера поможет с развёрнутыми ответами и текстами поздравлений.'+(device.lang==='en'?' Перевод выполняется на устройстве.':'')+(device.ready?'':' Браузер может загрузить языковые модели объёмом в несколько ГБ.')+' Распознавание речи может использовать онлайн-службу браузера. ИИ может ошибаться.';
+  status.textContent='Модель браузера поможет с поздравлениями и вопросами, которых нет в справке.'+(device.lang==='en'?' Перевод выполняется на устройстве.':'')+(device.ready?'':' Браузер может загрузить языковые модели объёмом в несколько ГБ.')+' Распознавание речи может использовать онлайн-службу браузера. ИИ может ошибаться.';
   on.textContent=device.ready?'Включить ИИ':'Загрузить и включить';on.hidden=false;
  };
  on.onclick=async()=>{
@@ -585,7 +738,7 @@ export function openGuide({dialog,close,getHero,run}){
    input.focus();
   };
  };
- signal.addEventListener('abort',()=>{resetAudio();releaseClip();log.forEach(row=>delete row.play);disable();diary.close();unmount();modal.classList.remove('northDialog')},{once:true});
+ signal.addEventListener('abort',()=>{resetAudio();releaseClip();log.forEach(row=>delete row.play);disable();diary.close();unmount();bear.remove();modal.classList.remove('northDialog')},{once:true});
  sync();
  diary.load().then(ok=>{
   if(signal.aborted){diary.close();return}

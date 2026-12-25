@@ -1,14 +1,13 @@
 import {
- calendarKey, drawMonth, monthName, planDay, planHome,
+ calendarKey, drawMonth, monthName,
  planToday, readPlans, shiftMonth
-} from './planner.mjs?v=studio12';
+} from './planner.mjs?v=studio13';
 
 const paths={
- pin:'M8 3h8M9 3v7l-4 4v2h14v-2l-4-4V3m-3 13v6',
+ cake:'M4 21v-9q0-2 2-2h12q2 0 2 2v9M2 21h20M4 15q2 3 4 0t4 0 4 0 4 0M8 10V6m4 4V5m4 5V6M8 3v.4M12 2v.4M16 3v.4',
  phone:'M5.2 3h3l2 5.2-2.4 2.2a13.8 13.8 0 0 0 5.8 5.8l2.2-2.4 5.2 2v3c0 1.3-1 2.2-2.3 2.2A17 17 0 0 1 3 5.3C3 4 3.9 3 5.2 3z',
  write:'m4 15 11.8-11.8a1.2 1.2 0 0 1 1.7 0l3.3 3.3a1.2 1.2 0 0 1 0 1.7L9 20l-6 1zM14 5l5 5',
- forward:'M3 12h17m-7-7 7 7-7 7',
- home:'M2 11 12 3l10 8M5 9v12h5v-7h4v7h5V9'
+ forward:'M3 12h17m-7-7 7 7-7 7'
 };
 const symbol=name=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
 const $=id=>document.getElementById(id);
@@ -85,37 +84,29 @@ function transfer({dialog,close,icon,shareCode,exportProject}){
  };
 }
 
-import {renderMonth} from './month.mjs?v=studio12';
-import {renderNotebook} from './notebook.mjs?v=studio12';
+import {renderMonth} from './month.mjs?v=studio13';
+import {renderNotebook} from './notebook.mjs?v=studio13';
 
-const prefKey='vahta.agenda.view.11';
-const comparing = window!==window.top && new URLSearchParams(location.search).has('preview');
-function preference(){
- if(!comparing)try{return JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
- return {};
-}
+const comparing=window!==window.top&&new URLSearchParams(location.search).has('preview');
 const week='П В С Ч П С В'.split(' ').map(s=>'<span>'+s+'</span>').join('');
 export function initAgenda(options){
  const {planner,icon,tell}=options;
  const rail=$('quickRail'),stage=$('stage'),host=$('dateWorkspace'),visual=$('visual');
- const prefs=preference(), compact=matchMedia('(max-width:700px)');
  const taskState={draft:''};
- let mini=innerWidth>=860;
- let selected=planToday(), month=selected.slice(0,7)+'-01',mode='scene',cleanup;
- let double=prefs.double!==false, pinned=prefs.pinned===true;
- const persist=()=>{if(!comparing)try{localStorage.setItem(prefKey,JSON.stringify({double,pinned}))}catch{}};
+ let selected=planToday(),month=selected.slice(0,7)+'-01',mode='scene',cleanup;
+ let double=true;
+ let positions=null;
  rail.innerHTML=`
   <div class="qaTools">
-   <button id="stripToggle" title="Календарь" aria-label="Календарь" aria-controls="dateWorkspace" aria-expanded="false">${icon('calendar')}<span>Календарь</span></button>
+   <button id="stripToggle" title="Календарь" aria-label="Календарь" aria-controls="quickCalendar dateWorkspace" aria-expanded="false">${icon('calendar')}<span>Календарь</span></button>
    <button id="quickCall" title="Позвонить" aria-label="Позвонить" aria-haspopup="dialog">${symbol('phone')}<span>Позвонить</span></button>
    <button id="quickWrite" title="Записать в блокнот" aria-label="Записать" aria-controls="dateWorkspace" aria-pressed="false">${symbol('write')}<span>Записать</span></button>
    <button id="quickShare" title="Передать" aria-label="Передать" aria-haspopup="dialog">${symbol('forward')}<span>Передать</span></button>
   </div>
-  <section id="quickCalendar" aria-label="Календарь" inert>
+  <section id="quickCalendar" aria-label="Выбор даты" hidden inert>
    <div class="qaMonths">
     <div class="qaMini">
      <div class="qaMonth">
-      <button id="qaPin" aria-pressed="false">${symbol('pin')}</button>
       <span id="qaMonthName" aria-live="polite"></span>
       <button id="qaPrev" title="Предыдущий месяц" aria-label="Предыдущий месяц">${icon('down')}</button>
       <button id="qaNext" title="Следующий месяц" aria-label="Следующий месяц">${icon('down')}</button>
@@ -131,23 +122,16 @@ export function initAgenda(options){
    </div>
    <button id="qaFold" aria-controls="qaSecond">${icon('down')}</button>
    <div class="qaFooter">
-    <div class="qaMainLinks"><label for="myCalendar"><input id="myCalendar" type="checkbox" aria-controls="dateWorkspace">Мой календарь</label><button id="calendarNav" title="Сегодня" aria-label="Сегодня">Сегодня</button></div>
-    <div class="qaLinks">
-     <button id="tasksNav" aria-haspopup="dialog" title="Задачи, дни рождения и заметки">${icon('file')}Мои задачи<span id="qaTaskCount"></span></button>
-     <button id="homeInfo" aria-haspopup="dialog">${symbol('home')}<span></span></button>
-    </div>
+    <button type="button" id="qaBirthdays" aria-haspopup="dialog">${symbol('cake')}<span>Дни рождения</span></button>
    </div>
   </section>`;
  const drawer=$('quickCalendar'),toggle=$('stripToggle'),grid=$('qaDays'),second=$('qaDaysTwo');
- const check=$('myCalendar'),fold=$('qaFold'),write=$('quickWrite');
+ const fold=$('qaFold'),write=$('quickWrite');
  let today=planToday();
  function visible(){return !drawer.inert}
  function showPanel(on){
-   drawer.inert=!on;
+   drawer.inert=drawer.hidden=!on;
    stage.classList.toggle('withCalendar',on);
-   $('qaPin').setAttribute('aria-pressed',String(pinned));
-   $('qaPin').title=pinned?'Открепить от изображения':'Закрепить рядом с изображением';
-   $('qaPin').setAttribute('aria-label',$('qaPin').title);
    if(on)renderMini();
  }
  function miniGrid(node,first,data){
@@ -163,7 +147,6 @@ export function initAgenda(options){
  function renderMini(){
    const data=readPlans(),next=shiftMonth(month,1),secondVisible=double&&next!==month;
    today=planToday();
-   $('calendarNav').title='Сегодня, '+planDay(today);
    $('qaMonthName').textContent=monthName(month);
    $('qaPrev').disabled=shiftMonth(month,-1)===month;
    $('qaNext').disabled=next===month;
@@ -179,47 +162,56 @@ export function initAgenda(options){
     miniGrid(second,next,data);
    }else second.replaceChildren();
    drawer.style.setProperty('--rows',compact.matches?Math.max(grid.childElementCount,second.childElementCount)/7:(grid.childElementCount+second.childElementCount)/7);
-   const count=data.items.filter(i=>i.kind==='task'&&!i.done).length;
-   $('qaTaskCount').textContent=count?(count>99?'99+':count):'';
-   const home=planHome(data.home)||'Когда домой?';
-   $('homeInfo').querySelector('span').textContent=home;
-   $('homeInfo').title=home;
- }
- function toggleMini(){
-   mini=!visible();
-   showPanel(mini);
-   const switcher=host.querySelector('[data-month-action=mini]');
-   if(switcher){
-     switcher.setAttribute('aria-pressed',String(mini));
-     switcher.title=mini?'Скрыть мини-календарь':'Показать мини-календарь';
-   }
  }
  function showCenter(){
    toggle.setAttribute('aria-expanded',String(mode==='month'));
    toggle.title=mode==='month'?'Закрыть календарь':'Календарь';
    stage.classList.toggle('hasMonth',mode==='month');
-   check.checked=mode==='month';
+   stage.setAttribute('aria-label',mode==='month'?'Календарь':mode==='note'?'Блокнот':'Предпросмотр персонажа');
+   toggle.setAttribute('aria-pressed',String(mode==='month'));
    write.setAttribute('aria-pressed',String(mode==='note'));
    host.hidden=mode==='scene';
    visual.inert=!host.hidden;
+   visual.hidden=!host.hidden;
    stage.classList.toggle('working',!host.hidden);
    cleanup?.();cleanup=null;
    if(host.hidden){host.replaceChildren();return}
    const render=mode==='month'?renderMonth:renderNotebook;
-   cleanup=render(host,{selected,move,openDay,close:picture,write:note,calendar:showMonth,tell,taskState,mini:visible(),toggleMini});
+   cleanup=render(host,{selected,move,openDay,close:picture,calendar:showMonth,tell,taskState});
+ }
+ // Switching views must not reset the editor or a partially filled task.
+ function leaveMonth(){
+   if(mode!=='month')return;
+   showPanel(false);
+   if(!comparing){
+     const url=new URL(location.href);
+     if(url.searchParams.get('calendar')==='1'){
+       url.searchParams.delete('calendar');
+       history.replaceState(history.state,'',url);
+     }
+   }
+   const restore=positions;positions=null;
+   if(restore)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(mode==='month'||stage.closest('[hidden]'))return;
+     for(const [el,x,y] of restore){el.scrollLeft=x;el.scrollTop=y}
+   }));
  }
  function picture(){
-   const restore=host.contains(document.activeElement);
-   mode='scene';showPanel(pinned);showCenter();
-   if(restore)(visible()?check:toggle).focus({preventScroll:true});
+   const restore=host.contains(document.activeElement)||drawer.contains(document.activeElement);
+   const wasNote=mode==='note';
+   leaveMonth();mode='scene';showCenter();
+   if(restore)(wasNote?write:toggle).focus({preventScroll:true});
  }
  function showMonth(){
-   showPanel(mini||pinned);
-   mode='month';showCenter();
+   if(mode!=='month'){
+     positions=Array.from(document.querySelectorAll('#chosenRow,#lanes,.laneList'),el=>[el,el.scrollLeft,el.scrollTop]);
+     double=true;
+   }
+   mode='month';showPanel(true);showCenter();
+   if(!stage.classList.contains('focus'))window.scrollTo({top:0,behavior:'instant'});
  }
  function note(){
-   mode='note';showCenter();
-   if(compact.matches&&visible())showPanel(false);
+   leaveMonth();mode='note';showCenter();
    $('nbText')?.focus({preventScroll:true});
  }
  function selectDate(day,ensureFirst=false){
@@ -237,13 +229,7 @@ export function initAgenda(options){
    modal?.addEventListener('close',()=>{if(mode!=='scene')showCenter()},{once:true});
  }
  function choose(day){
-   if(mode==='scene')return openDay(day,'task');
-   selectDate(day);showCenter();
-   if(compact.matches){
-    if(mode==='note')showPanel(false);
-    const focus=mode==='note'?$('nbText'):host.querySelector('.mcGrid [aria-pressed=true]');
-    focus?.focus({preventScroll:true});
-   }else focusSelected();
+   selectDate(day);showCenter();focusSelected();
  }
  function focusSelected(){
    drawer.querySelector('.qaGrid [aria-pressed=true]:not(:disabled)')?.focus({preventScroll:true});
@@ -255,17 +241,18 @@ export function initAgenda(options){
      if(!event.detail)host.querySelector('.mcGrid [aria-pressed=true]')?.focus({preventScroll:true});
    }
  };
- $('qaPin').onclick=()=>{
-   pinned=!pinned;persist();
-   showPanel(mode!=='scene'||pinned);
-   if(!visible())toggle.focus({preventScroll:true});
- };
  fold.onclick=()=>{
    double=!double;
    if(!double)month=selected.slice(0,7)+'-01';
-   persist();renderMini();
+   renderMini();
  };
- $('calendarNav').onclick=()=>move(planToday());
+ $('qaBirthdays').onclick=async()=>{
+   try{
+     const {openBirthdays}=await import('./birthdays.mjs?v=studio13');
+     if(mode==='month'&&!document.querySelector('dialog[open]')&&!stage.closest('[hidden]'))
+       openBirthdays({...options,selected,choose:day=>{move(day);focusSelected()}});
+   }catch{tell('Не удалось открыть дни рождения. Обновите страницу.')}
+ };
  function advance(by){
    const base=shiftMonth(month,by);
    move(base.slice(0,7)===shiftMonth(selected,by).slice(0,7)?shiftMonth(selected,by):base);
@@ -277,21 +264,15 @@ export function initAgenda(options){
      selectDate(day);showCenter();focusSelected();
    });
  }
- check.onchange=()=>check.checked?showMonth():picture();
- $('tasksNav').onclick=()=>openDay(selected);
- $('homeInfo').onclick=()=>openDay(selected,'home');
  write.onclick=()=>mode==='note'?picture():note();
  $('quickCall').onclick=()=>dial(options);
  $('quickShare').onclick=()=>transfer(options);
- // Keep the sidebar pinned when the visitor works in the catalogue.
- // A new choice brings the figure back without losing the selected date.
  $('controls').addEventListener('click',e=>{
-   if(mode!=='scene'&&e.target.closest('.option,#createHero,#undo,#redo'))picture();
+   if(mode==='note'&&e.target.closest('.option,#createHero,#undo,#redo'))picture();
  },true);
  document.addEventListener('keydown',e=>{
-   if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]')||!$('toolsList').hidden)return;
+   if(stage.closest('[hidden]')||document.body.classList.contains('figureSite')||e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]')||!$('toolsList').hidden)return;
    if(mode!=='scene')picture();
-   else if(visible()){pinned=false;persist();showPanel(false);toggle.focus({preventScroll:true})}
    else return;
    e.preventDefault();e.stopPropagation();
  },true);
@@ -305,14 +286,11 @@ export function initAgenda(options){
  }
  window.addEventListener('vahta-plans',refresh);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='vahta.plans.v1')refresh()});
- compact.addEventListener('change',()=>{
-   mini=innerWidth>=860;
-   showPanel(mode==='month'?mini||pinned:pinned);
-   if(mode==='month')showCenter();
- });
+ const compact=matchMedia('(max-width:700px)');
+ compact.addEventListener('change',()=>{if(mode==='month')renderMini()});
  window.addEventListener('focus',refresh);
  setInterval(()=>{if(today!==planToday()){today=planToday();refresh()}},60000);
  const showOnce=!comparing&&new URLSearchParams(location.search).get('calendar')==='1';
- if(showOnce)showMonth();else showPanel(pinned);
- return {month:showMonth,notebook:note};
+ if(showOnce)showMonth();else showPanel(false);
+ return {month:showMonth,notebook:note,picture};
 }
